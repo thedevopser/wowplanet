@@ -213,7 +213,7 @@ test('a plain command that throws is published as a failure', function (): void 
 });
 
 test('the import job runs on the imports queue', function (): void {
-    expect((new RunImportJob('job-1', 'app:wow-data-import'))->queue)->toBe('imports');
+    expect(new RunImportJob('job-1', 'app:wow-data-import')->queue)->toBe('imports');
 });
 
 test('a paused import runs no pass and beats until someone comes back', function (): void {
