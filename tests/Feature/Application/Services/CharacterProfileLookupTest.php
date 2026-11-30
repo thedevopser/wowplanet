@@ -7,6 +7,8 @@ use App\Application\Services\CharacterProfileLookup;
 use App\Application\Services\CharacterProfileService;
 use App\Domain\Exceptions\BlizzardUnavailableException;
 use App\Domain\Exceptions\CharacterNotFoundException;
+use App\Domain\ValueObjects\CompletionScore;
+use App\Domain\ValueObjects\ScoreDimension;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ServerException;
 use GuzzleHttp\Psr7\Request;
@@ -157,4 +159,95 @@ test('a saturated Blizzard is asked again on the next visit', function (): void 
 
     expect(attemptLookup())->toBeInstanceOf(BlizzardUnavailableException::class)
         ->and(attemptLookup())->toBeInstanceOf(BlizzardUnavailableException::class);
+});
+
+test('a sheet seen twice within five minutes is built from Blizzard once', function (): void {
+    expectProfileCalls(1, lookupProfileDTO());
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    $first = $lookup->find('hyjal', 'thrall');
+    $this->travel(4)->minutes();
+
+    expect($lookup->find('hyjal', 'thrall'))->toEqual($first);
+});
+
+test('a sheet is built from Blizzard again after five minutes', function (): void {
+    expectProfileCalls(2, lookupProfileDTO());
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    $lookup->find('hyjal', 'thrall');
+    $this->travel(6)->minutes();
+    $lookup->find('hyjal', 'thrall');
+});
+
+test('the cached sheet ignores the case of the url', function (): void {
+    expectProfileCalls(1, lookupProfileDTO());
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    $lookup->find('hyjal', 'thrall');
+    $lookup->find('Hyjal', 'THRALL');
+});
+
+test('a sheet is cached per language, its names being translated by Blizzard', function (): void {
+    expectProfileCalls(2, lookupProfileDTO());
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    $lookup->find('hyjal', 'thrall');
+
+    app()->setLocale('en');
+    $lookup->find('hyjal', 'thrall');
+});
+
+test('a refreshed sheet always comes from Blizzard', function (): void {
+    expectProfileCalls(2, lookupProfileDTO());
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    $lookup->find('hyjal', 'thrall');
+    $lookup->refresh('hyjal', 'thrall');
+});
+
+test('a refreshed sheet is served to the next visitors', function (): void {
+    expectProfileCalls(1, lookupProfileDTO());
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    $refreshed = $lookup->refresh('hyjal', 'thrall');
+
+    expect($lookup->find('hyjal', 'thrall'))->toEqual($refreshed);
+});
+
+test('a refresh honours the memory of a missing character', function (): void {
+    expectProfileCalls(1, blizzardAnswered(404));
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    attemptLookup('hyjal', 'thrall');
+
+    expect(fn () => $lookup->refresh('hyjal', 'thrall'))->toThrow(CharacterNotFoundException::class);
+});
+
+test('the cached sheet survives a round trip through Redis unchanged', function (): void {
+    useRedisCache();
+    $profile = new CharacterProfileDTO(
+        name: 'Varimâ',
+        realm: 'Ravencrest',
+        race: 'Elfe de sang',
+        class: 'Paladin',
+        classId: 2,
+        level: 80,
+        ilvl: 639,
+        faction: 'Horde',
+        avatarUrl: 'https://example.com/avatar.jpg',
+        classIconUrl: '',
+        collections: [],
+        mountsCount: 312,
+        petsCount: 0,
+        mythicKeystone: ['rating' => 2750.4, 'color' => '#ff8000'],
+        completedQuestIds: [1, 2, 3],
+        score: new CompletionScore(2, 61.5, 'B', [new ScoreDimension('mounts', 'Montures', 0.2, 0.5, 900, 50.0, true)]),
+    );
+    expectProfileCalls(1, $profile);
+    $lookup = resolve(CharacterProfileLookup::class);
+
+    $lookup->find('hyjal', 'thrall');
+
+    expect($lookup->find('hyjal', 'thrall'))->toEqual($profile);
 });

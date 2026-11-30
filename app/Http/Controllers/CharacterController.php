@@ -52,8 +52,13 @@ class CharacterController extends Controller
             return $this->renderNotFound($request, $realm, $name);
         }
 
+        $isOwner = $this->isOwnedByViewer($realm, $name);
+
         try {
-            $profile = $this->characterProfileLookup->find($realm, $name);
+            // The owner reads Blizzard live to see a fresh loot at once; everyone else shares the cache.
+            $profile = $isOwner
+                ? $this->characterProfileLookup->refresh($realm, $name)
+                : $this->characterProfileLookup->find($realm, $name);
         } catch (CharacterNotFoundException) {
             $this->logCharacterNotFound($realm, $name);
 
@@ -72,7 +77,6 @@ class CharacterController extends Controller
             return $this->renderNotFound($request, $realm, $name);
         }
 
-        $isOwner = $this->isOwnedByViewer($realm, $name);
         $this->mergeIntoCrossCharacterData($profile, $isOwner);
 
         return Inertia::render('CharacterPage', [
@@ -95,8 +99,11 @@ class CharacterController extends Controller
         }
 
         try {
-            $profile = $this->characterProfileLookup->find($realm, $name);
-            $this->mergeIntoCrossCharacterData($profile, $this->isOwnedByViewer($realm, $name));
+            $isOwner = $this->isOwnedByViewer($realm, $name);
+            $profile = $isOwner
+                ? $this->characterProfileLookup->refresh($realm, $name)
+                : $this->characterProfileLookup->find($realm, $name);
+            $this->mergeIntoCrossCharacterData($profile, $isOwner);
 
             return response()->json($profile);
         } catch (CharacterNotFoundException) {

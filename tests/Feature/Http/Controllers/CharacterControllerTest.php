@@ -367,3 +367,52 @@ test('a saturated Blizzard is logged as a warning, not as an error', function (s
     Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message): bool => $message === 'Blizzard API saturated');
     Log::shouldNotHaveReceived('error');
 })->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
+
+function signedInViewer(bool $owner): void
+{
+    $auth = test()->mock(UserCharacterService::class);
+    /** @var Expectation $authExp */
+    $authExp = $auth->shouldReceive('isAuthenticated');
+    $authExp->andReturnTrue();
+    /** @var Expectation $ownsExp */
+    $ownsExp = $auth->shouldReceive('ownsCharacter');
+    $ownsExp->andReturn($owner);
+
+    test()->mock(CrossCharacterService::class)->shouldIgnoreMissing();
+}
+
+function expectSheetBuilds(int $times): void
+{
+    $profiles = test()->mock(CharacterProfileService::class);
+    /** @var Expectation $profileExp */
+    $profileExp = $profiles->shouldReceive('getProfile');
+    $profileExp->times($times)->andReturn(characterPageDTO());
+}
+
+test('visitors share the sheet built for the first of them, page and JSON alike', function (): void {
+    $auth = $this->mock(UserCharacterService::class);
+    /** @var Expectation $authExp */
+    $authExp = $auth->shouldReceive('isAuthenticated');
+    $authExp->andReturnFalse();
+    expectSheetBuilds(1);
+
+    $this->get('/character/hyjal/thrall')->assertOk();
+    $this->get('/character/hyjal/thrall')->assertOk();
+    $this->getJson('/api/character/hyjal/thrall')->assertOk();
+});
+
+test('the owner always sees a sheet freshly built from Blizzard', function (string $url): void {
+    signedInViewer(owner: true);
+    expectSheetBuilds(2);
+
+    $this->get($url)->assertOk();
+    $this->get($url)->assertOk();
+})->with(['page' => '/character/hyjal/thrall', 'json' => '/api/character/hyjal/thrall']);
+
+test('a signed-in player looking at another sheet is served the cache', function (): void {
+    signedInViewer(owner: false);
+    expectSheetBuilds(1);
+
+    $this->get('/character/hyjal/thrall')->assertOk();
+    $this->get('/character/hyjal/thrall')->assertOk();
+});
