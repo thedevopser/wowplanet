@@ -26,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
      */
     private const int ADMIN_REQUESTS_PER_MINUTE = 180;
 
+    /**
+     * A sheet costs about twenty Blizzard calls when its cache is cold: twenty sheets a minute
+     * leave a reader room to browse, and keep a crawler from draining the hourly quota.
+     */
+    public const int CHARACTER_PAGES_PER_MINUTE = 20;
+
     public function register(): void
     {
         // Le rapporteur d'attente porte le job suivi : sept importers et le client API
@@ -60,6 +66,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)->by((string) $request->ip()));
 
         RateLimiter::for('authenticated', fn (Request $request): Limit => Limit::perMinute(30)->by($request->session()->getId()));
+
+        RateLimiter::for('character-page', fn (Request $request): Limit => Limit::perMinute(self::CHARACTER_PAGES_PER_MINUTE)->by((string) $request->ip()));
 
         RateLimiter::for('admin', fn (Request $request): Limit => Limit::perMinute(self::ADMIN_REQUESTS_PER_MINUTE)->by($request->session()->getId()));
     }

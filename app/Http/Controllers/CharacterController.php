@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Application\DTOs\CharacterProfileDTO;
-use App\Application\Services\CharacterProfileService;
+use App\Application\Services\CharacterProfileLookup;
 use App\Application\Services\CharacterSeoService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Domain\Exceptions\BlizzardUnavailableException;
+use App\Domain\Exceptions\CharacterNotFoundException;
+use App\Domain\Exceptions\ImplausibleCharacterException;
+use App\Domain\Services\CharacterNamingRules;
 use App\Http\Character\CharacterSheetView;
 use App\Http\Character\UnknownCharacterSheetSegment;
 use Illuminate\Http\JsonResponse;
@@ -21,10 +25,11 @@ use Symfony\Component\HttpFoundation\Response;
 class CharacterController extends Controller
 {
     public function __construct(
-        private readonly CharacterProfileService $characterProfileService,
+        private readonly CharacterProfileLookup $characterProfileLookup,
         private readonly CrossCharacterService $crossCharacterService,
         private readonly UserCharacterService $userCharacterService,
         private readonly CharacterSeoService $characterSeoService,
+        private readonly CharacterNamingRules $characterNamingRules,
     ) {}
 
     /**
@@ -42,12 +47,26 @@ class CharacterController extends Controller
 
         try {
             $view = CharacterSheetView::fromSegments($section, $sub);
-        } catch (UnknownCharacterSheetSegment) {
+            $this->characterNamingRules->assertPlausible($realm, $name);
+        } catch (UnknownCharacterSheetSegment|ImplausibleCharacterException) {
             return $this->renderNotFound($request, $realm, $name);
         }
 
+        $isOwner = $this->isOwnedByViewer($realm, $name);
+
         try {
-            $profile = $this->characterProfileService->getProfile($realm, $name);
+            // The owner reads Blizzard live to see a fresh loot at once; everyone else shares the cache.
+            $profile = $isOwner
+                ? $this->characterProfileLookup->refresh($realm, $name)
+                : $this->characterProfileLookup->find($realm, $name);
+        } catch (CharacterNotFoundException) {
+            $this->logCharacterNotFound($realm, $name);
+
+            return $this->renderNotFound($request, $realm, $name);
+        } catch (BlizzardUnavailableException $blizzardUnavailableException) {
+            $this->logBlizzardSaturated($realm, $name);
+
+            return $this->renderUnavailable($request, $realm, $name, $blizzardUnavailableException);
         } catch (\Exception $exception) {
             Log::error('Failed to render character page', [
                 'realm' => $realm,
@@ -58,7 +77,6 @@ class CharacterController extends Controller
             return $this->renderNotFound($request, $realm, $name);
         }
 
-        $isOwner = $this->isOwnedByViewer($realm, $name);
         $this->mergeIntoCrossCharacterData($profile, $isOwner);
 
         return Inertia::render('CharacterPage', [
@@ -75,10 +93,31 @@ class CharacterController extends Controller
     public function show(string $realm, string $name): JsonResponse
     {
         try {
-            $profile = $this->characterProfileService->getProfile($realm, $name);
-            $this->mergeIntoCrossCharacterData($profile, $this->isOwnedByViewer($realm, $name));
+            $this->characterNamingRules->assertPlausible($realm, $name);
+        } catch (ImplausibleCharacterException) {
+            return $this->characterNotFoundJson();
+        }
+
+        try {
+            $isOwner = $this->isOwnedByViewer($realm, $name);
+            $profile = $isOwner
+                ? $this->characterProfileLookup->refresh($realm, $name)
+                : $this->characterProfileLookup->find($realm, $name);
+            $this->mergeIntoCrossCharacterData($profile, $isOwner);
 
             return response()->json($profile);
+        } catch (CharacterNotFoundException) {
+            $this->logCharacterNotFound($realm, $name);
+
+            return $this->characterNotFoundJson();
+        } catch (BlizzardUnavailableException $blizzardUnavailableException) {
+            $this->logBlizzardSaturated($realm, $name);
+
+            return response()->json(
+                ['error' => 'Blizzard API is temporarily unavailable'],
+                Response::HTTP_SERVICE_UNAVAILABLE,
+                ['Retry-After' => (string) $blizzardUnavailableException->retryAfterSeconds()],
+            );
         } catch (\Exception $exception) {
             Log::error('Failed to fetch character profile', [
                 'realm' => $realm,
@@ -86,10 +125,25 @@ class CharacterController extends Controller
                 'exception' => $exception->getMessage(),
             ]);
 
-            return response()->json([
-                'error' => 'Character not found or Blizzard API error',
-            ], 404);
+            return $this->characterNotFoundJson();
         }
+    }
+
+    private function logCharacterNotFound(string $realm, string $name): void
+    {
+        Log::info('Character not found on Blizzard', ['realm' => $realm, 'name' => $name]);
+    }
+
+    private function logBlizzardSaturated(string $realm, string $name): void
+    {
+        Log::warning('Blizzard API saturated', ['realm' => $realm, 'name' => $name]);
+    }
+
+    private function characterNotFoundJson(): JsonResponse
+    {
+        return response()->json([
+            'error' => 'Character not found or Blizzard API error',
+        ], 404);
     }
 
     private function isOwnedByViewer(string $realm, string $name): bool
@@ -117,6 +171,19 @@ class CharacterController extends Controller
 
     private function renderNotFound(Request $request, string $realm, string $name): Response
     {
+        return $this->renderEmptySheet($request, $realm, $name, unavailable: false)->setStatusCode(Response::HTTP_NOT_FOUND);
+    }
+
+    private function renderUnavailable(Request $request, string $realm, string $name, BlizzardUnavailableException $blizzardUnavailableException): Response
+    {
+        $response = $this->renderEmptySheet($request, $realm, $name, unavailable: true)->setStatusCode(Response::HTTP_SERVICE_UNAVAILABLE);
+        $response->headers->set('Retry-After', (string) $blizzardUnavailableException->retryAfterSeconds());
+
+        return $response;
+    }
+
+    private function renderEmptySheet(Request $request, string $realm, string $name, bool $unavailable): Response
+    {
         return Inertia::render('CharacterPage', [
             'character' => null,
             'realm' => $realm,
@@ -125,6 +192,7 @@ class CharacterController extends Controller
             'sub' => null,
             'meta' => $this->characterSeoService->buildNotFoundCharacterMeta($realm, $name),
             'isOwner' => false,
-        ])->toResponse($request)->setStatusCode(404);
+            'unavailable' => $unavailable,
+        ])->toResponse($request);
     }
 }

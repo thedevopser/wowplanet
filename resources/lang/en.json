@@ -527,6 +527,9 @@
     "sheet.mythic.timed_dungeons": "Dungeons timed",
     "sheet.not_found.message": "The character :name could not be retrieved. Check the name and the realm.",
     "sheet.not_found.title": "Character not found",
+    "sheet.unavailable.message": "The sheet of :name could not be loaded: the Blizzard API is receiving too many requests. Try again in a moment.",
+    "sheet.unavailable.retry": "Try again",
+    "sheet.unavailable.title": "Blizzard is not answering right now",
     "sheet.overview.achievement_points": "Achievement points",
     "sheet.overview.counters": "Key counters",
     "sheet.overview.mythic_rating": "Mythic+ rating",
@@ -630,5 +633,7 @@
     "theme.light_mode": "Light mode",
     "theme.switch_to_dark": "Switch to dark mode",
     "theme.switch_to_light": "Switch to light mode",
-    "theme.system": "System"
+    "theme.system": "System",
+    "too_many_requests.message": "You opened a lot of sheets in a short time. Wait a minute before going on.",
+    "too_many_requests.title": "Too many sheets opened"
 }

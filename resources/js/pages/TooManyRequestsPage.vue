@@ -1,0 +1,36 @@
+<template>
+    <div class="flex min-h-[60vh] w-full flex-col items-center justify-center gap-6 py-12 text-center">
+        <Head>
+            <title>{{ $t('too_many_requests.title') }} - WowPlanet</title>
+            <meta name="robots" content="noindex">
+        </Head>
+
+        <p data-code aria-hidden="true" class="font-display text-8xl font-bold text-subtle select-none sm:text-9xl">429</p>
+        <div class="space-y-2">
+            <h1 class="font-display text-3xl font-bold text-default">{{ $t('too_many_requests.title') }}</h1>
+            <p class="max-w-md text-muted">{{ $t('too_many_requests.message') }}</p>
+        </div>
+        <Button :href="localizedUrl('/')" variant="primary">
+            <Icon :icon="House" size="sm" />
+            {{ $t('not_found.home') }}
+        </Button>
+    </div>
+</template>
+
+<script>
+import AppLayout from '../layouts/AppLayout.vue';
+
+export default {
+    layout: AppLayout,
+};
+</script>
+
+<script setup>
+import { Head } from '@inertiajs/vue3';
+import { House } from 'lucide-vue-next';
+import Button from '../components/ui/Button.vue';
+import Icon from '../components/ui/Icon.vue';
+import { useLocalizedUrl } from '../composables/useLocalizedUrl';
+
+const { localizedUrl } = useLocalizedUrl();
+</script>

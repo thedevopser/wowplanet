@@ -12,6 +12,10 @@ app/Domain/Services/ScoreCalculator.php
 app/Domain/Services/PvpBracketClassifier.php
 app/Domain/ValueObjects/ExpansionId.php
 
+# Character lookups: which realm and name can exist, and which Blizzard answers spare the next calls.
+app/Domain/Services/CharacterNamingRules.php
+app/Application/Services/CharacterProfileLookup.php
+
 # Resilient keystones: which level is reached, and which dungeons are left for a target level.
 app/Domain/Services/ResilientKeystone.php
 

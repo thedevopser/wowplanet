@@ -527,6 +527,9 @@
     "sheet.mythic.timed_dungeons": "Donjons dans les temps",
     "sheet.not_found.message": "Impossible de récupérer le personnage :name. Vérifiez le nom et le royaume.",
     "sheet.not_found.title": "Personnage introuvable",
+    "sheet.unavailable.message": "La fiche de :name n’a pas pu être chargée : l’API Blizzard reçoit trop de demandes. Réessayez dans un instant.",
+    "sheet.unavailable.retry": "Réessayer",
+    "sheet.unavailable.title": "Blizzard ne répond pas pour l’instant",
     "sheet.overview.achievement_points": "Points de hauts-faits",
     "sheet.overview.counters": "Compteurs clés",
     "sheet.overview.mythic_rating": "Cote Mythique+",
@@ -630,5 +633,7 @@
     "theme.light_mode": "Mode clair",
     "theme.switch_to_dark": "Passer en mode sombre",
     "theme.switch_to_light": "Passer en mode clair",
-    "theme.system": "Système"
+    "theme.system": "Système",
+    "too_many_requests.message": "Vous avez ouvert beaucoup de fiches en peu de temps. Patientez une minute avant de continuer.",
+    "too_many_requests.title": "Trop de fiches consultées"
 }

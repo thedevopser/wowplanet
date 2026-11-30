@@ -6,6 +6,9 @@ use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Services\CharacterProfileService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Domain\Exceptions\BlizzardUnavailableException;
+use App\Domain\Exceptions\CharacterNotFoundException;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\Expectation;
 
@@ -259,4 +262,157 @@ test('an uppercase segment is redirected to its lowercase form', function (): vo
     $this->get('/character/hyjal/thrall/Collections/Montures')
         ->assertStatus(301)
         ->assertRedirect('/character/hyjal/thrall/collections/montures');
+});
+
+test('page renders the not found sheet without asking Blizzard for a name that cannot exist', function (string $url): void {
+    $this->mock(CharacterProfileService::class)->shouldNotReceive('getProfile');
+
+    $this->get($url)
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $assert): Assert => $assert->component('CharacterPage')->where('character', null));
+})->with([
+    'one letter' => '/character/stormscale/d',
+    'thirteen letters' => '/character/hyjal/abcdefghijklm',
+    'digits' => '/character/hyjal/abc123',
+    'space' => '/character/hyjal/thr%20all',
+    'punctuation' => '/character/hyjal/thrall.',
+    'realm with underscore' => '/character/tarren_mill/thrall',
+    'realm with space' => '/character/tarren%20mill/thrall',
+]);
+
+test('page asks Blizzard for an accented name', function (string $name): void {
+    stubVisitorSheet();
+
+    $this->get('/character/ravencrest/'.rawurlencode($name))->assertOk();
+})->with(['varimâ', 'fîññ', 'jåime']);
+
+test('show returns 404 without asking Blizzard for a name that cannot exist', function (string $url): void {
+    $this->mock(CharacterProfileService::class)->shouldNotReceive('getProfile');
+
+    $this->getJson($url)
+        ->assertNotFound()
+        ->assertJsonStructure(['error']);
+})->with([
+    'one letter' => '/api/character/stormscale/d',
+    'digits' => '/api/character/hyjal/abc123',
+    'realm with underscore' => '/api/character/tarren_mill/thrall',
+]);
+
+function profileFails(Throwable $throwable): void
+{
+    $auth = test()->mock(UserCharacterService::class);
+    /** @var Expectation $authExp */
+    $authExp = $auth->shouldReceive('isAuthenticated');
+    $authExp->andReturnFalse();
+
+    $profiles = test()->mock(CharacterProfileService::class);
+    /** @var Expectation $profileExp */
+    $profileExp = $profiles->shouldReceive('getProfile');
+    $profileExp->andThrow($throwable);
+}
+
+test('a character Blizzard does not know is logged as information, not as an error', function (string $url): void {
+    profileFails(CharacterNotFoundException::on('ravencrest', 'varimâ'));
+    Log::spy();
+
+    $this->get($url)->assertNotFound();
+
+    Log::shouldHaveReceived('info')->once()->withArgs(fn (string $message): bool => $message === 'Character not found on Blizzard');
+    Log::shouldNotHaveReceived('error');
+})->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
+
+test('any other failure of the profile is still logged as an error', function (string $url): void {
+    profileFails(new RuntimeException('Connection timed out'));
+    Log::spy();
+
+    $this->get($url)->assertNotFound();
+
+    Log::shouldHaveReceived('error')->once();
+})->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
+
+test('page tells the visitor to come back when Blizzard is saturated', function (): void {
+    profileFails(BlizzardUnavailableException::retryAfter(12));
+
+    $this->get('/character/ravencrest/varim%C3%A2')
+        ->assertStatus(503)
+        ->assertHeader('Retry-After', '12')
+        ->assertInertia(fn (Assert $assert): Assert => $assert
+            ->component('CharacterPage')
+            ->where('character', null)
+            ->where('unavailable', true));
+});
+
+test('page renders a missing character as not unavailable', function (): void {
+    profileFails(CharacterNotFoundException::on('ravencrest', 'varimâ'));
+
+    $this->get('/character/ravencrest/varim%C3%A2')
+        ->assertInertia(fn (Assert $assert): Assert => $assert->where('unavailable', false));
+});
+
+test('show answers 503 with the delay when Blizzard is saturated', function (): void {
+    profileFails(BlizzardUnavailableException::retryAfter(12));
+
+    $this->getJson('/api/character/ravencrest/varim%C3%A2')
+        ->assertStatus(503)
+        ->assertHeader('Retry-After', '12')
+        ->assertJson(['error' => 'Blizzard API is temporarily unavailable']);
+});
+
+test('a saturated Blizzard is logged as a warning, not as an error', function (string $url): void {
+    profileFails(BlizzardUnavailableException::retryAfter(12));
+    Log::spy();
+
+    $this->get($url)->assertStatus(503);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message): bool => $message === 'Blizzard API saturated');
+    Log::shouldNotHaveReceived('error');
+})->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
+
+function signedInViewer(bool $owner): void
+{
+    $auth = test()->mock(UserCharacterService::class);
+    /** @var Expectation $authExp */
+    $authExp = $auth->shouldReceive('isAuthenticated');
+    $authExp->andReturnTrue();
+    /** @var Expectation $ownsExp */
+    $ownsExp = $auth->shouldReceive('ownsCharacter');
+    $ownsExp->andReturn($owner);
+
+    test()->mock(CrossCharacterService::class)->shouldIgnoreMissing();
+}
+
+function expectSheetBuilds(int $times): void
+{
+    $profiles = test()->mock(CharacterProfileService::class);
+    /** @var Expectation $profileExp */
+    $profileExp = $profiles->shouldReceive('getProfile');
+    $profileExp->times($times)->andReturn(characterPageDTO());
+}
+
+test('visitors share the sheet built for the first of them, page and JSON alike', function (): void {
+    $auth = $this->mock(UserCharacterService::class);
+    /** @var Expectation $authExp */
+    $authExp = $auth->shouldReceive('isAuthenticated');
+    $authExp->andReturnFalse();
+    expectSheetBuilds(1);
+
+    $this->get('/character/hyjal/thrall')->assertOk();
+    $this->get('/character/hyjal/thrall')->assertOk();
+    $this->getJson('/api/character/hyjal/thrall')->assertOk();
+});
+
+test('the owner always sees a sheet freshly built from Blizzard', function (string $url): void {
+    signedInViewer(owner: true);
+    expectSheetBuilds(2);
+
+    $this->get($url)->assertOk();
+    $this->get($url)->assertOk();
+})->with(['page' => '/character/hyjal/thrall', 'json' => '/api/character/hyjal/thrall']);
+
+test('a signed-in player looking at another sheet is served the cache', function (): void {
+    signedInViewer(owner: false);
+    expectSheetBuilds(1);
+
+    $this->get('/character/hyjal/thrall')->assertOk();
+    $this->get('/character/hyjal/thrall')->assertOk();
 });
