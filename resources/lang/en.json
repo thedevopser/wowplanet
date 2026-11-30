@@ -633,5 +633,7 @@
     "theme.light_mode": "Light mode",
     "theme.switch_to_dark": "Switch to dark mode",
     "theme.switch_to_light": "Switch to light mode",
-    "theme.system": "System"
+    "theme.system": "System",
+    "too_many_requests.message": "You opened a lot of sheets in a short time. Wait a minute before going on.",
+    "too_many_requests.title": "Too many sheets opened"
 }

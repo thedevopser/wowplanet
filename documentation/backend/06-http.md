@@ -38,13 +38,18 @@ L'administration est la seule exception à l'absence de middleware : l'alias `ad
 
 ## Limiteurs de débit
 
-Trois limiteurs, définis dans `AppServiceProvider` :
+Quatre limiteurs, définis dans `AppServiceProvider` :
 
 | Limiteur | Quota | Clé | Porté par |
 |---|---|---|---|
 | `api` | 60 par minute | Adresse IP | La fiche personnage et ses onglets en JSON, accessibles sans connexion. |
+| `character-page` | 20 par minute (`CHARACTER_PAGES_PER_MINUTE`) | Adresse IP | La page de la fiche personnage, en français comme en anglais, sur un même compteur. Une fiche hors cache coûte une vingtaine d'appels Blizzard : le plafond laisse un lecteur naviguer et empêche un robot de vider le quota horaire. |
 | `authenticated` | 30 par minute | Session | Les endpoints liés au compte : auth, personnages, score, favoris, tâches. |
 | `admin` | 180 par minute | Session | Pages et API du panneau d'administration, voir plus bas. |
+
+Les limiteurs par adresse IP supposent que Laravel voit l'adresse du visiteur, pas celle de Traefik : `bootstrap/app.php` fait confiance à tout proxy (`trustProxies(at: '*')`) pour `X-Forwarded-For`, `-Port` et `-Proto`, ce qui ne vaut que parce que le conteneur n'est joignable que par le réseau de Traefik. Sans elle, tous les visiteurs partageraient un même compteur. `X-Forwarded-Host` n'est pas lu : l'hôte vient d'`APP_URL`.
+
+Une page du site qui dépasse son limiteur rend la page Inertia `TooManyRequestsPage` en 429, avec les en-têtes `Retry-After` du limiteur, par `RenderTooManyRequests` (`app/Http/Exceptions/`), branché dans `bootstrap/app.php`. Un client JSON garde la réponse du framework.
 
 Un limiteur par session ne tient que si la session persiste d'un appel à l'autre. En test, un appel JSON n'envoie de cookie qu'avec `withCredentials()` : sans lui, chaque requête ouvre une session neuve et échappe au limiteur.
 

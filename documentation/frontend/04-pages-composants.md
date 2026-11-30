@@ -46,6 +46,7 @@ Chaque page est rendue par un contrôleur, sous le nom de son fichier, pour une 
 | `AdminHealthPage.vue` | `/admin/health` | Diagnostic : services, quota Blizzard, queue et jobs échoués, volumétries, erreurs récentes. Rassemble en tête les anomalies nommées par le serveur, et dit explicitement qu'il n'y en a aucune plutôt que de ne rien afficher. Relancer ou supprimer un job échoué demande une confirmation. La section Queue liste les jobs en cours et en attente, et se remesure seule par `useQueuePolling` ; seul un résumé du nombre de jobs est annoncé (`aria-live="polite"`), pas les durées qui avancent chaque seconde. |
 | `AdminToolsPage.vue` | `/admin/tools` | Caches applicatifs, mode maintenance et annonces Discord. |
 | `NotFoundPage.vue` | `/{any}` | Page 404, rendue par la route attrape-tout déclarée en dernier, qui exclut `api/` et `docs/`. |
+| `TooManyRequestsPage.vue` | toute page sous limiteur | Page 429, rendue par `RenderTooManyRequests` quand une page dépasse son limiteur, aujourd'hui la fiche personnage : elle demande de patienter une minute. |
 | `UiShowcasePage.vue` | `/ui` | Démonstration des primitives d'interface, dans les deux thèmes. Route déclarée seulement en local, comme `/docs` : en production l'adresse tombe dans la 404. Non indexable. |
 
 ---

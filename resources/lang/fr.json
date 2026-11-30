@@ -633,5 +633,7 @@
     "theme.light_mode": "Mode clair",
     "theme.switch_to_dark": "Passer en mode sombre",
     "theme.switch_to_light": "Passer en mode clair",
-    "theme.system": "Système"
+    "theme.system": "Système",
+    "too_many_requests.message": "Vous avez ouvert beaucoup de fiches en peu de temps. Patientez une minute avant de continuer.",
+    "too_many_requests.title": "Trop de fiches consultées"
 }

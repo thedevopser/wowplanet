@@ -32,7 +32,7 @@ foreach (AppLocale::cases() as $locale) {
     $path = fn (string $name): string => $localizedRoutes->path($name, $locale);
 
     Route::get($path('home'), [SeoController::class, 'home']);
-    Route::get($path('character'), [CharacterController::class, 'page']);
+    Route::get($path('character'), [CharacterController::class, 'page'])->middleware('throttle:character-page');
     Route::get($path('account'), [AccountController::class, 'hub']);
     Route::get($path('database.index'), [DatabaseController::class, 'index']);
     Route::get($path('database.mounts'), [DatabaseController::class, 'mounts']);
