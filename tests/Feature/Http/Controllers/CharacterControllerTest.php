@@ -416,3 +416,16 @@ test('a signed-in player looking at another sheet is served the cache', function
     $this->get('/character/hyjal/thrall')->assertOk();
     $this->get('/character/hyjal/thrall')->assertOk();
 });
+
+test('each log of the sheet names the visitor address seen behind the proxy', function (Throwable $failure, string $level, string $url): void {
+    profileFails($failure);
+    Log::spy();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.2', 'HTTP_X_FORWARDED_FOR' => '203.0.113.7'])->get($url);
+
+    Log::shouldHaveReceived($level)->once()->withArgs(fn (string $message, array $context): bool => ($context['ip'] ?? null) === '203.0.113.7');
+})->with([
+    'not found' => [CharacterNotFoundException::on('ravencrest', 'varimâ'), 'info'],
+    'saturated' => [BlizzardUnavailableException::retryAfter(12), 'warning'],
+    'other failure' => [new RuntimeException('Connection timed out'), 'error'],
+])->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
