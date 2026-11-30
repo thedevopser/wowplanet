@@ -159,6 +159,10 @@ Les paliers de la Grande Chambre forte, calculés comme le jeu. `raid()` reçoit
 
 Levée par `CharacterFavoriteService` quand un utilisateur ajoute un favori alors qu'il a déjà atteint le maximum (`MAX_FAVORITES`, trois). `CharacterFavoriteController` la traduit en 422, avec le maximum dans la réponse.
 
+### `BlizzardUnavailableException`
+
+Levée par `CharacterProfileLookup` quand Blizzard répond 429. Elle porte le délai avant nouvel essai (`retryAfterSeconds()`), trente secondes par défaut (`DEFAULT_RETRY_AFTER_SECONDS`) quand Blizzard n'en donne pas d'exploitable. `CharacterController` la traduit en 503 avec l'en-tête `Retry-After`, et la journalise en avertissement : le personnage existe peut-être, une 404 le ferait désindexer.
+
 ### `CharacterNotFoundException`
 
 Levée par `CharacterProfileLookup` quand Blizzard ne connaît pas le personnage, ou l'a déclaré introuvable dans le quart d'heure. `CharacterController` la traduit en 404 et la journalise au niveau information : elle ne remonte donc pas dans les erreurs récentes de `/admin/health`.

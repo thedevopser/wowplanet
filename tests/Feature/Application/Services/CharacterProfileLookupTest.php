@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Services\CharacterProfileLookup;
 use App\Application\Services\CharacterProfileService;
+use App\Domain\Exceptions\BlizzardUnavailableException;
 use App\Domain\Exceptions\CharacterNotFoundException;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ServerException;
@@ -31,10 +32,13 @@ function lookupProfileDTO(): CharacterProfileDTO
     );
 }
 
-function blizzardAnswered(int $status): ClientException|ServerException
+/**
+ * @param  array<string, string>  $headers
+ */
+function blizzardAnswered(int $status, array $headers = []): ClientException|ServerException
 {
     $request = new Request('GET', 'profile/wow/character/ravencrest/varimâ');
-    $response = new Response($status);
+    $response = new Response($status, $headers);
 
     return $status >= 500
         ? new ServerException('Blizzard answered '.$status, $request, $response)
@@ -123,4 +127,34 @@ test('a character Blizzard knows is returned as built by the profile service', f
     expectProfileCalls(1, $profile);
 
     expect(resolve(CharacterProfileLookup::class)->find('hyjal', 'thrall'))->toBe($profile);
+});
+
+test('a saturated Blizzard is reported as unavailable, with the delay it asks for', function (): void {
+    expectProfileCalls(1, blizzardAnswered(429, ['Retry-After' => '12']));
+
+    $unavailable = attemptLookup();
+
+    expect($unavailable)->toBeInstanceOf(BlizzardUnavailableException::class)
+        ->and($unavailable->retryAfterSeconds())->toBe(12);
+});
+
+test('a saturated Blizzard that gives no usable delay is retried after a default one', function (array $headers): void {
+    expectProfileCalls(1, blizzardAnswered(429, $headers));
+
+    $unavailable = attemptLookup();
+
+    expect($unavailable)->toBeInstanceOf(BlizzardUnavailableException::class)
+        ->and($unavailable->retryAfterSeconds())->toBe(BlizzardUnavailableException::DEFAULT_RETRY_AFTER_SECONDS);
+})->with([
+    'no header' => [[]],
+    'a date' => [['Retry-After' => 'Wed, 21 Oct 2026 07:28:00 GMT']],
+    'zero' => [['Retry-After' => '0']],
+    'negative' => [['Retry-After' => '-5']],
+]);
+
+test('a saturated Blizzard is asked again on the next visit', function (): void {
+    expectProfileCalls(2, blizzardAnswered(429));
+
+    expect(attemptLookup())->toBeInstanceOf(BlizzardUnavailableException::class)
+        ->and(attemptLookup())->toBeInstanceOf(BlizzardUnavailableException::class);
 });

@@ -41,10 +41,10 @@ const meta = {
     jsonLd: null,
 };
 
-async function mountCharacterPage(character, { isOwner = false, isAuthenticated = false, section = null, sub = null, locale = 'fr' } = {}) {
+async function mountCharacterPage(character, { isOwner = false, isAuthenticated = false, section = null, sub = null, locale = 'fr', unavailable = false } = {}) {
     const wrapper = await mountWithPlugins(CharacterPage, {
         locale,
-        props: { character, realm: 'hyjal', name: 'arthas', meta, isOwner, section, sub },
+        props: { character, realm: 'hyjal', name: 'arthas', meta, isOwner, section, sub, unavailable },
         initialState: { character: { isAuthenticated } },
         stubs: {
             CharacterOverview: true, QuestsTab: true, AchievementsTab: true, ReputationsTab: true, ProfessionsTab: true,
@@ -171,6 +171,21 @@ describe('CharacterPage', () => {
         expect(wrapper.find('[data-not-found]').html()).not.toMatch(LEGACY_PALETTE);
     });
 
+    it('tells that Blizzard is busy rather than that the character does not exist', async () => {
+        const wrapper = await mountCharacterPage(null, { unavailable: true });
+
+        expect(wrapper.findAll('h1').map((h1) => h1.text())).toEqual(['Blizzard ne répond pas pour l’instant']);
+        expect(wrapper.text()).toContain('Réessayez dans un instant');
+        expect(wrapper.text()).not.toContain('Personnage introuvable');
+    });
+
+    it('offers to try the sheet again when Blizzard is busy', async () => {
+        const wrapper = await mountCharacterPage(null, { unavailable: true });
+
+        expect(wrapper.find('a[href="/character/hyjal/arthas"]').text()).toBe('Réessayer');
+        expect(wrapper.find('[data-unavailable]').html()).not.toMatch(LEGACY_PALETTE);
+    });
+
     it('leads the breadcrumb through the account hub on an owned sheet', async () => {
         const wrapper = await mountCharacterPage(characterData, { isOwner: true, isAuthenticated: true });
 
@@ -235,5 +250,12 @@ describe('CharacterPage in english', () => {
 
         expect(wrapper.get('h1').text()).toBe('Character not found');
         expect(wrapper.find('a[href="/en"]').exists()).toBe(true);
+    });
+
+    it('says in english that Blizzard is busy', async () => {
+        const wrapper = await mountWithPlugins(CharacterPage, { locale: 'en', props: { character: null, realm: 'hyjal', name: 'arthas', meta, unavailable: true } });
+
+        expect(wrapper.get('h1').text()).toBe('Blizzard is not answering right now');
+        expect(wrapper.find('a[href="/en/character/hyjal/arthas"]').text()).toBe('Try again');
     });
 });

@@ -35,6 +35,12 @@
                 </template>
             </Tabs>
         </div>
+        <div v-else-if="unavailable" data-unavailable class="mx-auto max-w-xl space-y-4 py-16 text-center">
+            <BreadcrumbNavInertia :crumbs="[{ label: notFoundName }]" />
+            <h1 class="font-display text-3xl font-bold text-default">{{ $t('sheet.unavailable.title') }}</h1>
+            <p class="text-muted">{{ $t('sheet.unavailable.message', { name: notFoundName }) }}</p>
+            <Button :href="localizedUrl(`/character/${realm}/${name}`)">{{ $t('sheet.unavailable.retry') }}</Button>
+        </div>
         <div v-else data-not-found class="mx-auto max-w-xl space-y-4 py-16 text-center">
             <BreadcrumbNavInertia :crumbs="[{ label: notFoundName }]" />
             <h1 class="font-display text-3xl font-bold text-default">{{ $t('sheet.not_found.title') }}</h1>
@@ -85,6 +91,7 @@ const props = defineProps({
     isOwner: { type: Boolean, default: false },
     section: { type: String, default: null },
     sub: { type: String, default: null },
+    unavailable: { type: Boolean, default: false },
 });
 
 const store = useCharacterStore();

@@ -79,7 +79,7 @@ Les noms français des raids du tier courant viennent de `data/wow/journal-insta
 
 ## `CharacterProfileLookup`
 
-La porte d'entrée de la fiche personnage, par laquelle passent `CharacterController::page()` et `show()`. `find($realm, $name)` rend le profil construit par `CharacterProfileService`, en retirant les appels Blizzard voués à l'échec : un personnage auquel Blizzard a répondu 404 est retenu quinze minutes dans le cache (`character_not_found:{royaume}:{nom}`, en minuscules), pendant lesquelles la fiche lève `CharacterNotFoundException` sans rien demander. Toute autre erreur, réponse 5xx, 403 ou panne réseau, remonte telle quelle et n'est pas retenue : elle ne dit rien de l'existence du personnage.
+La porte d'entrée de la fiche personnage, par laquelle passent `CharacterController::page()` et `show()`. `find($realm, $name)` rend le profil construit par `CharacterProfileService`, en retirant les appels Blizzard voués à l'échec : un personnage auquel Blizzard a répondu 404 est retenu quinze minutes dans le cache (`character_not_found:{royaume}:{nom}`, en minuscules), pendant lesquelles la fiche lève `CharacterNotFoundException` sans rien demander. Un 429, Blizzard saturé, devient `BlizzardUnavailableException`, avec le délai que Blizzard indique dans `Retry-After` quand il est en secondes, trente secondes sinon ; il n'est pas retenu, la visite suivante redemande. Toute autre erreur, réponse 5xx, 403 ou panne réseau, remonte telle quelle et n'est pas retenue : elle ne dit rien de l'existence du personnage.
 
 ## `CharacterSeoService`
 

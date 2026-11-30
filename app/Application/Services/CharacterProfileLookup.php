@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\DTOs\CharacterProfileDTO;
+use App\Domain\Exceptions\BlizzardUnavailableException;
 use App\Domain\Exceptions\CharacterNotFoundException;
 use GuzzleHttp\Exception\ResponseException;
 use Illuminate\Contracts\Cache\Repository as Cache;
@@ -29,18 +30,27 @@ final readonly class CharacterProfileLookup
     {
         $notFoundKey = sprintf(self::NOT_FOUND_KEY, mb_strtolower($realm), mb_strtolower($name));
 
-        if ($this->cache->has($notFoundKey)) {
+        if ($this->cache->get($notFoundKey) === true) {
             throw CharacterNotFoundException::on($realm, $name);
         }
 
         try {
             return $this->characterProfileService->getProfile($realm, $name);
         } catch (ResponseException $responseException) {
-            throw_if($responseException->getResponse()->getStatusCode() !== Response::HTTP_NOT_FOUND, $responseException);
+            $response = $responseException->getResponse();
 
-            $this->cache->put($notFoundKey, true, self::NOT_FOUND_TTL_SECONDS);
-
-            throw CharacterNotFoundException::on($realm, $name);
+            throw match ($response->getStatusCode()) {
+                Response::HTTP_NOT_FOUND => $this->rememberNotFound($notFoundKey, $realm, $name),
+                Response::HTTP_TOO_MANY_REQUESTS => BlizzardUnavailableException::fromRetryAfterHeader($response->getHeaderLine('Retry-After')),
+                default => $responseException,
+            };
         }
+    }
+
+    private function rememberNotFound(string $notFoundKey, string $realm, string $name): CharacterNotFoundException
+    {
+        $this->cache->put($notFoundKey, true, self::NOT_FOUND_TTL_SECONDS);
+
+        return CharacterNotFoundException::on($realm, $name);
     }
 }

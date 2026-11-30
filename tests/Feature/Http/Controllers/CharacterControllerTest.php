@@ -6,6 +6,7 @@ use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Services\CharacterProfileService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Domain\Exceptions\BlizzardUnavailableException;
 use App\Domain\Exceptions\CharacterNotFoundException;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -327,4 +328,42 @@ test('any other failure of the profile is still logged as an error', function (s
     $this->get($url)->assertNotFound();
 
     Log::shouldHaveReceived('error')->once();
+})->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
+
+test('page tells the visitor to come back when Blizzard is saturated', function (): void {
+    profileFails(BlizzardUnavailableException::retryAfter(12));
+
+    $this->get('/character/ravencrest/varim%C3%A2')
+        ->assertStatus(503)
+        ->assertHeader('Retry-After', '12')
+        ->assertInertia(fn (Assert $assert): Assert => $assert
+            ->component('CharacterPage')
+            ->where('character', null)
+            ->where('unavailable', true));
+});
+
+test('page renders a missing character as not unavailable', function (): void {
+    profileFails(CharacterNotFoundException::on('ravencrest', 'varimâ'));
+
+    $this->get('/character/ravencrest/varim%C3%A2')
+        ->assertInertia(fn (Assert $assert): Assert => $assert->where('unavailable', false));
+});
+
+test('show answers 503 with the delay when Blizzard is saturated', function (): void {
+    profileFails(BlizzardUnavailableException::retryAfter(12));
+
+    $this->getJson('/api/character/ravencrest/varim%C3%A2')
+        ->assertStatus(503)
+        ->assertHeader('Retry-After', '12')
+        ->assertJson(['error' => 'Blizzard API is temporarily unavailable']);
+});
+
+test('a saturated Blizzard is logged as a warning, not as an error', function (string $url): void {
+    profileFails(BlizzardUnavailableException::retryAfter(12));
+    Log::spy();
+
+    $this->get($url)->assertStatus(503);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message): bool => $message === 'Blizzard API saturated');
+    Log::shouldNotHaveReceived('error');
 })->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
