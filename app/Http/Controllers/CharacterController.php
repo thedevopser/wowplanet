@@ -60,17 +60,16 @@ class CharacterController extends Controller
                 ? $this->characterProfileLookup->refresh($realm, $name)
                 : $this->characterProfileLookup->find($realm, $name);
         } catch (CharacterNotFoundException) {
-            $this->logCharacterNotFound($realm, $name);
+            Log::info('Character not found on Blizzard', $this->lookupContext($request, $realm, $name));
 
             return $this->renderNotFound($request, $realm, $name);
         } catch (BlizzardUnavailableException $blizzardUnavailableException) {
-            $this->logBlizzardSaturated($realm, $name);
+            Log::warning('Blizzard API saturated', $this->lookupContext($request, $realm, $name));
 
             return $this->renderUnavailable($request, $realm, $name, $blizzardUnavailableException);
         } catch (\Exception $exception) {
             Log::error('Failed to render character page', [
-                'realm' => $realm,
-                'name' => $name,
+                ...$this->lookupContext($request, $realm, $name),
                 'exception' => $exception->getMessage(),
             ]);
 
@@ -90,7 +89,7 @@ class CharacterController extends Controller
         ]);
     }
 
-    public function show(string $realm, string $name): JsonResponse
+    public function show(Request $request, string $realm, string $name): JsonResponse
     {
         try {
             $this->characterNamingRules->assertPlausible($realm, $name);
@@ -107,11 +106,11 @@ class CharacterController extends Controller
 
             return response()->json($profile);
         } catch (CharacterNotFoundException) {
-            $this->logCharacterNotFound($realm, $name);
+            Log::info('Character not found on Blizzard', $this->lookupContext($request, $realm, $name));
 
             return $this->characterNotFoundJson();
         } catch (BlizzardUnavailableException $blizzardUnavailableException) {
-            $this->logBlizzardSaturated($realm, $name);
+            Log::warning('Blizzard API saturated', $this->lookupContext($request, $realm, $name));
 
             return response()->json(
                 ['error' => 'Blizzard API is temporarily unavailable'],
@@ -120,8 +119,7 @@ class CharacterController extends Controller
             );
         } catch (\Exception $exception) {
             Log::error('Failed to fetch character profile', [
-                'realm' => $realm,
-                'name' => $name,
+                ...$this->lookupContext($request, $realm, $name),
                 'exception' => $exception->getMessage(),
             ]);
 
@@ -129,14 +127,14 @@ class CharacterController extends Controller
         }
     }
 
-    private function logCharacterNotFound(string $realm, string $name): void
+    /**
+     * The address tells a crawler from a reader when the quota is drained.
+     *
+     * @return array{realm: string, name: string, ip: string|null}
+     */
+    private function lookupContext(Request $request, string $realm, string $name): array
     {
-        Log::info('Character not found on Blizzard', ['realm' => $realm, 'name' => $name]);
-    }
-
-    private function logBlizzardSaturated(string $realm, string $name): void
-    {
-        Log::warning('Blizzard API saturated', ['realm' => $realm, 'name' => $name]);
+        return ['realm' => $realm, 'name' => $name, 'ip' => $request->ip()];
     }
 
     private function characterNotFoundJson(): JsonResponse
