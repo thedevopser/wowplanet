@@ -9,6 +9,8 @@ use App\Application\Services\CharacterProfileService;
 use App\Application\Services\CharacterSeoService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Domain\Exceptions\ImplausibleCharacterException;
+use App\Domain\Services\CharacterNamingRules;
 use App\Http\Character\CharacterSheetView;
 use App\Http\Character\UnknownCharacterSheetSegment;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +27,7 @@ class CharacterController extends Controller
         private readonly CrossCharacterService $crossCharacterService,
         private readonly UserCharacterService $userCharacterService,
         private readonly CharacterSeoService $characterSeoService,
+        private readonly CharacterNamingRules $characterNamingRules,
     ) {}
 
     /**
@@ -42,7 +45,8 @@ class CharacterController extends Controller
 
         try {
             $view = CharacterSheetView::fromSegments($section, $sub);
-        } catch (UnknownCharacterSheetSegment) {
+            $this->characterNamingRules->assertPlausible($realm, $name);
+        } catch (UnknownCharacterSheetSegment|ImplausibleCharacterException) {
             return $this->renderNotFound($request, $realm, $name);
         }
 
@@ -75,6 +79,12 @@ class CharacterController extends Controller
     public function show(string $realm, string $name): JsonResponse
     {
         try {
+            $this->characterNamingRules->assertPlausible($realm, $name);
+        } catch (ImplausibleCharacterException) {
+            return $this->characterNotFoundJson();
+        }
+
+        try {
             $profile = $this->characterProfileService->getProfile($realm, $name);
             $this->mergeIntoCrossCharacterData($profile, $this->isOwnedByViewer($realm, $name));
 
@@ -86,10 +96,15 @@ class CharacterController extends Controller
                 'exception' => $exception->getMessage(),
             ]);
 
-            return response()->json([
-                'error' => 'Character not found or Blizzard API error',
-            ], 404);
+            return $this->characterNotFoundJson();
         }
+    }
+
+    private function characterNotFoundJson(): JsonResponse
+    {
+        return response()->json([
+            'error' => 'Character not found or Blizzard API error',
+        ], 404);
     }
 
     private function isOwnedByViewer(string $realm, string $name): bool

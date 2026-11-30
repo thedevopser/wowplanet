@@ -129,6 +129,10 @@ Pour les brackets par spécialisation (`shuffle-priest-shadow`, `blitz-…`), il
 
 Il est partagé par l'onglet JcJ du profil (`PvpProgressAggregator`, `PvpProfileService`) et par la page des classements (`PvpLeaderboardService`), qui doivent nommer les mêmes modes de la même façon.
 
+### `CharacterNamingRules`
+
+Dit si un royaume et un nom de personnage peuvent exister avant qu'on interroge Blizzard. Un nom compte 2 à 12 lettres, de n'importe quel alphabet (`varimâ`, `гордунни`), sans chiffre, espace ni ponctuation ; un slug de royaume ne porte que des lettres ASCII, des chiffres et des tirets, sans égard à la casse. `assertPlausible()` lève `ImplausibleCharacterException` sinon. `CharacterController` l'appelle en tête de la page et de l'endpoint JSON : une URL comme `/character/stormscale/d` ne coûte plus aucun appel, puisque Blizzard ne pourrait y répondre que 404.
+
 ### `ResilientKeystone`
 
 Porte la règle des clés résilientes du Mythique+ : un personnage est en « rési N » quand tous les donjons de la saison ont été terminés dans les temps au niveau N ou au-dessus, à partir de +12 (`MIN_LEVEL`). Le niveau rendu est plafonné à +25 (`MAX_LEVEL`).
@@ -154,6 +158,10 @@ Les paliers de la Grande Chambre forte, calculés comme le jeu. `raid()` reçoit
 ### `FavoriteLimitReachedException`
 
 Levée par `CharacterFavoriteService` quand un utilisateur ajoute un favori alors qu'il a déjà atteint le maximum (`MAX_FAVORITES`, trois). `CharacterFavoriteController` la traduit en 422, avec le maximum dans la réponse.
+
+### `ImplausibleCharacterException`
+
+Levée par `CharacterNamingRules` pour un royaume ou un nom qui ne peut pas exister. `CharacterController` la traduit en 404, page introuvable ou JSON, sans rien journaliser.
 
 ### `InvalidKeystoneDataException`
 

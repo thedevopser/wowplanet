@@ -140,12 +140,12 @@ L'API de la page « Semaine » du compte, sous le limiteur `authenticated`.
 
 La fiche personnage, sous ses deux formes.
 
-**Dépendances** : `CharacterProfileService`, `UserCharacterService`, `CrossCharacterService`, `CharacterSeoService`
+**Dépendances** : `CharacterProfileService`, `UserCharacterService`, `CrossCharacterService`, `CharacterSeoService`, `CharacterNamingRules`
 
 | Méthode | Route | Description |
 |---|---|---|
-| `page(Request, string $realm, string $name, ?string $section, ?string $sub)` | `GET /character/{realm}/{name}/{section?}/{sub?}` | Page Inertia `CharacterPage`, avec le profil en prop `character`, ses métadonnées, `section` et `sub` (la vue demandée, voir `CharacterSheetView`), et `isOwner`, vrai quand le personnage appartient au compte connecté. Toutes les vues d'une fiche partagent la même URL canonique, celle de base, et seule celle-ci figure au sitemap. Une URL qui n'est pas en minuscules, segments de section compris, est redirigée en 301 vers sa forme en minuscules. Un segment inconnu rend la page introuvable, en 404, sans rien journaliser. Un personnage introuvable rend la même page avec `character` à `null` et un statut 404. |
-| `show(string $realm, string $name)` | `GET /api/character/{realm}/{name}` | Le même `CharacterProfileDTO` en JSON. 500 si l'API échoue. |
+| `page(Request, string $realm, string $name, ?string $section, ?string $sub)` | `GET /character/{realm}/{name}/{section?}/{sub?}` | Page Inertia `CharacterPage`, avec le profil en prop `character`, ses métadonnées, `section` et `sub` (la vue demandée, voir `CharacterSheetView`), et `isOwner`, vrai quand le personnage appartient au compte connecté. Toutes les vues d'une fiche partagent la même URL canonique, celle de base, et seule celle-ci figure au sitemap. Une URL qui n'est pas en minuscules, segments de section compris, est redirigée en 301 vers sa forme en minuscules. Un segment inconnu, ou un royaume et un nom qui ne peuvent pas exister (`CharacterNamingRules`), rendent la page introuvable, en 404, sans rien journaliser ni interroger Blizzard. Un personnage introuvable rend la même page avec `character` à `null` et un statut 404. |
+| `show(string $realm, string $name)` | `GET /api/character/{realm}/{name}` | Le même `CharacterProfileDTO` en JSON. 404 pour un royaume ou un nom qui ne peut pas exister, sans appel Blizzard, comme lorsque l'API échoue. |
 
 Quand le personnage consulté appartient au compte connecté (`UserCharacterService::ownsCharacter()`), les deux le fusionnent au passage dans les données croisées du compte (`CrossCharacterService::mergeCurrentCharacter()`). La fiche d'un autre joueur n'y entre jamais : elle créditerait le compte d'une progression qu'il n'a pas faite. Un échec de cette fusion n'est que journalisé : il ne doit jamais empêcher d'afficher la fiche.
 

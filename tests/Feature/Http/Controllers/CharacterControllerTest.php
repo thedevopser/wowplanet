@@ -260,3 +260,37 @@ test('an uppercase segment is redirected to its lowercase form', function (): vo
         ->assertStatus(301)
         ->assertRedirect('/character/hyjal/thrall/collections/montures');
 });
+
+test('page renders the not found sheet without asking Blizzard for a name that cannot exist', function (string $url): void {
+    $this->mock(CharacterProfileService::class)->shouldNotReceive('getProfile');
+
+    $this->get($url)
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $assert): Assert => $assert->component('CharacterPage')->where('character', null));
+})->with([
+    'one letter' => '/character/stormscale/d',
+    'thirteen letters' => '/character/hyjal/abcdefghijklm',
+    'digits' => '/character/hyjal/abc123',
+    'space' => '/character/hyjal/thr%20all',
+    'punctuation' => '/character/hyjal/thrall.',
+    'realm with underscore' => '/character/tarren_mill/thrall',
+    'realm with space' => '/character/tarren%20mill/thrall',
+]);
+
+test('page asks Blizzard for an accented name', function (string $name): void {
+    stubVisitorSheet();
+
+    $this->get('/character/ravencrest/'.rawurlencode($name))->assertOk();
+})->with(['varimâ', 'fîññ', 'jåime']);
+
+test('show returns 404 without asking Blizzard for a name that cannot exist', function (string $url): void {
+    $this->mock(CharacterProfileService::class)->shouldNotReceive('getProfile');
+
+    $this->getJson($url)
+        ->assertNotFound()
+        ->assertJsonStructure(['error']);
+})->with([
+    'one letter' => '/api/character/stormscale/d',
+    'digits' => '/api/character/hyjal/abc123',
+    'realm with underscore' => '/api/character/tarren_mill/thrall',
+]);
