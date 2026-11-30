@@ -6,6 +6,8 @@ use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Services\CharacterProfileService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Domain\Exceptions\CharacterNotFoundException;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\Expectation;
 
@@ -294,3 +296,35 @@ test('show returns 404 without asking Blizzard for a name that cannot exist', fu
     'digits' => '/api/character/hyjal/abc123',
     'realm with underscore' => '/api/character/tarren_mill/thrall',
 ]);
+
+function profileFails(Throwable $throwable): void
+{
+    $auth = test()->mock(UserCharacterService::class);
+    /** @var Expectation $authExp */
+    $authExp = $auth->shouldReceive('isAuthenticated');
+    $authExp->andReturnFalse();
+
+    $profiles = test()->mock(CharacterProfileService::class);
+    /** @var Expectation $profileExp */
+    $profileExp = $profiles->shouldReceive('getProfile');
+    $profileExp->andThrow($throwable);
+}
+
+test('a character Blizzard does not know is logged as information, not as an error', function (string $url): void {
+    profileFails(CharacterNotFoundException::on('ravencrest', 'varimâ'));
+    Log::spy();
+
+    $this->get($url)->assertNotFound();
+
+    Log::shouldHaveReceived('info')->once()->withArgs(fn (string $message): bool => $message === 'Character not found on Blizzard');
+    Log::shouldNotHaveReceived('error');
+})->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
+
+test('any other failure of the profile is still logged as an error', function (string $url): void {
+    profileFails(new RuntimeException('Connection timed out'));
+    Log::spy();
+
+    $this->get($url)->assertNotFound();
+
+    Log::shouldHaveReceived('error')->once();
+})->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);

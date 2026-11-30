@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Application\DTOs\CharacterProfileDTO;
-use App\Application\Services\CharacterProfileService;
+use App\Application\Services\CharacterProfileLookup;
 use App\Application\Services\CharacterSeoService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Domain\Exceptions\CharacterNotFoundException;
 use App\Domain\Exceptions\ImplausibleCharacterException;
 use App\Domain\Services\CharacterNamingRules;
 use App\Http\Character\CharacterSheetView;
@@ -23,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 class CharacterController extends Controller
 {
     public function __construct(
-        private readonly CharacterProfileService $characterProfileService,
+        private readonly CharacterProfileLookup $characterProfileLookup,
         private readonly CrossCharacterService $crossCharacterService,
         private readonly UserCharacterService $userCharacterService,
         private readonly CharacterSeoService $characterSeoService,
@@ -51,7 +52,11 @@ class CharacterController extends Controller
         }
 
         try {
-            $profile = $this->characterProfileService->getProfile($realm, $name);
+            $profile = $this->characterProfileLookup->find($realm, $name);
+        } catch (CharacterNotFoundException) {
+            $this->logCharacterNotFound($realm, $name);
+
+            return $this->renderNotFound($request, $realm, $name);
         } catch (\Exception $exception) {
             Log::error('Failed to render character page', [
                 'realm' => $realm,
@@ -85,10 +90,14 @@ class CharacterController extends Controller
         }
 
         try {
-            $profile = $this->characterProfileService->getProfile($realm, $name);
+            $profile = $this->characterProfileLookup->find($realm, $name);
             $this->mergeIntoCrossCharacterData($profile, $this->isOwnedByViewer($realm, $name));
 
             return response()->json($profile);
+        } catch (CharacterNotFoundException) {
+            $this->logCharacterNotFound($realm, $name);
+
+            return $this->characterNotFoundJson();
         } catch (\Exception $exception) {
             Log::error('Failed to fetch character profile', [
                 'realm' => $realm,
@@ -98,6 +107,11 @@ class CharacterController extends Controller
 
             return $this->characterNotFoundJson();
         }
+    }
+
+    private function logCharacterNotFound(string $realm, string $name): void
+    {
+        Log::info('Character not found on Blizzard', ['realm' => $realm, 'name' => $name]);
     }
 
     private function characterNotFoundJson(): JsonResponse
