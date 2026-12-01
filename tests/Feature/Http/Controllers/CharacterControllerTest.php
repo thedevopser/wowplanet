@@ -429,3 +429,16 @@ test('each log of the sheet names the visitor address seen behind the proxy', fu
     'saturated' => [BlizzardUnavailableException::retryAfter(12), 'warning'],
     'other failure' => [new RuntimeException('Connection timed out'), 'error'],
 ])->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
+
+test('each log of the sheet names the visitor user agent', function (Throwable $failure, string $level, string $url): void {
+    profileFails($failure);
+    Log::spy();
+
+    $this->withHeader('User-Agent', 'meta-externalagent/1.1')->get($url);
+
+    Log::shouldHaveReceived($level)->once()->withArgs(fn (string $message, array $context): bool => ($context['user_agent'] ?? null) === 'meta-externalagent/1.1');
+})->with([
+    'not found' => [CharacterNotFoundException::on('ravencrest', 'varimâ'), 'info'],
+    'saturated' => [BlizzardUnavailableException::retryAfter(12), 'warning'],
+    'other failure' => [new RuntimeException('Connection timed out'), 'error'],
+])->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
