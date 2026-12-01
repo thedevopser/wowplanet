@@ -128,13 +128,13 @@ class CharacterController extends Controller
     }
 
     /**
-     * The address tells a crawler from a reader when the quota is drained.
+     * The address and user agent tell a crawler from a reader when the quota is drained.
      *
-     * @return array{realm: string, name: string, ip: string|null}
+     * @return array{realm: string, name: string, ip: string|null, user_agent: string|null}
      */
     private function lookupContext(Request $request, string $realm, string $name): array
     {
-        return ['realm' => $realm, 'name' => $name, 'ip' => $request->ip()];
+        return ['realm' => $realm, 'name' => $name, 'ip' => $request->ip(), 'user_agent' => $request->userAgent()];
     }
 
     private function characterNotFoundJson(): JsonResponse
