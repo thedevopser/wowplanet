@@ -246,7 +246,7 @@ La vue « Talebound » du compte : ce que le compte possède des récompenses du
 
 | Méthode | Retour | Description |
 |---|---|---|
-| `get()` | `AccountTaleboundStatus` | `unauthenticated`, ou `ready` avec `{talebound, character, updatedAt}` : le bloc de `TaleboundProgressAggregator`, le personnage lu pour les hauts faits et titres (`null` sans personnage), et l'heure du calcul. |
+| `get()` | `AccountTaleboundStatus` | `unauthenticated`, ou `ready` avec `{talebound, updatedAt}` : le bloc de `TaleboundProgressAggregator` et l'heure du calcul. |
 | `refresh()` | `void` | Oublie la vue gardée dans les deux langues. |
 
 ---

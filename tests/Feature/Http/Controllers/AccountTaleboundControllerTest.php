@@ -6,7 +6,7 @@ use App\Application\Services\TaleboundAccountService;
 
 test('the Talebound view of the account is served to the signed-in player', function (): void {
     $mock = $this->mock(TaleboundAccountService::class);
-    $mock->shouldReceive('get')->once()->andReturn(['status' => 'ready', 'data' => ['talebound' => ['kinds' => [], 'achievements' => ['available' => true, 'completed' => 0, 'total' => 0, 'items' => []]], 'character' => null, 'updatedAt' => '2026-12-05T10:00:00+00:00']]);
+    $mock->shouldReceive('get')->once()->andReturn(['status' => 'ready', 'data' => ['talebound' => ['kinds' => [], 'achievements' => ['available' => true, 'completed' => 0, 'total' => 0, 'items' => []]], 'updatedAt' => '2026-12-05T10:00:00+00:00']]);
 
     $this->withSession(['blizzard_user_token' => 'fake-token'])
         ->getJson('/api/account/talebound')

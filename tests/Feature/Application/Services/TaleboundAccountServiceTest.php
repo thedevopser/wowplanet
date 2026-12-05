@@ -101,8 +101,7 @@ test('the collections come from the account, the achievements and titles from it
 
     expect($result['status'])->toBe('ready')
         ->and(array_column($result['data']['talebound']['kinds'], 'owned', 'kind'))->toBe(['mount' => 1, 'pet' => 1, 'toy' => 0, 'title' => 1])
-        ->and($result['data']['talebound']['achievements']['completed'])->toBe(1)
-        ->and($result['data']['character'])->toBe(['name' => 'Main', 'realm' => 'Dalaran']);
+        ->and($result['data']['talebound']['achievements']['completed'])->toBe(1);
 });
 
 test('a call that fails leaves its kind unavailable without failing the view', function (): void {
@@ -125,8 +124,7 @@ test('an account without any character has its achievements and titles unavailab
 
     $data = resolve(TaleboundAccountService::class)->get()['data'];
 
-    expect($data['character'])->toBeNull()
-        ->and($data['talebound']['achievements']['available'])->toBeFalse()
+    expect($data['talebound']['achievements']['available'])->toBeFalse()
         ->and(array_column($data['talebound']['kinds'], 'available', 'kind')['title'])->toBeFalse();
 });
 

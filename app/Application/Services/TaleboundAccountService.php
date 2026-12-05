@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Session;
  *
  * @phpstan-import-type TaleboundBlock from TaleboundProgressAggregator
  *
- * @phpstan-type AccountTalebound array{talebound: TaleboundBlock, character: array{name: string, realm: string}|null, updatedAt: string}
+ * @phpstan-type AccountTalebound array{talebound: TaleboundBlock, updatedAt: string}
  * @phpstan-type AccountTaleboundStatus array{status: 'unauthenticated'}|array{status: 'ready', data: AccountTalebound}
  */
 class TaleboundAccountService
@@ -90,13 +90,12 @@ class TaleboundAccountService
                 $this->mapped($titles, static fn (ResponsePayload $responsePayload): ?array => CharacterTitlesResponse::fromPayload($responsePayload)->titleIds),
                 $this->mapped($achievements, static fn (ResponsePayload $responsePayload): array => CharacterAchievementsResponse::fromPayload($responsePayload)->completedAchievementIds),
             ),
-            'character' => $character === null ? null : ['name' => $character['name'], 'realm' => $character['realm']],
             'updatedAt' => now()->toIso8601String(),
         ];
     }
 
     /**
-     * @return array{name: string, realm: string, realmSlug: string}|null
+     * @return array{name: string, realmSlug: string}|null
      */
     private function highestLevelCharacter(): ?array
     {
@@ -113,7 +112,7 @@ class TaleboundAccountService
             }
         }
 
-        return $highest === null ? null : ['name' => $highest['name'], 'realm' => $highest['realm'], 'realmSlug' => $highest['realmSlug']];
+        return $highest === null ? null : ['name' => $highest['name'], 'realmSlug' => $highest['realmSlug']];
     }
 
     private function accountCollection(string $collection): ?ResponsePayload
@@ -125,7 +124,7 @@ class TaleboundAccountService
     }
 
     /**
-     * @param  array{name: string, realm: string, realmSlug: string}|null  $character
+     * @param  array{name: string, realmSlug: string}|null  $character
      */
     private function characterPayload(?array $character, string $path): ?ResponsePayload
     {
