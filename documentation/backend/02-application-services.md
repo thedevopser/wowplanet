@@ -249,6 +249,8 @@ La vue « Talebound » du compte : ce que le compte possède des récompenses du
 | `get()` | `AccountTaleboundStatus` | `unauthenticated`, ou `ready` avec `{talebound, updatedAt}` : le bloc de `TaleboundProgressAggregator` et l'heure du calcul. |
 | `refresh()` | `void` | Oublie la vue gardée dans les deux langues. |
 
+Ce que le suivi ne couvre pas, et pourquoi. Le prix des récompenses en Argent entrelacé (Bound Silver, monnaie 3361) ne figure ni dans l'API ni dans les tables DB2 (`ItemExtendedCost`, `PerksVendorItem`, `CollectableSourceVendor`), et les guides tiers se contredisent : il n'est pas affiché. Le solde de la monnaie n'est pas exposé (`data/wow/currency/index` répond 404, et le profil n'a pas d'endpoint de monnaies). Les décorations et les apparences vendues dans le mode ne portent aucune marque qui les rattache à Talebound, ni texte de source, ni étiquette, ni ensemble : elles ne sont pas suivies, et le seront le jour où le client les marquera comme il marque déjà montures, mascottes et jouets.
+
 ---
 
 ## `WeeklyActivityService`

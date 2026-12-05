@@ -162,7 +162,7 @@ Dit si un objet de collection vient du mode Talebound (« Les entrelacs de l'his
 
 ### `TaleboundProgress`
 
-Où en est un personnage dans le mode Talebound, type par type. `assess()` reçoit le catalogue (type et identifiant de chaque récompense) et, par valeur de type, les identifiants possédés. Elle rend une entrée par type, dans l'ordre de `TaleboundRewardKind` et même pour un type absent du catalogue : `available`, `owned`, `total`, `owned_ids` et `missing_ids`, ces deux listes dans l'ordre du catalogue. Un type dont la possession n'a pas pu être lue (`null` ou absent) est indisponible : son total reste connu, mais rien n'est déclaré possédé ni manquant. Un identifiant possédé deux fois compte une fois ; un même identifiant sous deux types fait deux récompenses. Un doublon dans le catalogue lève `InvalidTaleboundCatalogueException`.
+Où en est le compte dans le mode Talebound, type par type. `assess()` reçoit le catalogue (type et identifiant de chaque récompense) et, par valeur de type, les identifiants possédés. Elle rend une entrée par type, dans l'ordre de `TaleboundRewardKind` et même pour un type absent du catalogue : `available`, `owned`, `total`, `owned_ids` et `missing_ids`, ces deux listes dans l'ordre du catalogue. Un type dont la possession n'a pas pu être lue (`null` ou absent) est indisponible : son total reste connu, mais rien n'est déclaré possédé ni manquant. Un identifiant possédé deux fois compte une fois ; un même identifiant sous deux types fait deux récompenses. Un doublon dans le catalogue lève `InvalidTaleboundCatalogueException`.
 
 ---
 
