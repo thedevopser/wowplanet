@@ -13,6 +13,7 @@ use App\Models\WowProfession;
 use App\Models\WowQuest;
 use App\Models\WowRecipe;
 use App\Models\WowTaleboundReward;
+use App\Models\WowTitle;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -111,7 +112,7 @@ enum ImportStage: string
             self::Mounts => 5,
             self::Pets => 2_200,
             self::Decor => 70,
-            self::Talebound => 10,
+            self::Talebound => 710,
             self::Appearances => 600,
         };
     }
@@ -146,7 +147,7 @@ enum ImportStage: string
             self::Mounts => [WowMount::class],
             self::Pets => [WowPet::class],
             self::Decor => [WowDecor::class],
-            self::Talebound => [WowTaleboundReward::class],
+            self::Talebound => [WowTaleboundReward::class, WowTitle::class],
             self::Appearances => [WowAppearance::class],
         };
     }

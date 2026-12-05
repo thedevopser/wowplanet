@@ -53,6 +53,7 @@ test('command imports all types by default', function (): void {
     $this->importerMock->shouldReceive('importProfessions')->once();
     $this->importerMock->shouldReceive('tagMirrorRecipeFactions')->once();
     $this->importerMock->shouldReceive('importDecor')->once();
+    $this->importerMock->shouldReceive('importTitles')->once();
     $this->importerMock->shouldReceive('importTalebound')->once();
     $this->importerMock->shouldReceive('importAppearanceChunk')
         ->once()

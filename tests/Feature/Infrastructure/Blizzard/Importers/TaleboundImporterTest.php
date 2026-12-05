@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Domain\ValueObjects\TaleboundRewardKind;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Importers\TaleboundImporter;
+use App\Models\WowAchievement;
 use App\Models\WowMount;
 use App\Models\WowPet;
 use App\Models\WowTaleboundReward;
+use App\Models\WowTitle;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
@@ -159,16 +161,46 @@ test('a new toy whose detail fails is left out until a detail names it', functio
     expect(reward(TaleboundRewardKind::Toy, 1790))->toBeNull();
 });
 
-test('a reward the client no longer marks leaves the catalogue, without touching the titles', function (): void {
+test('a reward the client no longer marks leaves the catalogue', function (): void {
     referenceMount(3000, '|cFFFFD200Vendor: |rTrading Post');
     WowMount::factory()->create(['id' => 3000]);
     WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Mount, 'blizzard_id' => 3000, 'name_fr' => 'Ancienne']);
+
+    importTalebound();
+
+    expect(reward(TaleboundRewardKind::Mount, 3000))->toBeNull();
+});
+
+test('a title given by a Talebound achievement enters the catalogue with that achievement and its icon', function (): void {
+    WowAchievement::factory()->create(['id' => 64139, 'category_name_en' => 'Talebound', 'icon_url' => 'https://render.example/listener.jpg']);
+    WowTitle::query()->create(['id' => 813, 'name_fr' => 'l’oreille attentive', 'name_en' => 'Listener', 'achievement_ids' => [64139]]);
+
+    importTalebound();
+
+    $reward = reward(TaleboundRewardKind::Title, 813);
+
+    expect($reward?->name_fr)->toBe('l’oreille attentive')
+        ->and($reward?->name_en)->toBe('Listener')
+        ->and($reward?->achievement_id)->toBe(64139)
+        ->and($reward?->icon_url)->toBe('https://render.example/listener.jpg');
+});
+
+test('a title given by an achievement outside Talebound, or by none, stays out', function (): void {
+    WowAchievement::factory()->create(['id' => 6, 'category_name_en' => 'Character']);
+    WowTitle::query()->create(['id' => 1, 'name_fr' => 'soldat', 'achievement_ids' => [6]]);
+    WowTitle::query()->create(['id' => 2, 'name_fr' => 'champion', 'achievement_ids' => []]);
+
+    importTalebound();
+
+    expect(WowTaleboundReward::query()->where('kind', TaleboundRewardKind::Title)->count())->toBe(0);
+});
+
+test('a title no longer given by a Talebound achievement leaves the catalogue', function (): void {
     WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Title, 'blizzard_id' => 813, 'name_fr' => 'l’oreille attentive', 'achievement_id' => 64139]);
 
     importTalebound();
 
-    expect(reward(TaleboundRewardKind::Mount, 3000))->toBeNull()
-        ->and(reward(TaleboundRewardKind::Title, 813))->not->toBeNull();
+    expect(reward(TaleboundRewardKind::Title, 813))->toBeNull();
 });
 
 test('a reward the import finds unchanged is not written again, so the report does not count it as updated', function (): void {
@@ -193,5 +225,5 @@ test('the import tells how many rewards of each kind the catalogue holds', funct
     resolve(TaleboundImporter::class)->import();
     $output = (string) ob_get_clean();
 
-    expect($output)->toContain('Talebound catalogue: 1 mounts, 1 pets, 0 toys.');
+    expect($output)->toContain('Talebound catalogue: 1 mounts, 1 pets, 0 toys, 0 titles.');
 });

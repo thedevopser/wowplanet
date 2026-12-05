@@ -12,12 +12,15 @@ use App\Infrastructure\Blizzard\Responses\MediaIconResponse;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use App\Infrastructure\Blizzard\Responses\ToyDocument;
 use App\Infrastructure\Reference\ReferenceMaps;
+use App\Models\WowAchievement;
 use App\Models\WowMount;
 use App\Models\WowPet;
 use App\Models\WowTaleboundReward;
+use App\Models\WowTitle;
 
 /**
- * The rewards of the Talebound game mode, rebuilt from the in-game source texts of the socle.
+ * The rewards of the Talebound game mode: collectibles marked by the in-game source texts of
+ * the socle, and titles given by an achievement of the Talebound category.
  *
  * Mounts and pets are already in their own catalogues, imported by the stages before this
  * one: their names and icons are copied from there. Toys have no catalogue of their own and
@@ -25,8 +28,8 @@ use App\Models\WowTaleboundReward;
  * calls fail keeps what the catalogue knew of it; one it never knew waits for the next
  * import rather than entering without a name.
  *
- * Titles are not rebuilt here: a reward this import does not produce is only deleted
- * within the kinds it handles.
+ * A title takes its names from the title catalogue, refreshed by `TitleImporter` just before,
+ * and the icon of the Talebound achievement that gives it: a title has no icon of its own.
  *
  * @phpstan-type RewardRow array{kind: string, blizzard_id: int, item_id: int|null, name_fr: string, name_en: string|null, icon_url: string|null, achievement_id: int|null}
  */
@@ -40,8 +43,8 @@ final readonly class TaleboundImporter
 
     private const int SAVE_CHUNK = 500;
 
-    /** @var list<TaleboundRewardKind> */
-    private const array HANDLED_KINDS = [TaleboundRewardKind::Mount, TaleboundRewardKind::Pet, TaleboundRewardKind::Toy];
+    /** The English name of the achievement category of the game mode, the same in every locale of the API. */
+    private const string ACHIEVEMENT_CATEGORY = 'Talebound';
 
     public function __construct(
         BlizzardApiClient $blizzardApiClient,
@@ -59,6 +62,7 @@ final readonly class TaleboundImporter
             ...$this->mountRows(),
             ...$this->petRows(),
             ...$this->toyRows($existing),
+            ...$this->titleRows(),
         ];
 
         $this->saveRows($rows, $existing);
@@ -139,6 +143,33 @@ final readonly class TaleboundImporter
     }
 
     /**
+     * @return list<RewardRow>
+     */
+    private function titleRows(): array
+    {
+        $icons = WowAchievement::query()
+            ->where('category_name_en', self::ACHIEVEMENT_CATEGORY)
+            ->pluck('icon_url', 'id')
+            ->all();
+
+        $rows = [];
+        foreach (WowTitle::query()->orderBy('id')->get(['id', 'name_fr', 'name_en', 'achievement_ids']) as $wowTitle) {
+            $achievementId = array_find($wowTitle->achievement_ids, static fn (int $id): bool => array_key_exists($id, $icons));
+            if ($achievementId === null) {
+                continue;
+            }
+
+            $icon = $icons[$achievementId];
+            $rows[] = [
+                ...self::row(TaleboundRewardKind::Title, $wowTitle->id, null, $wowTitle->name_fr, $wowTitle->name_en, is_string($icon) ? $icon : null),
+                'achievement_id' => $achievementId,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
      * @param  array<string|int, ResponsePayload|null>  $responses
      * @return array<int, ToyDocument>
      */
@@ -195,15 +226,18 @@ final readonly class TaleboundImporter
     {
         $rows = [];
 
-        foreach (WowTaleboundReward::query()->whereIn('kind', self::HANDLED_KINDS)->get() as $wowTaleboundReward) {
-            $rows[self::key($wowTaleboundReward->kind->value, $wowTaleboundReward->blizzard_id)] = self::row(
-                $wowTaleboundReward->kind,
-                $wowTaleboundReward->blizzard_id,
-                $wowTaleboundReward->item_id,
-                $wowTaleboundReward->name_fr,
-                $wowTaleboundReward->name_en,
-                $wowTaleboundReward->icon_url,
-            );
+        foreach (WowTaleboundReward::query()->get() as $wowTaleboundReward) {
+            $rows[self::key($wowTaleboundReward->kind->value, $wowTaleboundReward->blizzard_id)] = [
+                ...self::row(
+                    $wowTaleboundReward->kind,
+                    $wowTaleboundReward->blizzard_id,
+                    $wowTaleboundReward->item_id,
+                    $wowTaleboundReward->name_fr,
+                    $wowTaleboundReward->name_en,
+                    $wowTaleboundReward->icon_url,
+                ),
+                'achievement_id' => $wowTaleboundReward->achievement_id,
+            ];
         }
 
         return $rows;
@@ -231,15 +265,16 @@ final readonly class TaleboundImporter
             );
         }
 
-        foreach (self::HANDLED_KINDS as $kind) {
+        foreach (TaleboundRewardKind::cases() as $kind) {
             $this->deleteStaleRows($kind, $rows);
         }
 
         $this->info(sprintf(
-            'Talebound catalogue: %d mounts, %d pets, %d toys.',
+            'Talebound catalogue: %d mounts, %d pets, %d toys, %d titles.',
             $this->countOf(TaleboundRewardKind::Mount, $rows),
             $this->countOf(TaleboundRewardKind::Pet, $rows),
             $this->countOf(TaleboundRewardKind::Toy, $rows),
+            $this->countOf(TaleboundRewardKind::Title, $rows),
         ));
     }
 

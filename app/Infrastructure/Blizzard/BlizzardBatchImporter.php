@@ -13,6 +13,7 @@ use App\Infrastructure\Blizzard\Importers\PetImporter;
 use App\Infrastructure\Blizzard\Importers\ProfessionImporter;
 use App\Infrastructure\Blizzard\Importers\QuestImporter;
 use App\Infrastructure\Blizzard\Importers\TaleboundImporter;
+use App\Infrastructure\Blizzard\Importers\TitleImporter;
 
 class BlizzardBatchImporter
 {
@@ -25,6 +26,7 @@ class BlizzardBatchImporter
         private readonly ProfessionImporter $professionImporter,
         private readonly AppearanceImporter $appearanceImporter,
         private readonly TaleboundImporter $taleboundImporter,
+        private readonly TitleImporter $titleImporter,
     ) {}
 
     public function importAchievements(): void
@@ -65,6 +67,14 @@ class BlizzardBatchImporter
     public function importTalebound(): void
     {
         $this->taleboundImporter->import();
+    }
+
+    /**
+     * @param  bool  $force  Reads again the detail of every title, not only of the new ones
+     */
+    public function importTitles(bool $force): void
+    {
+        $this->titleImporter->import($force);
     }
 
     /**

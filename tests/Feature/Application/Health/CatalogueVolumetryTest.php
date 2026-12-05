@@ -52,7 +52,7 @@ test('a catalogue table without an activity flag counts every row as active', fu
 
 test('every catalogue table is measured, recipes included', function (): void {
     expect(array_keys(array_filter(volumesByTable(), static fn (array $volume): bool => $volume['family'] === 'catalogue')))
-        ->toBe(['wow_achievements', 'wow_quests', 'wow_professions', 'wow_recipes', 'wow_mounts', 'wow_pets', 'wow_decors', 'wow_talebound_rewards', 'wow_appearances']);
+        ->toBe(['wow_achievements', 'wow_quests', 'wow_professions', 'wow_recipes', 'wow_mounts', 'wow_pets', 'wow_decors', 'wow_talebound_rewards', 'wow_titles', 'wow_appearances']);
 });
 
 test('an empty catalogue table is flagged', function (): void {

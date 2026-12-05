@@ -289,9 +289,12 @@ test('a merge that brings nothing new stays out of the journal', function (): vo
 });
 
 test('the Talebound stage runs its importer and sums up what the catalogue holds by kind', function (): void {
+    $this->importerMock->shouldReceive('importTitles')->once()->with(false);
     $this->importerMock->shouldReceive('importTalebound')->once()->andReturnUsing(function (): void {
         WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Mount, 'blizzard_id' => 3000, 'name_fr' => 'Livre']);
         WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Mount, 'blizzard_id' => 3134, 'name_fr' => 'Broyeur']);
+        WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Title, 'blizzard_id' => 813, 'name_fr' => 'l’oreille attentive']);
+        WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Title, 'blizzard_id' => 814, 'name_fr' => 'de la Flamme sacrée']);
         WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Pet, 'blizzard_id' => 5171, 'name_fr' => 'Zyg’ee']);
         WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Toy, 'blizzard_id' => 1793, 'name_fr' => 'Pierre de foyer']);
     });
@@ -299,16 +302,38 @@ test('the Talebound stage runs its importer and sums up what the catalogue holds
     $importStep = runStage(ImportStage::Talebound);
 
     expect($importStep->status)->toBe(ImportStepStatus::Completed)
-        ->and($importStep->rows->created)->toBe(4)
-        ->and($importStep->summary)->toBe('2 montures · 1 mascotte · 1 jouet');
+        ->and($importStep->rows->created)->toBe(6)
+        ->and($importStep->summary)->toBe('2 montures · 1 mascotte · 1 jouet · 2 titres');
 });
 
 test('the Talebound summary flags a kind the catalogue holds none of', function (): void {
+    $this->importerMock->shouldReceive('importTitles')->once();
     $this->importerMock->shouldReceive('importTalebound')->once()->andReturnUsing(function (): void {
         WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Mount, 'blizzard_id' => 3000, 'name_fr' => 'Livre']);
     });
 
-    expect(runStage(ImportStage::Talebound)->summary)->toBe('1 monture · aucune mascotte · aucun jouet');
+    expect(runStage(ImportStage::Talebound)->summary)->toBe('1 monture · aucune mascotte · aucun jouet · aucun titre');
+});
+
+test('the Talebound stage refreshes the title catalogue before reading the Talebound titles out of it', function (): void {
+    $order = [];
+    $this->importerMock->shouldReceive('importTitles')->once()->andReturnUsing(function () use (&$order): void {
+        $order[] = 'titles';
+    });
+    $this->importerMock->shouldReceive('importTalebound')->once()->andReturnUsing(function () use (&$order): void {
+        $order[] = 'talebound';
+    });
+
+    runStage(ImportStage::Talebound);
+
+    expect($order)->toBe(['titles', 'talebound']);
+});
+
+test('a forced Talebound stage examines every title again', function (): void {
+    $this->importerMock->shouldReceive('importTitles')->once()->with(true);
+    $this->importerMock->shouldReceive('importTalebound')->once();
+
+    runStage(ImportStage::Talebound, force: true);
 });
 
 test('only the socle and the Talebound stages sum up what they did', function (): void {

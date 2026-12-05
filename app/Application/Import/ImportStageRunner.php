@@ -43,6 +43,7 @@ final readonly class ImportStageRunner
         TaleboundRewardKind::Mount->value => ['monture', 'montures', 'aucune monture'],
         TaleboundRewardKind::Pet->value => ['mascotte', 'mascottes', 'aucune mascotte'],
         TaleboundRewardKind::Toy->value => ['jouet', 'jouets', 'aucun jouet'],
+        TaleboundRewardKind::Title->value => ['titre', 'titres', 'aucun titre'],
     ];
 
     public function __construct(
@@ -153,7 +154,7 @@ final readonly class ImportStageRunner
             ImportStage::Mounts => $this->importCollection($jobId, ImportStage::Mounts, CollectionEntity::Mount, $this->blizzardBatchImporter->importMounts(...)),
             ImportStage::Pets => $this->importCollection($jobId, ImportStage::Pets, CollectionEntity::Pet, $this->blizzardBatchImporter->importPets(...)),
             ImportStage::Decor => $this->importCollection($jobId, ImportStage::Decor, CollectionEntity::Decor, $this->blizzardBatchImporter->importDecor(...)),
-            ImportStage::Talebound => $this->nothingToResume($this->blizzardBatchImporter->importTalebound(...)),
+            ImportStage::Talebound => $this->importTalebound($force),
             ImportStage::Appearances => $this->sweepAppearances($jobId, $importStep, $full, $limit),
         };
     }
@@ -193,6 +194,17 @@ final readonly class ImportStageRunner
         );
 
         return $this->nothingToResume($import);
+    }
+
+    /**
+     * The title catalogue is refreshed first: the Talebound titles are read out of it.
+     */
+    private function importTalebound(bool $force): null
+    {
+        $this->blizzardBatchImporter->importTitles($force);
+        $this->blizzardBatchImporter->importTalebound();
+
+        return null;
     }
 
     private function syncReference(): null

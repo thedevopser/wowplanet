@@ -12,6 +12,7 @@ use App\Models\WowProfession;
 use App\Models\WowQuest;
 use App\Models\WowRecipe;
 use App\Models\WowTaleboundReward;
+use App\Models\WowTitle;
 
 test('the chain starts with the reference socle', function (): void {
     expect(ImportStage::chain()[0])->toBe(ImportStage::Reference);
@@ -59,7 +60,7 @@ test('a stage names the tables its rows are counted in', function (ImportStage $
     'mounts' => [ImportStage::Mounts, [WowMount::class]],
     'pets' => [ImportStage::Pets, [WowPet::class]],
     'decor' => [ImportStage::Decor, [WowDecor::class]],
-    'talebound' => [ImportStage::Talebound, [WowTaleboundReward::class]],
+    'talebound' => [ImportStage::Talebound, [WowTaleboundReward::class, WowTitle::class]],
     'appearances' => [ImportStage::Appearances, [WowAppearance::class]],
 ]);
 
