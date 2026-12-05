@@ -151,6 +151,10 @@ La remise à zéro hebdomadaire des serveurs européens : chaque mercredi à 4 h
 
 Les paliers de la Grande Chambre forte, calculés comme le jeu. `raid()` reçoit les boss battus dans la semaine avec leur difficulté : un boss battu dans plusieurs difficultés compte une fois, à la plus haute ; les paliers tombent à 2, 4 et 6 boss distincts (`RAID_THRESHOLDS`), et chacun vaut la difficulté de son n-ième boss, les boss rangés de la plus dure à la plus facile. `mythicPlus()` reçoit le niveau de chaque clé de la semaine : paliers à 1, 4 et 8 clés (`MYTHIC_PLUS_THRESHOLDS`), chacun valant le niveau de sa n-ième meilleure clé. Les deux rendent le nombre compté et, par palier, `threshold`, `reached` et `reward` (`null` tant qu'il n'est pas atteint). Une clé sous +2 lève `InvalidWeeklyActivityException`.
 
+### `TaleboundSource`
+
+Dit si un objet de collection vient du mode Talebound (« Les entrelacs de l'histoire », patch 12.1.7). Ni l'API ni aucune autre colonne DB2 ne le signale : seul le texte de source affiché en jeu, lu en anglais dans le socle, nomme le mode — `|cFFFFD200Talebound|r` pour une monture, `Vendor: Talebound` pour une mascotte, `Game Mode: |rTalebound` pour un jouet. `matches()` y cherche « Talebound » comme mot entier, sensible à la casse, qu'il soit précédé d'un code d'échappement de l'interface (`|r`, `|cAARRGGBB`) ou d'un caractère qui n'est pas une lettre. Vérifié sur la build 12.1.7.71319 : 10 montures, 5 mascottes et 2 jouets.
+
 ---
 
 ## Exceptions (`app/Domain/Exceptions/`)
