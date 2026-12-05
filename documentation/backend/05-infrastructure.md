@@ -316,12 +316,18 @@ Lecture typée des documents rendus par les endpoints de recherche, construite s
 | `MountSearchDocument` | `id`, `nameFr`, `sourceType` |
 | `DecorSearchDocument` | `id`, `nameFr`, `itemId` |
 | `PetDocument` | `id`, `nameFr`, `iconUrl`, `creatureId`, `sourceType` |
+| `ToyDocument` | `id`, `itemId`, `name` |
+| `TitleDocument` | `id`, `achievementIds` |
 
 Le nom français tombe sur le nom anglais quand la locale française manque. Un media sans asset `icon` est un cas normal, traité par un repli côté appelant, pas une réponse invalide.
 
 Une catégorie porte ses propres hauts faits **et** des sous-catégories qui portent les leurs : une racine n'est pas un simple conteneur, et « Quêtes » en compte trente-quatre en propre. `AchievementDocument` est réduit aux deux champs que la hiérarchie ne porte pas — les points, et la faction lue dans `requirements.faction.type` : ce sont les seules raisons d'appeler le détail d'un haut fait.
 
 Les trois documents de collection sont réduits de la même façon. `MountSearchDocument` ignore délibérément la faction que le document porte : aucune colonne ne l'accueille. `PetDocument` lit un détail, pas une recherche, donc son nom est du texte et non une carte de locales — et il porte l'icône en clair, ce qu'aucun autre endpoint de collection ne fait.
+
+`TitleDocument` lit `data/wow/title/{id}` et n'en garde que les hauts faits de `source.achievements[]` : c'est le seul endroit où l'API relie un titre à un haut fait, le détail du haut fait ne nommant son titre que dans un texte libre (« Titre : l'oreille attentive »).
+
+`ToyDocument` lit `data/wow/toy/{id}` dans la locale demandée. Un jouet n'a pas de nom propre : l'API le nomme d'après son objet, dont `itemId` mène à l'icône par `MediaIconResponse`.
 
 `TrimmedText::firstNonEmpty(?string ...$candidates)` rend la première valeur utilisable parmi plusieurs, débarrassée de son remplissage. Deux besoins s'y rejoignent : le français manque parfois là où l'américain est rempli, et certains libellés de l'API traînent un CRLF — le haut fait 13503 en est le cas connu.
 
@@ -337,6 +343,8 @@ Un objet par endpoint que la fiche personnage consomme, construit sur `ResponseP
 | `CompletedQuestsResponse` | `…/quests/completed` | `questIds` |
 | `CharacterAchievementsResponse` | `…/achievements` | `completedAchievementIds` (horodatage de complétion présent), `totalPoints` |
 | `CharacterMountsResponse` | `…/collections/mounts` | `mountIds` |
+| `CharacterToysResponse` | `…/collections/toys` | `toyIds`, `null` sur une réponse vide |
+| `CharacterTitlesResponse` | `…/titles` | `titleIds` (la liste `titles`, pas le titre actif), `null` sur une réponse vide |
 | `CharacterPetsResponse` | `…/collections/pets` | `speciesIds` : l'espèce, que le catalogue référence, pas l'exemplaire |
 | `CharacterDecorResponse` | `…/collections/decor` | `decorIds` |
 | `CharacterTransmogsResponse` | `…/collections/transmogs` | `appearanceIds`, aplatis sur tous les emplacements |
@@ -356,6 +364,8 @@ Un objet par endpoint que la fiche personnage consomme, construit sur `ResponseP
 | `MythicKeystoneProfileResponse` | `…/mythic-keystone-profile` | `periodId`, `currentPeriodRuns` : la meilleure clé par donjon de la semaine en cours, vide quand Blizzard omet la liste (aucune clé dans la semaine) |
 | `MythicRun` | une entrée de `best_runs` | donjon, niveau, durée, horodatage, dans les temps, cote et cote de donjon avec leurs couleurs. Les membres du groupe ne sont pas lus. |
 | `RatingColor` | la `color` d'une cote | `r`, `g`, `b`, `a`, et `toArray()` pour la prop transmise au front |
+
+Les jouets et les titres distinguent une réponse vide d'une liste vide : un appel échoué arrive ici en réponse vide, et la fiche doit alors dire « inconnu » plutôt que « aucun ».
 
 Un personnage supprimé, renommé ou jamais joué rend des réponses lacunaires, et un endpoint en 404 rend une réponse vide : presque tout y est donc optionnel, et les valeurs de repli (`''`, `0`) sont posées par le service. Seules les références qui structurent une entrée sont obligatoires — la `mount` d'une monture collectée, les quatre canaux d'une couleur, le `profession` d'un métier et l'identifiant d'une recette connue. Un champ présent mais du mauvais type lève `UnexpectedFieldTypeException`, sauf l'identifiant d'une apparence, lu par `lenientInt()` qui accepte aussi une chaîne numérique comme le faisait le code d'origine.
 
@@ -421,6 +431,8 @@ Chaque importeur lit les données sources, les transforme et les sauvegarde via 
 | `DecorImporter` | `decor/index` + balayage `search/decor` + balayage des media d'items + taxonomie curée + socle pour l'extension suggérée | `WowDecor` |
 | `QuestImporter` | API Blizzard (liste par zone) + DB2 area/quest maps, sans les quêtes au nom interne, supprimées si déjà en base ; détail des quêtes miroir pas encore jugées | `WowQuest` |
 | `ProfessionImporter` | `skill_line_ability.csv` + API Blizzard | `WowProfession`, `WowRecipe` |
+| `TitleImporter` | `title/index` en deux langues + détail des seuls titres nouveaux (tous en mode forcé) | `WowTitle` |
+| `TaleboundImporter` | textes de source du socle (`Mount`, `BattlePetSpecies`, `Toy`) + `wow_mounts` et `wow_pets` + `data/wow/toy/{id}` en deux langues et media de l'objet + `wow_titles` et hauts faits de la catégorie Talebound | `WowTaleboundReward` |
 
 Pour les trois collections, le partage d'autorité est explicite : **l'API tranche l'existence**, la **taxonomie curée tranche le rangement**. Une entrée que l'API ignore n'entre pas au catalogue ; une entrée que la taxonomie ne range pas entre avec le type de source de l'API en valeur d'attente, et figure au rapport d'entrées à arbitrer. Voir [Taxonomie des collections](#taxonomie-des-collections-appinfrastructuretaxonomy).
 
@@ -433,6 +445,10 @@ Pour les trois collections, le partage d'autorité est explicite : **l'API tranc
 **Les métiers ne retiennent que ce que l'API documente.** Blizzard type `PRIMARY` des artisanats annexes (Suture abominable, Préparation de teinture, Tortollane affamée…) que l'API laisse sans palier, donc sans recette ni progression de personnage. `ProfessionImporter` ne retient un métier principal que s'il a au moins un palier ; un métier secondaire est toujours retenu, l'Archéologie n'ayant pas de palier non plus. Un métier ou une recette que l'API ne renvoie plus passe en `is_active = false`, et une recette qui revient est réactivée. Un détail de métier ou de palier qui n'a pas répondu suspend cette désactivation pour son métier : une panne réseau ne vide pas le catalogue. Le détail de chaque palier donne aussi son niveau maximal, rangé par extension dans `max_skill_levels`. Le sort d'une recette, seul identifiant que l'infobulle Wowhead sache lire, vient du socle : `SkillLineAbility.Spell`, dont l'identifiant est celui des recettes de l'API, écrit dans `wowhead_spell_id`. Sans lui, le lien retombe sur une recherche par nom, sans infobulle.
 
 **Le marqueur d'obtention des décorations est de la curation, jamais de l'API.** L'API atteste qu'une décoration existe, jamais qu'un joueur peut encore l'obtenir : un événement de pré-lancement clos ou une promotion retirée laissent une entrée hors d'atteinte, qui compterait au dénominateur et rendrait le 100 % inatteignable. Il vit donc dans la taxonomie, colonne `obtainable`. Les montures et les mascottes ne le lisent pas : leurs fichiers curés le portent, mais aucun import ne l'a jamais appliqué sur ces deux entités.
+
+**Les récompenses Talebound sont reconnues par le client, pas par l'API.** `TaleboundImporter` retient les montures, mascottes et jouets dont le texte de source en jeu, lu en anglais dans le socle, nomme le mode (`TaleboundSource`). Montures et mascottes reprennent nom et icône de leur catalogue, importé par les étapes précédentes : une monture marquée que `wow_mounts` ne connaît pas encore attend l'import suivant. Les jouets n'ont pas de catalogue : un détail en français, un en anglais et le media de leur objet, soit trois appels par jouet. Un jouet dont les appels échouent garde ce que le catalogue savait de lui ; un jouet inconnu n'entre pas sans nom. Les titres viennent de `wow_titles` : un titre dont un haut fait source est de la catégorie Talebound (`category_name_en = 'Talebound'`) entre avec ce haut fait et son icône, un titre n'en ayant pas. Une récompense qui n'est plus reconnue sort du catalogue. Seules les lignes changées sont réécrites.
+
+**Les titres se lisent une fois.** Les deux index de `TitleImporter`, français et anglais, nomment les quelque 700 titres en deux appels. Seul le détail relie un titre à ses hauts faits, à un appel par titre : il n'est lu que pour les titres absents de `wow_titles`, et pour tous lors d'un import forcé. Le premier import en coûte donc environ 700, les suivants deux. Un détail qui échoue laisse son titre hors de la table, pour qu'il soit examiné de nouveau à l'import suivant plutôt que retenu sans ses hauts faits. Un index qui ne répond pas, ou vide, laisse la table intacte.
 
 **Une décoration en attente d'arbitrage arrive avec une catégorie suggérée.** `ReferenceMaps::decorExpansions()` tire du socle l'étiquette d'extension de la décoration, et l'importer la pose dans `suggested_category`, jamais dans `category` : une suggestion ne range rien, sans quoi le catalogue et le score compteraient comme rangée une entrée que personne n'a arbitrée. Une décoration curée n'en porte pas, même quand ses étiquettes en proposeraient une autre. `PendingTaxonomyEntries` la rend sous `pending_category`, à côté de `pending_source`.
 
@@ -664,7 +680,9 @@ Les correspondances que l'API Blizzard n'expose sur aucun endpoint — extension
 
 ### `ReferenceCatalog`
 
-Déclare les douze tables DB2 retenues et, pour chacune, les seules colonnes utiles : `Faction`, `FactionEn`, `ContentTuning`, `AreaTable`, `QuestV2CliTask`, `SkillLineAbility`, `CurrencyTypes`, `Mount`, `SpellMisc`, et les trois tables d'étiquettes des décorations, `DataTagXHouseDecorRecord`, `DataTagGroupXDataTag` et `DataTagInfo`. Cette dernière est lue sans locale, donc en anglais : ses libellés d'extension sont ceux de la taxonomie curée.
+Déclare les quatorze tables DB2 retenues et, pour chacune, les seules colonnes utiles : `Faction`, `FactionEn`, `ContentTuning`, `AreaTable`, `QuestV2CliTask`, `SkillLineAbility`, `CurrencyTypes`, `Mount`, `BattlePetSpecies`, `Toy`, `SpellMisc`, et les trois tables d'étiquettes des décorations, `DataTagXHouseDecorRecord`, `DataTagGroupXDataTag` et `DataTagInfo`. Cette dernière est lue sans locale, donc en anglais : ses libellés d'extension sont ceux de la taxonomie curée.
+
+`Mount`, `BattlePetSpecies` et `Toy` portent aussi leur texte de source en jeu (`SourceText_lang`, colonne `source_text_lang`), lu sans locale donc en anglais : c'est le seul endroit où le client dit qu'un objet vient du mode Talebound, ce que `TaleboundSource` reconnaît.
 
 Une table s'identifie dans le socle par `name()` : son nom DB2, sauf pour une variante de langue. `FactionEn` relit ainsi la table DB2 `Faction` en `enUS`, pour les seuls identifiant et nom, dans `wow_ref_faction_en` : `FactionReference::names()` y prend le nom anglais d'une réputation sur une page anglaise, le français à défaut. C'est ce nom que `app:wow-reference-sync --table` accepte et que l'inventaire retient.
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Import;
 
 use App\Application\DTOs\AppearanceImportProgress;
+use App\Domain\ValueObjects\TaleboundRewardKind;
 use App\Infrastructure\Blizzard\BlizzardBatchImporter;
 use App\Infrastructure\Blizzard\HourlyBudgetGuard;
 use App\Infrastructure\Mappings\FrozenAreaExpansionMap;
@@ -15,6 +16,7 @@ use App\Infrastructure\Taxonomy\CollectionTaxonomyLoader;
 use App\Infrastructure\Taxonomy\Exceptions\TaxonomySourceUnavailableException;
 use App\Models\WowCollectionTaxonomy;
 use App\Models\WowReferenceDownload;
+use App\Models\WowTaleboundReward;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 
@@ -31,6 +33,18 @@ use Illuminate\Support\Facades\Artisan;
 final readonly class ImportStageRunner
 {
     private const string REFERENCE_SYNC_COMMAND = 'app:wow-reference-sync';
+
+    /**
+     * How the Talebound summary names each kind: singular, plural, and none at all.
+     *
+     * @var array<string, array{string, string, string}>
+     */
+    private const array TALEBOUND_KIND_WORDS = [
+        TaleboundRewardKind::Mount->value => ['monture', 'montures', 'aucune monture'],
+        TaleboundRewardKind::Pet->value => ['mascotte', 'mascottes', 'aucune mascotte'],
+        TaleboundRewardKind::Toy->value => ['jouet', 'jouets', 'aucun jouet'],
+        TaleboundRewardKind::Title->value => ['titre', 'titres', 'aucun titre'],
+    ];
 
     public function __construct(
         private BlizzardBatchImporter $blizzardBatchImporter,
@@ -72,7 +86,11 @@ final readonly class ImportStageRunner
         }
 
         $finished = $importStep->finished($tally, $calls, $durationMs);
-        $summary = $importStep->stage === ImportStage::Reference ? $this->referenceSummary($startedAt) : null;
+        $summary = match ($importStep->stage) {
+            ImportStage::Reference => $this->referenceSummary($startedAt),
+            ImportStage::Talebound => $this->taleboundSummary(),
+            default => null,
+        };
 
         return new ImportStageResult($summary === null ? $finished : $finished->withSummary($summary), null);
     }
@@ -103,6 +121,27 @@ final readonly class ImportStageRunner
     }
 
     /**
+     * What the Talebound catalogue holds by kind. A kind left empty is named as such: the
+     * mode always rewards some of each, so none at all means the client marker or the
+     * catalogue it relies on went missing.
+     */
+    private function taleboundSummary(): string
+    {
+        $parts = [];
+
+        foreach (self::TALEBOUND_KIND_WORDS as $kind => [$singular, $plural, $none]) {
+            $count = WowTaleboundReward::query()->where('kind', $kind)->count();
+            $parts[] = match (true) {
+                $count === 0 => $none,
+                $count === 1 => '1 '.$singular,
+                default => $count.' '.$plural,
+            };
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    /**
      * Rend l'avancement de la passe pour une étape reprenable, `null` pour les autres.
      */
     private function execute(string $jobId, ImportStep $importStep, bool $full, bool $force, ?int $limit): ?AppearanceImportProgress
@@ -115,6 +154,7 @@ final readonly class ImportStageRunner
             ImportStage::Mounts => $this->importCollection($jobId, ImportStage::Mounts, CollectionEntity::Mount, $this->blizzardBatchImporter->importMounts(...)),
             ImportStage::Pets => $this->importCollection($jobId, ImportStage::Pets, CollectionEntity::Pet, $this->blizzardBatchImporter->importPets(...)),
             ImportStage::Decor => $this->importCollection($jobId, ImportStage::Decor, CollectionEntity::Decor, $this->blizzardBatchImporter->importDecor(...)),
+            ImportStage::Talebound => $this->importTalebound($force),
             ImportStage::Appearances => $this->sweepAppearances($jobId, $importStep, $full, $limit),
         };
     }
@@ -154,6 +194,17 @@ final readonly class ImportStageRunner
         );
 
         return $this->nothingToResume($import);
+    }
+
+    /**
+     * The title catalogue is refreshed first: the Talebound titles are read out of it.
+     */
+    private function importTalebound(bool $force): null
+    {
+        $this->blizzardBatchImporter->importTitles($force);
+        $this->blizzardBatchImporter->importTalebound();
+
+        return null;
     }
 
     private function syncReference(): null

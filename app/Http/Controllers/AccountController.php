@@ -25,6 +25,7 @@ class AccountController extends Controller
         'semaine' => 'semaine',
         'score' => 'score',
         'classes' => 'classes',
+        'talebound' => 'talebound',
     ];
 
     public function __construct(

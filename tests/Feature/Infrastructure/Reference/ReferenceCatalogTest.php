@@ -45,8 +45,21 @@ test('the mount table carries the source spell that links a mount to its icon', 
 
     expect($mount)->not->toBeNull()
         ->and($mount->table())->toBe('wow_ref_mount')
-        ->and($mount->targetColumns())->toBe(['id', 'source_spell_id']);
+        ->and($mount->targetColumns())->toBe(['id', 'source_spell_id', 'source_text_lang']);
 });
+
+test('the collectible tables carry the in-game source text, in English, that names the game mode they come from', function (string $source, string $table, array $columns): void {
+    $referenceTable = (new ReferenceCatalog)->find($source);
+
+    expect($referenceTable)->not->toBeNull()
+        ->and($referenceTable->table())->toBe($table)
+        ->and($referenceTable->targetColumns())->toBe($columns)
+        ->and($referenceTable->locale)->toBeNull();
+})->with([
+    'mount' => ['Mount', 'wow_ref_mount', ['id', 'source_spell_id', 'source_text_lang']],
+    'battle pet species' => ['BattlePetSpecies', 'wow_ref_battle_pet_species', ['id', 'source_text_lang']],
+    'toy' => ['Toy', 'wow_ref_toy', ['id', 'item_id', 'source_text_lang']],
+]);
 
 test('the spell misc table carries the icon file of a spell', function (): void {
     $spellMisc = (new ReferenceCatalog)->find('SpellMisc');

@@ -165,6 +165,20 @@ Sortie décrite par les alias `PvpProfile`, `PvpGroup`, `PvpBracket` et `PvpStat
 
 ---
 
+## `TaleboundProgressAggregator`
+
+Le bloc Talebound du compte, prêt à afficher, servi par `TaleboundAccountService`.
+
+```
+aggregate(?list<int> $mountIds, ?list<int> $petSpeciesIds, ?list<int> $toyIds, ?list<int> $titleIds, ?list<int> $completedAchievementIds): TaleboundBlock
+```
+
+Il croise le catalogue `wow_talebound_rewards` avec ce que possède le compte par `TaleboundProgress`, et rend une entrée par type de récompense (`kind`, `available`, `owned`, `total`, `items`), dans l'ordre de `TaleboundRewardKind`, même pour un type que le catalogue ignore. Chaque élément porte son nom dans la langue de la page, son icône, `is_completed` et `wowhead`, le chemin Wowhead tel que Wowhead le connaît : `spell=` pour une monture, `npc=` pour une mascotte, `item=` pour un jouet, `achievement=` pour un titre. `wowhead` vaut `null` quand le catalogue n'a pas l'identifiant, et la page retombe alors sur une recherche. Les hauts faits de la catégorie Talebound (`category_name_en = 'Talebound'`, actifs) arrivent à part : `available`, accomplis, total et liste.
+
+Une possession à `null` vient d'un appel qui a échoué : son type, ou les hauts faits, sont indisponibles et leurs éléments portent `is_completed = null`. Un catalogue vide rend un bloc vide. La sortie est décrite par les alias `TaleboundBlock`, `TaleboundKind`, `TaleboundItem`, `TaleboundAchievements` et `TaleboundAchievement`.
+
+---
+
 ## `TalentAggregator`
 
 Transforme les spécialisations du personnage et l'arbre de talents en structure utilisable par le composant `TalentTreeGrid.vue`.

@@ -11,6 +11,8 @@ use App\Models\WowPet;
 use App\Models\WowProfession;
 use App\Models\WowQuest;
 use App\Models\WowRecipe;
+use App\Models\WowTaleboundReward;
+use App\Models\WowTitle;
 
 test('the chain starts with the reference socle', function (): void {
     expect(ImportStage::chain()[0])->toBe(ImportStage::Reference);
@@ -40,6 +42,15 @@ test('the stages fed by the reference socle declare it', function (): void {
         ->and(ImportStage::Achievements->dependsOn())->toBe([]);
 });
 
+test('the Talebound stage reads the socle markers and the catalogue rows of the stages before it', function (): void {
+    expect(ImportStage::Talebound->dependsOn())->toBe([
+        ImportStage::Reference,
+        ImportStage::Achievements,
+        ImportStage::Mounts,
+        ImportStage::Pets,
+    ]);
+});
+
 test('a stage names the tables its rows are counted in', function (ImportStage $importStage, array $tables): void {
     expect($importStage->tables())->toBe($tables);
 })->with([
@@ -49,6 +60,7 @@ test('a stage names the tables its rows are counted in', function (ImportStage $
     'mounts' => [ImportStage::Mounts, [WowMount::class]],
     'pets' => [ImportStage::Pets, [WowPet::class]],
     'decor' => [ImportStage::Decor, [WowDecor::class]],
+    'talebound' => [ImportStage::Talebound, [WowTaleboundReward::class, WowTitle::class]],
     'appearances' => [ImportStage::Appearances, [WowAppearance::class]],
 ]);
 
@@ -122,6 +134,7 @@ test('the catalogue leaves the reference socle out, since it is not an entity to
         ImportStage::Mounts,
         ImportStage::Pets,
         ImportStage::Decor,
+        ImportStage::Talebound,
         ImportStage::Appearances,
     ]);
 });

@@ -157,6 +157,35 @@ Décoration de logement WoW. ID Blizzard comme clé primaire.
 
 ---
 
+## `WowTaleboundReward`
+
+Récompense du mode Talebound, reconstruite par l'étape d'import du même nom. Clé primaire composite (`kind`, `blizzard_id`) : une monture, une mascotte, un jouet et un titre peuvent partager un identifiant Blizzard. Eloquent ne sait pas adresser une telle ligne par sa clé, l'import écrit donc par `upsert` et supprime par requête.
+
+| Colonne | Type | Description |
+|---|---|---|
+| `kind` | `TaleboundRewardKind` (PK) | `mount`, `pet`, `toy` ou `title` |
+| `blizzard_id` | `int` (PK) | Identifiant Blizzard dans son type |
+| `item_id` | `int?` | Objet d'un jouet |
+| `name_fr` | `string` | Nom en français |
+| `name_en` | `string?` | Nom en anglais |
+| `icon_url` | `string?` | URL de l'icône |
+| `achievement_id` | `int?` | Haut fait qui donne un titre |
+
+---
+
+## `WowTitle`
+
+Titre du jeu et hauts faits qui le donnent, tels que le détail de l'API les relie. ID Blizzard comme clé primaire. Les noms suivent l'index à chaque import ; les hauts faits ne sont lus qu'une fois, sauf import forcé.
+
+| Colonne | Type | Description |
+|---|---|---|
+| `id` | `int` (PK) | ID Blizzard |
+| `name_fr` | `string` | Nom en français, forme masculine, sans le nom du personnage |
+| `name_en` | `string?` | Nom en anglais |
+| `achievement_ids` | `json` (`list<int>`) | Hauts faits qui donnent le titre, liste vide pour un titre venu d'ailleurs |
+
+---
+
 ## `WowAppearance`
 
 Apparence de la garde-robe, importée par `AppearanceImporter`. Comme les autres tables `wow_*`, sa clé est l'identifiant d'apparence imposé par Blizzard, sans séquence (`$incrementing = false`). C'est la plus volumineuse du catalogue, autour de 49 000 lignes, d'où les agrégations faites en SQL plutôt qu'en mémoire.

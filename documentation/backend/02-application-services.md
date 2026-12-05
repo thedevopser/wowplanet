@@ -187,6 +187,7 @@ Gère l'authentification OAuth2 Battle.net et récupère la liste des personnage
 | `logout()` | `void` | Déconnecte l'utilisateur, et oublie la liste de ses personnages. |
 | `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse. La liste du compte est lue une fois par session, sans les avatars, puis gardée en session : une fiche ne coûte pas un appel à Blizzard par visite. Un visiteur, ou un compte illisible, rend `false`. |
 | `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. |
+| `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |
 | `getClassIcons()` | `array<int, string>` | Icône de chacune des treize classes, par identifiant. |
 
 ---
@@ -236,6 +237,19 @@ La page « À faire » du compte : fait avancer les deux calculs dont elle dépe
 | `refresh()` | `void` | Invalide le score du compte et le calcul inter-personnages, et oublie le job attendu : les deux repartent au prochain appel. |
 
 Le calcul inter-personnages n'est lancé qu'une fois : son `jobId` est retenu une heure sous `account_todo:cross_character_job:{bnet_user_id}`, et les appels suivants suivent ce job au lieu d'en relancer un. Un job en échec est oublié, pour que le suivant en relance un. Les références que les deux calculs ne portent pas sont lues à chaque appel : la faction des quêtes dans `wow_quests`, les réputations suivies dans `FactionReference`. `updatedAt` est la plus ancienne des deux dates de calcul.
+
+---
+
+## `TaleboundAccountService`
+
+La vue « Talebound » du compte : ce que le compte possède des récompenses du mode. Tout ce que le mode récompense est commun au compte. Montures, mascottes et jouets viennent donc des endpoints de compte `profile/user/wow/collections/{mounts,pets,toys}`, lus avec le jeton de session. Les hauts faits, partagés par le compte, et les titres qu'ils donnent sont lus sur le personnage le plus haut niveau, listé sans avatars par `UserCharacterService::getUserCharactersWithoutAvatars()`. Cela fait cinq appels, sans job, gardés quinze minutes par compte et par langue, les noms suivant la page. Un appel qui échoue (`GuzzleException`, réponse hors contrat) rend son type ou les hauts faits indisponibles, jamais la vue entière. Un compte sans personnage n'a ni hauts faits ni titres.
+
+| Méthode | Retour | Description |
+|---|---|---|
+| `get()` | `AccountTaleboundStatus` | `unauthenticated`, ou `ready` avec `{talebound, updatedAt}` : le bloc de `TaleboundProgressAggregator` et l'heure du calcul. |
+| `refresh()` | `void` | Oublie la vue gardée dans les deux langues. |
+
+Ce que le suivi ne couvre pas, et pourquoi. Le prix des récompenses en Argent entrelacé (Bound Silver, monnaie 3361) ne figure ni dans l'API ni dans les tables DB2 (`ItemExtendedCost`, `PerksVendorItem`, `CollectableSourceVendor`), et les guides tiers se contredisent : il n'est pas affiché. Le solde de la monnaie n'est pas exposé (`data/wow/currency/index` répond 404, et le profil n'a pas d'endpoint de monnaies). Les décorations et les apparences vendues dans le mode ne portent aucune marque qui les rattache à Talebound, ni texte de source, ni étiquette, ni ensemble : elles ne sont pas suivies, et le seront le jour où le client les marquera comme il marque déjà montures, mascottes et jouets.
 
 ---
 

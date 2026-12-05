@@ -635,5 +635,22 @@
     "theme.switch_to_light": "Switch to light mode",
     "theme.system": "System",
     "too_many_requests.message": "You opened a lot of sheets in a short time. Wait a minute before going on.",
-    "too_many_requests.title": "Too many sheets opened"
+    "too_many_requests.title": "Too many sheets opened",
+    "account.views.talebound": "Talebound",
+    "account.views.talebound_title": "Account Talebound - WowPlanet",
+    "account.talebound.intro": "The Talebound rewards your account has already earned, and those it still misses. They are shared by all your characters.",
+    "account.talebound.kind.mount": "Mounts",
+    "account.talebound.kind.pet": "Pets",
+    "account.talebound.kind.toy": "Toys",
+    "account.talebound.kind.title": "Titles",
+    "account.talebound.kind.achievements": "Achievements",
+    "account.talebound.unavailable": "Blizzard did not answer for this part: try again with “Update”.",
+    "account.talebound.unavailable_short": "Unavailable",
+    "account.talebound.loading": "Loading your Talebound progress",
+    "account.talebound.not_loaded": "Your Talebound progress could not be loaded.",
+    "account.talebound.error_title": "Talebound unavailable",
+    "account.talebound.empty.title": "Talebound catalogue not imported yet",
+    "account.talebound.empty.message": "The rewards of the mode will show up after the next data import.",
+    "account.talebound.limits": "Blizzard provides neither the price of the rewards nor the Bound Silver balance, and nothing identifies the decor and appearances of the mode yet: they are not tracked.",
+    "account.talebound.pages": "Pages of :title"
 }

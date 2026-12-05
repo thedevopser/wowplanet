@@ -21,6 +21,7 @@ Les étapes, dans leur ordre d'exécution.
 | Montures | `mounts` | socle | `wow_mounts` |
 | Mascottes | `pets` | — | `wow_pets` |
 | Décorations | `decor` | — | `wow_decors` |
+| Talebound | `talebound` | socle, hauts faits, montures, mascottes | `wow_talebound_rewards`, `wow_titles` |
 | Garde-robe | `appearances` | — | `wow_appearances` |
 
 Le socle de référence ouvre la chaîne : les quêtes, les métiers, les montures et les décorations tirent de `wow_ref_*` ce que l'API n'expose pas, et un import parti d'une base vide sans lui sortirait faux sans rien signaler. Ce n'est pas une entité de catalogue, d'où l'absence de table comptée : `wow_ref_*` est chargée par `COPY` dans des tables sans horodatages.
@@ -31,7 +32,7 @@ L'ordre est vérifié contre les dépendances déclarées plutôt que simplement
 
 Une sélection est rendue **dans l'ordre de la chaîne**, jamais dans celui où elle a été écrite : les dépendances entre étapes ne se négocient pas à la saisie. Un nom inconnu invalide toute la sélection plutôt que d'être ignoré — importer six entités sur sept sans le dire serait le pire des deux.
 
-`ImportStage::catalogue()` rend les sept entités de catalogue, soit la chaîne sans le socle : c'est ce que le panneau liste et ce qu'il accepte de recevoir. `estimatedApiCalls()` donne l'ordre de grandeur d'un import forcé de l'étape, relevé sur les imports complets de septembre 2026 — des mesures, pas des promesses, qui servent à décider entre incrémental et forcé.
+`ImportStage::catalogue()` rend les huit entités de catalogue, soit la chaîne sans le socle : c'est ce que le panneau liste et ce qu'il accepte de recevoir. `estimatedApiCalls()` donne l'ordre de grandeur d'un import forcé de l'étape, relevé sur les imports complets de septembre 2026 — des mesures, pas des promesses, qui servent à décider entre incrémental et forcé.
 
 ### `ImportInventory`
 
@@ -54,6 +55,8 @@ Exécute une passe d'une étape et rend ce qu'elle a fait. **Une étape qui éch
 `ImportStageResult` porte l'étape mise à jour et l'attente sur laquelle elle bute. L'attente est rendue à l'appelant plutôt que subie sur place, pour qu'un job puisse relâcher le worker là où une commande préfère dormir.
 
 Seule la garde-robe rend la main avant d'avoir fini : son offset désigne la fenêtre où reprendre, et la passe suivante repart de là.
+
+Le socle et l'étape Talebound rendent un résumé. L'étape Talebound rafraîchit d'abord le catalogue des titres, dont elle tire ensuite les titres du mode ; un import forcé y relit le détail de chaque titre. Son résumé compte le catalogue par type — « 10 montures · 5 mascottes · 2 jouets · 4 titres » — et nomme un type resté vide, « aucun jouet » : le mode récompense toujours de chaque type, un type vide signale donc un marqueur du client ou un catalogue amont manquant.
 
 **Les trois collections fusionnent la curation versionnée avant d'importer.** Les importers de montures, mascottes et décorations rangent chaque entrée d'après la taxonomie en base. Une taxonomie vide ferait passer tout le catalogue « en attente d'arbitrage », sans que rien ne le signale : c'est ce qui s'est produit en production, où l'instantané n'avait jamais été chargé. Avant chacune de ces étapes, le runner fusionne donc en base l'instantané versionné de la collection, par `CollectionTaxonomyLoader::load()`. La fusion est additive : un arbitrage fait en base n'est jamais réécrit, et une correction commitée d'une entrée déjà présente n'écrase pas la valeur de production. Le journal dit combien d'entrées elle a apportées. Si la collection reste sans taxonomie, l'étape **échoue avec sa raison**, et l'importer n'est pas appelé. La curation commitée arrive ainsi en production au premier import qui suit un déploiement, sans commande à lancer.
 

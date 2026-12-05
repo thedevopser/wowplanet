@@ -635,5 +635,22 @@
     "theme.switch_to_light": "Passer en mode clair",
     "theme.system": "Système",
     "too_many_requests.message": "Vous avez ouvert beaucoup de fiches en peu de temps. Patientez une minute avant de continuer.",
-    "too_many_requests.title": "Trop de fiches consultées"
+    "too_many_requests.title": "Trop de fiches consultées",
+    "account.views.talebound": "Talebound",
+    "account.views.talebound_title": "Talebound du compte - WowPlanet",
+    "account.talebound.intro": "Les récompenses du mode Talebound (« Les entrelacs de l’histoire ») que votre compte a déjà obtenues, et celles qui lui manquent. Elles sont partagées par tous vos personnages.",
+    "account.talebound.kind.mount": "Montures",
+    "account.talebound.kind.pet": "Mascottes",
+    "account.talebound.kind.toy": "Jouets",
+    "account.talebound.kind.title": "Titres",
+    "account.talebound.kind.achievements": "Hauts-faits",
+    "account.talebound.unavailable": "Blizzard n’a pas répondu pour cette partie : réessayez avec « Mettre à jour ».",
+    "account.talebound.unavailable_short": "Indisponible",
+    "account.talebound.loading": "Chargement de votre progression Talebound",
+    "account.talebound.not_loaded": "La progression Talebound n’a pas pu être chargée.",
+    "account.talebound.error_title": "Talebound indisponible",
+    "account.talebound.empty.title": "Catalogue Talebound pas encore importé",
+    "account.talebound.empty.message": "Les récompenses du mode apparaîtront après le prochain import des données.",
+    "account.talebound.limits": "Blizzard ne fournit ni le prix des récompenses ni le solde d’Argent entrelacé, et rien ne permet encore d’identifier les décorations et les apparences du mode : elles ne sont pas suivies.",
+    "account.talebound.pages": "Pages de :title"
 }

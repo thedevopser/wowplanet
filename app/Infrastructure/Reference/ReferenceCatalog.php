@@ -68,6 +68,16 @@ final class ReferenceCatalog
             new ReferenceTable('Mount', 'mount', null, [
                 new ReferenceColumn('ID', 'id', ReferenceColumnType::Integer),
                 new ReferenceColumn('SourceSpellID', 'source_spell_id', ReferenceColumnType::Integer),
+                new ReferenceColumn('SourceText_lang', 'source_text_lang', ReferenceColumnType::Text),
+            ]),
+            new ReferenceTable('BattlePetSpecies', 'battle_pet_species', null, [
+                new ReferenceColumn('ID', 'id', ReferenceColumnType::Integer),
+                new ReferenceColumn('SourceText_lang', 'source_text_lang', ReferenceColumnType::Text),
+            ]),
+            new ReferenceTable('Toy', 'toy', null, [
+                new ReferenceColumn('ID', 'id', ReferenceColumnType::Integer),
+                new ReferenceColumn('ItemID', 'item_id', ReferenceColumnType::Integer),
+                new ReferenceColumn('SourceText_lang', 'source_text_lang', ReferenceColumnType::Text),
             ]),
             new ReferenceTable('SpellMisc', 'spell_misc', null, [
                 new ReferenceColumn('ID', 'id', ReferenceColumnType::Integer),

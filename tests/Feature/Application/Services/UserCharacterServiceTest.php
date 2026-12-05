@@ -44,6 +44,29 @@ test('logout forgets token from session', function (): void {
 
 // ─── getUserCharacters ──────────────────────────────────────
 
+test('the characters of the account can be listed without their avatars, in a single call', function (): void {
+    Session::put('blizzard_user_token', 'user-token');
+
+    $mock = $this->mock(BlizzardApiClient::class);
+    $mock->shouldReceive('getWithUserToken')
+        ->once()
+        ->with('profile/user/wow', 'user-token')
+        ->andReturn(ResponsePayload::forEndpoint('profile/user/wow', [
+            'wow_accounts' => [['characters' => [['name' => 'Thrall', 'realm' => ['name' => 'Hyjal', 'slug' => 'hyjal'], 'level' => 80]]]],
+        ]));
+    Http::fake();
+
+    $characters = resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars();
+
+    expect(array_column($characters, 'name'))->toBe(['Thrall'])
+        ->and($characters[0]['avatarUrl'])->toBe('');
+    Http::assertNothingSent();
+});
+
+test('without a token in session the account lists no character', function (): void {
+    expect(resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars())->toBe([]);
+});
+
 test('getUserCharacters returns empty when no token in session', function (): void {
     $userCharacterService = resolve(UserCharacterService::class);
 

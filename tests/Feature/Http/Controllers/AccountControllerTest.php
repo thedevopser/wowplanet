@@ -10,6 +10,8 @@ dataset('hub views', [
     'classes' => ['/mon-compte/classes', 'classes'],
     'todo' => ['/mon-compte/a-faire', 'a-faire'],
     'week' => ['/mon-compte/semaine', 'semaine'],
+    'talebound' => ['/mon-compte/talebound', 'talebound'],
+    'talebound in English' => ['/en/my-account/talebound', 'talebound'],
 ]);
 
 test('renders the account hub on the requested view when authenticated', function (string $url, string $view): void {

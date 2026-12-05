@@ -23,6 +23,9 @@
             <template #classes>
                 <ClassesView />
             </template>
+            <template #talebound>
+                <TaleboundView />
+            </template>
         </Tabs>
     </div>
 </template>
@@ -44,6 +47,7 @@ import { useTranslate } from '../composables/useTranslate';
 import CharactersView from '../components/account/CharactersView.vue';
 import ClassesView from '../components/account/ClassesView.vue';
 import ScoreView from '../components/account/ScoreView.vue';
+import TaleboundView from '../components/account/TaleboundView.vue';
 import TodoView from '../components/account/TodoView.vue';
 import WeekView from '../components/account/WeekView.vue';
 
@@ -55,6 +59,7 @@ const VIEWS = Object.freeze([
     { value: 'semaine', label: 'account.views.week', url: '/mon-compte/semaine', title: 'account.views.week_title' },
     { value: 'score', label: 'score.account_title', url: '/mon-compte/score', title: 'account.views.score_title' },
     { value: 'classes', label: 'account.views.classes', url: '/mon-compte/classes', title: 'account.views.classes_title' },
+    { value: 'talebound', label: 'account.views.talebound', url: '/mon-compte/talebound', title: 'account.views.talebound_title' },
 ]);
 
 const t = useTranslate();
