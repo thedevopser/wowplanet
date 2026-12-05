@@ -343,6 +343,8 @@ Un objet par endpoint que la fiche personnage consomme, construit sur `ResponseP
 | `CompletedQuestsResponse` | `…/quests/completed` | `questIds` |
 | `CharacterAchievementsResponse` | `…/achievements` | `completedAchievementIds` (horodatage de complétion présent), `totalPoints` |
 | `CharacterMountsResponse` | `…/collections/mounts` | `mountIds` |
+| `CharacterToysResponse` | `…/collections/toys` | `toyIds`, `null` sur une réponse vide |
+| `CharacterTitlesResponse` | `…/titles` | `titleIds` (la liste `titles`, pas le titre actif), `null` sur une réponse vide |
 | `CharacterPetsResponse` | `…/collections/pets` | `speciesIds` : l'espèce, que le catalogue référence, pas l'exemplaire |
 | `CharacterDecorResponse` | `…/collections/decor` | `decorIds` |
 | `CharacterTransmogsResponse` | `…/collections/transmogs` | `appearanceIds`, aplatis sur tous les emplacements |
@@ -362,6 +364,8 @@ Un objet par endpoint que la fiche personnage consomme, construit sur `ResponseP
 | `MythicKeystoneProfileResponse` | `…/mythic-keystone-profile` | `periodId`, `currentPeriodRuns` : la meilleure clé par donjon de la semaine en cours, vide quand Blizzard omet la liste (aucune clé dans la semaine) |
 | `MythicRun` | une entrée de `best_runs` | donjon, niveau, durée, horodatage, dans les temps, cote et cote de donjon avec leurs couleurs. Les membres du groupe ne sont pas lus. |
 | `RatingColor` | la `color` d'une cote | `r`, `g`, `b`, `a`, et `toArray()` pour la prop transmise au front |
+
+Les jouets et les titres distinguent une réponse vide d'une liste vide : un appel échoué arrive ici en réponse vide, et la fiche doit alors dire « inconnu » plutôt que « aucun ».
 
 Un personnage supprimé, renommé ou jamais joué rend des réponses lacunaires, et un endpoint en 404 rend une réponse vide : presque tout y est donc optionnel, et les valeurs de repli (`''`, `0`) sont posées par le service. Seules les références qui structurent une entrée sont obligatoires — la `mount` d'une monture collectée, les quatre canaux d'une couleur, le `profession` d'un métier et l'identifiant d'une recette connue. Un champ présent mais du mauvais type lève `UnexpectedFieldTypeException`, sauf l'identifiant d'une apparence, lu par `lenientInt()` qui accepte aussi une chaîne numérique comme le faisait le code d'origine.
 

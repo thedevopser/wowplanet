@@ -159,6 +159,11 @@ Les paliers de la Grande Chambre forte, calculés comme le jeu. `raid()` reçoit
 
 Dit si un objet de collection vient du mode Talebound (« Les entrelacs de l'histoire », patch 12.1.7). Ni l'API ni aucune autre colonne DB2 ne le signale : seul le texte de source affiché en jeu, lu en anglais dans le socle, nomme le mode — `|cFFFFD200Talebound|r` pour une monture, `Vendor: Talebound` pour une mascotte, `Game Mode: |rTalebound` pour un jouet. `matches()` y cherche « Talebound » comme mot entier, sensible à la casse, qu'il soit précédé d'un code d'échappement de l'interface (`|r`, `|cAARRGGBB`) ou d'un caractère qui n'est pas une lettre. Vérifié sur la build 12.1.7.71319 : 10 montures, 5 mascottes et 2 jouets.
 
+
+### `TaleboundProgress`
+
+Où en est un personnage dans le mode Talebound, type par type. `assess()` reçoit le catalogue (type et identifiant de chaque récompense) et, par valeur de type, les identifiants possédés. Elle rend une entrée par type, dans l'ordre de `TaleboundRewardKind` et même pour un type absent du catalogue : `available`, `owned`, `total`, `owned_ids` et `missing_ids`, ces deux listes dans l'ordre du catalogue. Un type dont la possession n'a pas pu être lue (`null` ou absent) est indisponible : son total reste connu, mais rien n'est déclaré possédé ni manquant. Un identifiant possédé deux fois compte une fois ; un même identifiant sous deux types fait deux récompenses. Un doublon dans le catalogue lève `InvalidTaleboundCatalogueException`.
+
 ---
 
 ## Exceptions (`app/Domain/Exceptions/`)
@@ -182,6 +187,10 @@ Levée par `CharacterNamingRules` pour un royaume ou un nom qui ne peut pas exis
 ### `InvalidKeystoneDataException`
 
 Levée par `ResilientKeystone` quand ses entrées ne décrivent pas une saison : aucun donjon, ou une clé de niveau négatif. `CharacterProfileService` n'appelle la règle que si Blizzard a rendu la rotation de la saison.
+
+### `InvalidTaleboundCatalogueException`
+
+Levée par `TaleboundProgress` pour un catalogue qui porte deux fois la même récompense, même type et même identifiant.
 
 ### `InvalidWeeklyActivityException`
 
