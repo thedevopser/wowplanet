@@ -14,10 +14,10 @@ test('the imports page renders AdminImportsPage for an administrator', function 
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AdminImportsPage'));
 });
 
-test('the page lists the seven catalogue entities', function (): void {
+test('the page lists the eight catalogue entities', function (): void {
     $this->withSession(['is_admin' => true])
         ->get('/admin/imports')
-        ->assertInertia(fn (Assert $assert): Assert => $assert->has('entities', 7));
+        ->assertInertia(fn (Assert $assert): Assert => $assert->has('entities', 8));
 });
 
 test('the page carries what each entity weighs and when it was last imported', function (): void {

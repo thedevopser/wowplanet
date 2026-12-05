@@ -146,6 +146,55 @@ class ReferenceMaps
     }
 
     /**
+     * @return array<int, string> [mount_id => in-game source text, in English]
+     */
+    public function mountSourceTexts(): array
+    {
+        return $this->sourceTexts('wow_ref_mount');
+    }
+
+    /**
+     * @return array<int, string> [species_id => in-game source text, in English]
+     */
+    public function petSourceTexts(): array
+    {
+        return $this->sourceTexts('wow_ref_battle_pet_species');
+    }
+
+    /**
+     * @return array<int, array{item_id: int|null, source_text: string}> [toy_id => item and in-game source text]
+     */
+    public function toySources(): array
+    {
+        $rows = DB::table('wow_ref_toy')->where('source_text_lang', '!=', '')->get(['id', 'item_id', 'source_text_lang']);
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[ReferenceValue::int($row->id)] = [
+                'item_id' => ReferenceValue::nullableInt($row->item_id),
+                'source_text' => ReferenceValue::string($row->source_text_lang),
+            ];
+        }
+
+        return $map;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function sourceTexts(string $table): array
+    {
+        $rows = DB::table($table)->where('source_text_lang', '!=', '')->get(['id', 'source_text_lang']);
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[ReferenceValue::int($row->id)] = ReferenceValue::string($row->source_text_lang);
+        }
+
+        return $map;
+    }
+
+    /**
      * @return array<int, int> [mount_id => source_spell_id]
      */
     public function mountSpells(): array

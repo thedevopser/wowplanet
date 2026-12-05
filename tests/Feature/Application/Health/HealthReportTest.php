@@ -13,6 +13,7 @@ use App\Models\WowPet;
 use App\Models\WowProfession;
 use App\Models\WowQuest;
 use App\Models\WowRecipe;
+use App\Models\WowTaleboundReward;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function (): void {
@@ -38,12 +39,12 @@ test('the volume section names how many catalogue tables are empty', function ()
     $volumes = resolve(HealthReport::class)->snapshot()['volumes'];
 
     expect($volumes['status'])->toBe('critical')
-        ->and($volumes['issue'])->toBe('7 tables du catalogue vides.')
-        ->and($volumes['tables'])->toHaveCount(13);
+        ->and($volumes['issue'])->toBe('8 tables du catalogue vides.')
+        ->and($volumes['tables'])->toHaveCount(14);
 });
 
 test('a volume section with every catalogue table populated is healthy', function (): void {
-    foreach ([WowAchievement::class, WowQuest::class, WowProfession::class, WowRecipe::class, WowMount::class, WowPet::class, WowDecor::class, WowAppearance::class] as $model) {
+    foreach ([WowAchievement::class, WowQuest::class, WowProfession::class, WowRecipe::class, WowMount::class, WowPet::class, WowDecor::class, WowTaleboundReward::class, WowAppearance::class] as $model) {
         $model::factory()->create();
     }
 

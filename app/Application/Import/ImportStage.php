@@ -12,6 +12,7 @@ use App\Models\WowPet;
 use App\Models\WowProfession;
 use App\Models\WowQuest;
 use App\Models\WowRecipe;
+use App\Models\WowTaleboundReward;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -33,6 +34,7 @@ enum ImportStage: string
     case Mounts = 'mounts';
     case Pets = 'pets';
     case Decor = 'decor';
+    case Talebound = 'talebound';
     case Appearances = 'appearances';
 
     /**
@@ -109,6 +111,7 @@ enum ImportStage: string
             self::Mounts => 5,
             self::Pets => 2_200,
             self::Decor => 70,
+            self::Talebound => 10,
             self::Appearances => 600,
         };
     }
@@ -120,6 +123,7 @@ enum ImportStage: string
     {
         return match ($this) {
             self::Quests, self::Professions, self::Mounts, self::Decor => [self::Reference],
+            self::Talebound => [self::Reference, self::Achievements, self::Mounts, self::Pets],
             default => [],
         };
     }
@@ -142,6 +146,7 @@ enum ImportStage: string
             self::Mounts => [WowMount::class],
             self::Pets => [WowPet::class],
             self::Decor => [WowDecor::class],
+            self::Talebound => [WowTaleboundReward::class],
             self::Appearances => [WowAppearance::class],
         };
     }
@@ -173,6 +178,7 @@ enum ImportStage: string
             self::Mounts => 'Montures',
             self::Pets => 'Mascottes',
             self::Decor => 'Décorations',
+            self::Talebound => 'Talebound',
             self::Appearances => 'Garde-robe',
         };
     }

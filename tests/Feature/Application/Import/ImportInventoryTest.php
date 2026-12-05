@@ -21,7 +21,7 @@ function entryFor(array $entries, ImportStage $importStage): array
 test('it lists the catalogue entities, and not the reference socle', function (): void {
     $entries = $this->inventory->entries();
 
-    expect($entries)->toHaveCount(7)
+    expect($entries)->toHaveCount(8)
         ->and(collect($entries)->pluck('stage'))->not->toContain('reference');
 });
 

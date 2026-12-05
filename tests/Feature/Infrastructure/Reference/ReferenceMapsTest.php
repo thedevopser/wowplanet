@@ -284,3 +284,30 @@ test('a decor tagged with two expansions is left out rather than guessed', funct
 
     expect((new ReferenceMaps)->decorExpansions())->toBe([]);
 });
+
+test('it gives the in-game source text of each mount that has one', function (): void {
+    DB::table('wow_ref_mount')->insert([
+        ['id' => 3000, 'source_spell_id' => null, 'source_text_lang' => '|cFFFFD200Talebound|r'],
+        ['id' => 6, 'source_spell_id' => 458, 'source_text_lang' => ''],
+    ]);
+
+    expect((new ReferenceMaps)->mountSourceTexts())->toBe([3000 => '|cFFFFD200Talebound|r']);
+});
+
+test('it gives the in-game source text of each battle pet species that has one', function (): void {
+    DB::table('wow_ref_battle_pet_species')->insert([
+        ['id' => 5171, 'source_text_lang' => '|cFFFFD200Vendor: Talebound|r'],
+        ['id' => 40, 'source_text_lang' => ''],
+    ]);
+
+    expect((new ReferenceMaps)->petSourceTexts())->toBe([5171 => '|cFFFFD200Vendor: Talebound|r']);
+});
+
+test('it gives the item and the in-game source text of each toy that has one', function (): void {
+    DB::table('wow_ref_toy')->insert([
+        ['id' => 1793, 'item_id' => 288912, 'source_text_lang' => '|cFFFFD200Game Mode: |rTalebound'],
+        ['id' => 1, 'item_id' => 1973, 'source_text_lang' => ''],
+    ]);
+
+    expect((new ReferenceMaps)->toySources())->toBe([1793 => ['item_id' => 288912, 'source_text' => '|cFFFFD200Game Mode: |rTalebound']]);
+});

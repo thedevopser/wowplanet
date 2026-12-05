@@ -12,6 +12,7 @@ use App\Application\Import\ImportStep;
 use App\Application\Import\ImportStepStatus;
 use App\Application\Import\ImportWaitReason;
 use App\Application\Import\RowTally;
+use App\Domain\ValueObjects\TaleboundRewardKind;
 use App\Infrastructure\Blizzard\BlizzardBatchImporter;
 use App\Infrastructure\Blizzard\HourlyBudgetGuard;
 use App\Infrastructure\Reference\FactionReference;
@@ -20,6 +21,7 @@ use App\Infrastructure\Taxonomy\CollectionTaxonomySnapshot;
 use App\Infrastructure\Taxonomy\TaxonomyEntry;
 use App\Models\WowCollectionTaxonomy;
 use App\Models\WowMount;
+use App\Models\WowTaleboundReward;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 
@@ -284,4 +286,33 @@ test('a merge that brings nothing new stays out of the journal', function (): vo
     runStage(ImportStage::Pets);
 
     expect(resolve(ImportLog::class)->since('job-1', 0)->lines)->toBe($lines);
+});
+
+test('the Talebound stage runs its importer and sums up what the catalogue holds by kind', function (): void {
+    $this->importerMock->shouldReceive('importTalebound')->once()->andReturnUsing(function (): void {
+        WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Mount, 'blizzard_id' => 3000, 'name_fr' => 'Livre']);
+        WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Mount, 'blizzard_id' => 3134, 'name_fr' => 'Broyeur']);
+        WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Pet, 'blizzard_id' => 5171, 'name_fr' => 'Zyg’ee']);
+        WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Toy, 'blizzard_id' => 1793, 'name_fr' => 'Pierre de foyer']);
+    });
+
+    $importStep = runStage(ImportStage::Talebound);
+
+    expect($importStep->status)->toBe(ImportStepStatus::Completed)
+        ->and($importStep->rows->created)->toBe(4)
+        ->and($importStep->summary)->toBe('2 montures · 1 mascotte · 1 jouet');
+});
+
+test('the Talebound summary flags a kind the catalogue holds none of', function (): void {
+    $this->importerMock->shouldReceive('importTalebound')->once()->andReturnUsing(function (): void {
+        WowTaleboundReward::query()->create(['kind' => TaleboundRewardKind::Mount, 'blizzard_id' => 3000, 'name_fr' => 'Livre']);
+    });
+
+    expect(runStage(ImportStage::Talebound)->summary)->toBe('1 monture · aucune mascotte · aucun jouet');
+});
+
+test('only the socle and the Talebound stages sum up what they did', function (): void {
+    $this->importerMock->shouldReceive('importPets')->once();
+
+    expect(runStage(ImportStage::Pets)->summary)->toBeNull();
 });

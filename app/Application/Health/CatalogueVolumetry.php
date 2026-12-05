@@ -23,6 +23,8 @@ final readonly class CatalogueVolumetry
 {
     private const string ICON_COLUMN = 'icon_url';
 
+    private const string ACTIVITY_COLUMN = 'is_active';
+
     /**
      * @var list<class-string<Model>>
      */
@@ -66,6 +68,10 @@ final readonly class CatalogueVolumetry
     {
         $table = (new $model)->getTable();
         $hasIcon = Schema::hasColumn($table, self::ICON_COLUMN);
+        // A table that never retires a row, like the Talebound rewards, holds only active ones.
+        $active = Schema::hasColumn($table, self::ACTIVITY_COLUMN)
+            ? sprintf('count(*) filter (where %s)', self::ACTIVITY_COLUMN)
+            : 'count(*)';
 
         $withoutIcon = $hasIcon
             ? sprintf(', count(*) filter (where %1$s is null or %1$s = \'\') as without_icon', self::ICON_COLUMN)
@@ -73,7 +79,7 @@ final readonly class CatalogueVolumetry
 
         $row = (array) (new $model)->newQuery()
             ->toBase()
-            ->selectRaw('count(*) as total, count(*) filter (where is_active) as active'.$withoutIcon)
+            ->selectRaw(sprintf('count(*) as total, %s as active', $active).$withoutIcon)
             ->first();
 
         // PDO rend un agrégat PostgreSQL en entier ou en chaîne selon le pilote : rien

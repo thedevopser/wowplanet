@@ -32,7 +32,7 @@ beforeEach(function (): void {
 
 /**
  * Le socle se synchronise depuis wago, hors de portée d'un test de commande : le tenir
- * pour déjà chargé sur le build que wago publie laisse la chaîne dérouler les sept entités.
+ * pour déjà chargé sur le build que wago publie laisse la chaîne dérouler les huit entités.
  * Sa fraîcheur se juge sur ce build et sur l'inventaire des téléchargements, pas sur le
  * build Blizzard.
  */
@@ -53,6 +53,7 @@ test('command imports all types by default', function (): void {
     $this->importerMock->shouldReceive('importProfessions')->once();
     $this->importerMock->shouldReceive('tagMirrorRecipeFactions')->once();
     $this->importerMock->shouldReceive('importDecor')->once();
+    $this->importerMock->shouldReceive('importTalebound')->once();
     $this->importerMock->shouldReceive('importAppearanceChunk')
         ->once()
         ->andReturn(new AppearanceImportProgress(done: true, offset: 0, total: 0, secondsUntilBudget: 0));
@@ -188,7 +189,7 @@ test('a stage that fails is reported and fails the command without stopping the 
 test('it imports nothing when every requested entity already sits on the current build', function (): void {
     referenceAlreadyLoaded();
     $gate = new ImportBuildGate;
-    foreach (['achievements', 'quests', 'mounts', 'pets', 'professions', 'decor', 'appearances'] as $entity) {
+    foreach (['achievements', 'quests', 'mounts', 'pets', 'professions', 'decor', 'talebound', 'appearances'] as $entity) {
         $gate->remember($entity, '12.1.0_68914');
     }
 

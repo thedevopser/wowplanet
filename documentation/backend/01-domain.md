@@ -95,6 +95,10 @@ Le JcJ n'y figure pas. Son onglet est chargé à la demande, après la fiche : a
 
 ---
 
+### `TaleboundRewardKind`
+
+Ce que le mode Talebound récompense, parmi ce que le site sait suivre : `mount`, `pet`, `toy`, `title`. Les décorations et les apparences n'y sont pas, rien de fiable ne les désignant comme venues du mode.
+
 ### `RaidDifficulty`
 
 Énumération des difficultés de raid, dans les termes que Blizzard envoie (`LFR`, `NORMAL`, `HEROIC`, `MYTHIC`). `fromBlizzard()` refuse une difficulté inconnue par `InvalidWeeklyActivityException` ; `rank()` les ordonne de la plus facile (0) à la plus dure (3).

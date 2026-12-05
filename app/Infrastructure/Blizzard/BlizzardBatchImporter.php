@@ -12,6 +12,7 @@ use App\Infrastructure\Blizzard\Importers\MountImporter;
 use App\Infrastructure\Blizzard\Importers\PetImporter;
 use App\Infrastructure\Blizzard\Importers\ProfessionImporter;
 use App\Infrastructure\Blizzard\Importers\QuestImporter;
+use App\Infrastructure\Blizzard\Importers\TaleboundImporter;
 
 class BlizzardBatchImporter
 {
@@ -23,6 +24,7 @@ class BlizzardBatchImporter
         private readonly DecorImporter $decorImporter,
         private readonly ProfessionImporter $professionImporter,
         private readonly AppearanceImporter $appearanceImporter,
+        private readonly TaleboundImporter $taleboundImporter,
     ) {}
 
     public function importAchievements(): void
@@ -58,6 +60,11 @@ class BlizzardBatchImporter
     public function importDecor(): void
     {
         $this->decorImporter->import();
+    }
+
+    public function importTalebound(): void
+    {
+        $this->taleboundImporter->import();
     }
 
     /**
