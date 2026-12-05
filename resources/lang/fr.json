@@ -651,5 +651,6 @@
     "account.talebound.error_title": "Talebound indisponible",
     "account.talebound.empty.title": "Catalogue Talebound pas encore importé",
     "account.talebound.empty.message": "Les récompenses du mode apparaîtront après le prochain import des données.",
-    "account.talebound.limits": "Blizzard ne fournit ni le prix des récompenses ni le solde d’Argent entrelacé, et rien ne permet encore d’identifier les décorations et les apparences du mode : elles ne sont pas suivies."
+    "account.talebound.limits": "Blizzard ne fournit ni le prix des récompenses ni le solde d’Argent entrelacé, et rien ne permet encore d’identifier les décorations et les apparences du mode : elles ne sont pas suivies.",
+    "account.talebound.pages": "Pages de :title"
 }

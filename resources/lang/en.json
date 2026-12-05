@@ -651,5 +651,6 @@
     "account.talebound.error_title": "Talebound unavailable",
     "account.talebound.empty.title": "Talebound catalogue not imported yet",
     "account.talebound.empty.message": "The rewards of the mode will show up after the next data import.",
-    "account.talebound.limits": "Blizzard provides neither the price of the rewards nor the Bound Silver balance, and nothing identifies the decor and appearances of the mode yet: they are not tracked."
+    "account.talebound.limits": "Blizzard provides neither the price of the rewards nor the Bound Silver balance, and nothing identifies the decor and appearances of the mode yet: they are not tracked.",
+    "account.talebound.pages": "Pages of :title"
 }

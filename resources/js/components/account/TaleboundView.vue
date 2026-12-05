@@ -43,7 +43,7 @@
                 <SectionHeader :level="2" :title="block.label" :description="block.available ? `${formatNumber(block.owned)} / ${formatNumber(block.total)}` : ''" />
                 <p v-if="!block.available" data-unavailable class="text-sm text-muted">{{ $t('account.talebound.unavailable') }}</p>
                 <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <Card v-for="entry in block.items" :key="entry.id" as="li" class="relative flex items-center gap-3 p-3">
+                    <Card v-for="entry in pageOf(block)" :key="entry.id" as="li" class="relative flex items-center gap-3 p-3">
                         <CollectionIcon :src="entry.icon_url" alt="" :fallback="block.label.charAt(0)" size="lg" />
                         <a
                             :href="wowheadLink(entry.path, locale)"
@@ -55,6 +55,12 @@
                         <CompletionMark v-if="entry.is_completed !== null" :done="entry.is_completed" />
                     </Card>
                 </ul>
+                <Pagination
+                    :page="pages[block.key] ?? 1"
+                    :page-count="pageCountOf(block)"
+                    :label="$t('account.talebound.pages', { title: block.label })"
+                    @update:page="(page) => (pages[block.key] = page)"
+                />
             </section>
 
             <p data-limits class="text-xs text-subtle">{{ $t('account.talebound.limits') }}</p>
@@ -63,7 +69,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import { BookOpen, RotateCw } from 'lucide-vue-next';
 import { useAccountComputation } from '../../composables/useAccountComputation';
 import { useLocaleFormat } from '../../composables/useLocaleFormat';
@@ -80,10 +86,13 @@ import Card from '../ui/Card.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ErrorState from '../ui/ErrorState.vue';
 import Icon from '../ui/Icon.vue';
+import Pagination from '../ui/Pagination.vue';
 import ProgressBar from '../ui/ProgressBar.vue';
 import SectionHeader from '../ui/SectionHeader.vue';
 
 const ACHIEVEMENTS = 'achievements';
+
+const PER_PAGE = 12;
 
 // The colour of the score dimension each kind reads as; toys have none of their own.
 const KIND_DIMENSIONS = Object.freeze({ mount: 'mounts', pet: 'pets', toy: 'transmog', title: 'achievements', [ACHIEVEMENTS]: 'achievements' });
@@ -130,6 +139,16 @@ const blocks = computed(() => {
         },
     ].map((block) => ({ ...block, color: safe(dimensionColor, KIND_DIMENSIONS[block.key])?.base }));
 });
+
+const pages = reactive({});
+
+const pageCountOf = (block) => Math.ceil(block.items.length / PER_PAGE);
+
+function pageOf(block) {
+    const start = ((pages[block.key] ?? 1) - 1) * PER_PAGE;
+
+    return block.items.slice(start, start + PER_PAGE);
+}
 
 const listedBlocks = computed(() => blocks.value.filter((block) => block.total > 0));
 

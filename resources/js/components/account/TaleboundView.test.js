@@ -127,6 +127,32 @@ describe('TaleboundView', () => {
         expect(wrapper.text()).toContain('Les récompenses du mode Talebound (« Les entrelacs de l’histoire ») que votre compte a déjà obtenues, et celles qui lui manquent.');
     });
 
+    it('pages a long list twelve at a time, what is missing first', async () => {
+        const items = Array.from({ length: 30 }, (_, index) => ({ id: 70000 + index, name: `Haut fait ${String(index).padStart(2, '0')}`, icon_url: null, is_completed: index < 5 }));
+        axios.get.mockResolvedValueOnce(ready({ talebound: { ...talebound, achievements: { available: true, completed: 5, total: 30, items } }, updatedAt: null }));
+
+        const wrapper = await mountView();
+        await flushPromises();
+
+        const achievements = () => section(wrapper, 'achievements');
+        expect(achievements().findAll('li a').map((link) => link.text())).toHaveLength(12);
+        expect(achievements().find('li a').text()).toBe('Haut fait 05');
+        expect(achievements().find('nav').attributes('aria-label')).toBe('Pages de Hauts-faits');
+
+        await achievements().get('[aria-label="Page 3"]').trigger('click');
+
+        expect(achievements().findAll('li a').map((link) => link.text())).toEqual(['Haut fait 29', 'Haut fait 00', 'Haut fait 01', 'Haut fait 02', 'Haut fait 03', 'Haut fait 04']);
+    });
+
+    it('does not page a short list', async () => {
+        axios.get.mockResolvedValueOnce(ready());
+
+        const wrapper = await mountView();
+        await flushPromises();
+
+        expect(section(wrapper, 'mount').find('nav').exists()).toBe(false);
+    });
+
     it('refreshes the progress on demand', async () => {
         axios.get.mockResolvedValue(ready());
         axios.post.mockResolvedValueOnce({ data: { success: true } });
