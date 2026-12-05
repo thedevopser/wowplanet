@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AccountTaleboundController;
 use App\Http\Controllers\AccountTodoController;
 use App\Http\Controllers\AccountWeekController;
 use App\Http\Controllers\Admin\HealthController;
@@ -33,6 +34,8 @@ Route::middleware('throttle:authenticated')->group(function (): void {
     Route::post('/account/todo/refresh', [AccountTodoController::class, 'refresh']);
     Route::get('/account/week', [AccountWeekController::class, 'show']);
     Route::post('/account/week/refresh', [AccountWeekController::class, 'refresh']);
+    Route::get('/account/talebound', [AccountTaleboundController::class, 'show']);
+    Route::post('/account/talebound/refresh', [AccountTaleboundController::class, 'refresh']);
 
     Route::get('/character-tasks', [CharacterTaskController::class, 'index']);
     Route::post('/character-tasks', [CharacterTaskController::class, 'store']);

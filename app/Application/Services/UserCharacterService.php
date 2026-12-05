@@ -92,14 +92,24 @@ class UserCharacterService
         /** @var string $token */
         $token = Session::get('blizzard_user_token', '');
 
+        return $this->fetchAvatars($this->getUserCharactersWithoutAvatars(), $token);
+    }
+
+    /**
+     * The characters of the account in a single call, without the one-per-character avatar.
+     *
+     * @return list<AccountCharacter>
+     */
+    public function getUserCharactersWithoutAvatars(): array
+    {
+        /** @var string $token */
+        $token = Session::get('blizzard_user_token', '');
+
         if ($token === '') {
             return [];
         }
 
-        $responsePayload = $this->blizzardApiClient->getWithUserToken('profile/user/wow', $token);
-        $characters = $this->parseCharacters($responsePayload);
-
-        return $this->fetchAvatars($characters, $token);
+        return $this->parseCharacters($this->blizzardApiClient->getWithUserToken('profile/user/wow', $token));
     }
 
     /**
