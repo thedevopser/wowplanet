@@ -68,6 +68,7 @@ const tabs = computed(() => VIEWS.map((view) => ({ ...view, label: t(view.label)
 
 const props = defineProps({
     view: { type: String, default: 'personnages' },
+    meta: { type: Object, default: () => ({}) },
 });
 
 const current = computed(() => VIEWS.find((view) => view.value === props.view) ?? VIEWS[0]);

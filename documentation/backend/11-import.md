@@ -285,6 +285,12 @@ Un import resté « en cours » alors que le panneau n'en suit plus aucun, ou en
 
 La comparaison remet les deux imports dans l'ordre chronologique, quel que soit l'ordre dans lequel on les a désignés, et ne porte que sur les entités qu'ils ont en commun.
 
+### `LastSuccessfulImport` et `NoSuccessfulImportException`
+
+La date à laquelle la base a été synchronisée pour la dernière fois : la fin (`finished_at`) du plus récent import de l'historique archivé comme abouti (`completed`). Un import échoué, annulé, en pause ou resté en route n'a pas laissé une base à jour et ne compte pas.
+
+Deux lectures, parce que l'absence d'import n'a pas le même sens partout. `latest()` rend `null` quand aucun import n'a abouti : c'est la lecture d'un affichage qui se contente alors de taire la mention. `latestOrFail()` lève `NoSuccessfulImportException` : c'est la lecture des sitemaps, qui ne peuvent pas annoncer une date de mise à jour sans en avoir une.
+
 ### `VolumeShrink`
 
 Le seuil de chute de volume, partagé par le socle de référence et l'historique : perdre un dixième de ses lignes ou plus d'un chargement au suivant. Une table qui était vide ne peut pas avoir fondu.

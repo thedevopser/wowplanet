@@ -82,6 +82,17 @@ describe('AccountPage', () => {
         expect(router.push.mock.calls.at(-1)[0].url).toBe('/mon-compte');
     });
 
+    it('keeps the robots directive of the server out of the markup', async () => {
+        wrapper = await mountWithPlugins(AccountPage, {
+            props: { view: 'personnages', meta: { robots: 'noindex' } },
+            stubs: { CharactersView: true, TodoView: true, WeekView: true, ScoreView: true, ClassesView: true, TaleboundView: true },
+            attachTo: document.body,
+        });
+        await flushPromises();
+
+        expect(wrapper.attributes('meta')).toBeUndefined();
+    });
+
     it('shows no accessibility violation that axe can detect', async () => {
         const wrapper = await mountPage();
 

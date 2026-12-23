@@ -34,6 +34,8 @@ final readonly class SecurityHeaders
                 ."font-src 'self'; "
                 ."img-src 'self' https://wow.zamimg.com https://render.worldofwarcraft.com data:; "
                 ."connect-src 'self' https://umami.wowplanet.fr https://nether.wowhead.com; "
+                ."object-src 'none'; "
+                ."base-uri 'self'; "
                 ."frame-ancestors 'none';"
             );
         }

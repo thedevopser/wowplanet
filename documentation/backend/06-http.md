@@ -26,13 +26,13 @@ Le flux est entièrement porté par la session :
 2. `AuthController::callback()` vérifie le `state`, échange le code contre un token et le range sous `blizzard_user_token`. Il lit ensuite l'identité sur `oauth/userinfo` : `bnet_user_id` et `bnet_battletag`.
 3. Si cet identifiant est celui d'`ADMIN_BNET_ID`, le callback pose aussi `is_admin`. C'est la seule façon de devenir administrateur.
 
-**La présence du token en session vaut authentification**, et rien d'autre ne la vaut. Aucune route n'est protégée par un middleware d'authentification : chaque action qui en a besoin vérifie elle-même, et rend un 401 JSON, ou redirige une page vers l'accueil avec le flash `auth_required`.
+**La présence du token en session vaut authentification**, et rien d'autre ne la vaut. Aucune route n'est protégée par un middleware d'authentification : chaque action qui en a besoin vérifie elle-même, et rend un 401 JSON, ou une page qui invite à se connecter (`AccountSignInPage`).
 
 Côté contrôleur, le point de passage est le trait `ResolvesBnetUser` : `getAuthenticatedUserId()` rend le `bnet_user_id` de la session, ou `null` si aucun token n'est présent. C'est cet identifiant qui indexe les données applicatives (favoris, tâches, données croisées). `UserCharacterService::isAuthenticated()` fait le même test pour les contrôleurs qui ne manipulent pas l'identifiant.
 
 L'administration est la seule exception à l'absence de middleware : l'alias `admin` (`EnsureIsAdmin`) protège les pages et l'API du panneau.
 
-`HandleInertiaRequests` partage l'état de connexion avec toutes les pages (`auth.isAuthenticated`, `auth.isAdmin`, `auth.battletag`), plus les messages flash (`flash.success`, `flash.error`, `flash.authRequired`). C'est la seule source de cet état côté front : aucun endpoint ne le redonne. Il lit la session directement, sans passer par `UserCharacterService`, qui est couplé au client Blizzard : l'état d'authentification ne doit coûter aucun appel sortant à chaque requête.
+`HandleInertiaRequests` partage l'état de connexion avec toutes les pages (`auth.isAuthenticated`, `auth.isAdmin`, `auth.battletag`), plus les messages flash (`flash.success`, `flash.error`). C'est la seule source de cet état côté front : aucun endpoint ne le redonne. Il lit la session directement, sans passer par `UserCharacterService`, qui est couplé au client Blizzard : l'état d'authentification ne doit coûter aucun appel sortant à chaque requête.
 
 ---
 
@@ -119,9 +119,9 @@ Les endpoints JSON liés au compte connecté, sous le limiteur `authenticated`.
 
 ### `AccountController`
 
-Le hub « Mon compte », une seule page Inertia `AccountPage` à six vues : `GET /mon-compte` (personnages), `/mon-compte/score`, `/mon-compte/classes`, `/mon-compte/a-faire`, `/mon-compte/semaine` et `/mon-compte/talebound`, passées en prop `view` (`personnages`, `score`, `classes`, `a-faire`, `semaine`, `talebound`). Une vue inconnue rend la 404. Sans connexion, la page retient l'URL demandée en session sous `url.intended`, que le callback OAuth rouvrira, et redirige vers l'accueil avec le flash `auth_required`. Les données de chaque vue arrivent ensuite par les endpoints de `UserCharacterController`, celles de « À faire » par `AccountTodoController`, celles de « Semaine » par `AccountWeekController`, et celles de « Talebound » par `AccountTaleboundController`.
+Le hub « Mon compte », une seule page Inertia `AccountPage` à six vues : `GET /mon-compte` (personnages), `/mon-compte/score`, `/mon-compte/classes`, `/mon-compte/a-faire`, `/mon-compte/semaine` et `/mon-compte/talebound`, passées en prop `view` (`personnages`, `score`, `classes`, `a-faire`, `semaine`, `talebound`). Une vue inconnue rend la 404. Sans connexion, la page retient l'URL demandée en session sous `url.intended`, que le callback OAuth rouvrira, et rend `AccountSignInPage`, qui invite à se connecter avec Battle.net sur place. Les données de chaque vue arrivent ensuite par les endpoints de `UserCharacterController`, celles de « À faire » par `AccountTodoController`, celles de « Semaine » par `AccountWeekController`, et celles de « Talebound » par `AccountTaleboundController`.
 
-Les anciennes adresses `/my-characters`, `/my-score` et `/class-stats` redirigent en 301 vers leur vue ; elles restent exclues par `robots.txt`, comme `/mon-compte`.
+Le hub et son invitation à se connecter portent `meta.robots` à `noindex`, en 200 : un robot qui suit le lien « Mon compte » lit la consigne sur l'adresse même. Une redirection vers l'accueil ne la porterait pas, Google ne lisant pas les en-têtes d'une réponse 3xx, et lui faisait reprendre le title de l'accueil pour cette adresse. `/mon-compte` n'est donc plus exclu par `robots.txt`, qui empêcherait le robot de lire cette consigne. Les anciennes adresses `/my-characters`, `/my-score` et `/class-stats` redirigent en 301 vers leur vue et restent exclues par `robots.txt`.
 
 ### `AccountTodoController`
 
@@ -255,7 +255,7 @@ Les pages de contenu et les fichiers destinés aux moteurs de recherche.
 | `faqPage()`, `cguPage()`, `privacyPage()`, `addonsPage()` | `GET /faq`, `/cgu`, `/privacy`, `/addons` | Pages statiques, chacune avec ses métadonnées. |
 | `notFound(Request)` | `GET /{any}` | La route catch-all : page `NotFoundPage` en 404. |
 | `sitemap()`, `sitemapPages()` | `GET /sitemap.xml`, `/sitemap-pages.xml` | Index des sitemaps, et sitemap des pages statiques. |
-| `robots()` | `GET /robots.txt` | Le `robots.txt`. |
+| `robots()` | `GET /robots.txt` | Le `robots.txt`. Il n'interdit rien de ce qui porte un `noindex` (fiches personnage, hub du compte), sans quoi le robot ne lirait jamais la balise. |
 
 ---
 
@@ -322,7 +322,13 @@ Ajoute les en-têtes de sécurité HTTP à chaque réponse :
 | `Strict-Transport-Security` | Uniquement en production (HSTS) |
 | `Content-Security-Policy` | Uniquement en production |
 
-La politique n'autorise aucun script inline, à une exception près : le script de démarrage du thème, admis par son empreinte `sha256` que fournit `ThemeBootScript::cspSource()`. Modifier `resources/js/themeBoot.js` met l'empreinte à jour d'elle-même, puisqu'elle est calculée sur le texte servi.
+La politique n'autorise aucun script inline, à une exception près : le script de démarrage du thème, admis par son empreinte `sha256` que fournit `ThemeBootScript::cspSource()`. Modifier `resources/js/themeBoot.js` met l'empreinte à jour d'elle-même, puisqu'elle est calculée sur le texte servi. Elle interdit aussi les plugins (`object-src 'none'`) et toute balise `<base>` qui pointerait hors du site (`base-uri 'self'`).
+
+### `RedirectTrailingSlash`
+
+Middleware global, placé après la confiance accordée au proxy et après `SecurityHeaders`. Une requête `GET` ou `HEAD` dont le chemin finit par une barre oblique (`/faq/`, `/en/`) est redirigée en 301 vers la même adresse sans elle, query string comprise : sans cela Laravel servait la même page sous deux adresses. La racine `/` n'est pas touchée, ni les chemins sous `/api/` et `/docs/`, qui gardent leur propre routage. La redirection est absolue, construite sur le schéma et l'hôte de la requête : derrière Traefik, elle garde le `https` du visiteur, et un chemin comme `//autre-site/` reste sur le site. Les autres méthodes passent sans redirection, un 301 changeant un `POST` en `GET`.
+
+Sous FrankenPHP, rien en amont ne retire la barre oblique : c'est ce middleware qui le fait. Le client de test de Laravel la retire de l'URI avant d'envoyer la requête, si bien que les tests passent la requête directement au noyau HTTP.
 
 ## Langues (`app/Http/Localization/`)
 

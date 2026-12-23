@@ -21,10 +21,10 @@ test('renders the account hub on the requested view when authenticated', functio
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AccountPage')->where('view', $view));
 })->with('hub views');
 
-test('redirects to home asking to sign in when not authenticated', function (string $url): void {
+test('invites an anonymous visitor to sign in on the page they asked for', function (string $url): void {
     $this->get($url)
-        ->assertRedirect('/')
-        ->assertSessionHas('auth_required', true);
+        ->assertOk()
+        ->assertInertia(fn (Assert $assert): Assert => $assert->component('AccountSignInPage'));
 })->with('hub views');
 
 test('remembers the requested view before asking to sign in', function (string $url): void {

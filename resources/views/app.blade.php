@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <script>{!! $themeBootScript->source() !!}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="max-image-preview:large">
+    <meta name="robots" content="{{ $page['props']['meta']['robots'] ?? \App\Application\Seo\RobotsDirective::Indexable->value }}">
     <meta name="content-language" content="{{ app()->getLocale() }}">
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">

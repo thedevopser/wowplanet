@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Application\DTOs\CharacterProfileDTO;
+use App\Application\Import\NoSuccessfulImportException;
 use App\Application\Services\CharacterSeoService;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use Illuminate\Support\Facades\Cache;
@@ -67,6 +68,7 @@ test('generate sitemap index returns valid xml', function (): void {
     $this->mock(BlizzardApiClient::class);
 
     Cache::flush();
+    archiveSuccessfulImport();
     $characterSeoService = resolve(CharacterSeoService::class);
     $xml = $characterSeoService->generateSitemapIndex();
 
@@ -78,6 +80,32 @@ test('generate sitemap index returns valid xml', function (): void {
     $parsed = simplexml_load_string($xml);
     expect($parsed)->not->toBeFalse('Sitemap index XML should be parseable');
 });
+
+test('the pages sitemap announces neither priority nor change frequency nor the image, video and news namespaces', function (): void {
+    archiveSuccessfulImport();
+
+    $xml = resolve(CharacterSeoService::class)->generatePagesSitemap();
+
+    expect($xml)->not->toContain('<priority>')
+        ->not->toContain('<changefreq>')
+        ->not->toContain('xmlns:image')
+        ->not->toContain('xmlns:video')
+        ->not->toContain('xmlns:news');
+});
+
+test('the pages sitemap keeps the same dates from one generation to the next', function (): void {
+    archiveSuccessfulImport();
+    $this->travelTo('2026-12-23 08:00:00');
+    $first = resolve(CharacterSeoService::class)->generatePagesSitemap();
+    Cache::flush();
+    $this->travelTo('2026-12-23 21:00:00');
+
+    expect(resolve(CharacterSeoService::class)->generatePagesSitemap())->toBe($first);
+});
+
+test('neither the pages sitemap nor the index is generated before any import has completed', function (string $method): void {
+    resolve(CharacterSeoService::class)->{$method}();
+})->with(['generatePagesSitemap', 'generateSitemapIndex'])->throws(NoSuccessfulImportException::class);
 
 test('build character meta tracks visit', function (): void {
     $characterSeoService = resolve(CharacterSeoService::class);

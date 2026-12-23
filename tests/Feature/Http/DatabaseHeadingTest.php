@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\Seo\ListingIndexability;
 use App\Application\Services\DatabaseSeoService;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
@@ -18,23 +19,23 @@ use App\Models\WowRecipe;
 function seedCatalogueAcrossExpansions(): void
 {
     foreach (['Battle for Azeroth', 'Cataclysm', 'PVP'] as $category) {
-        WowDecor::factory()->count(2)->create(['category' => $category, 'is_active' => true]);
-        WowMount::factory()->count(2)->create(['category' => $category, 'is_active' => true]);
-        WowPet::factory()->count(2)->create(['category' => $category, 'is_active' => true]);
+        WowDecor::factory()->count(ListingIndexability::MINIMUM_ITEMS)->create(['category' => $category, 'is_active' => true]);
+        WowMount::factory()->count(ListingIndexability::MINIMUM_ITEMS)->create(['category' => $category, 'is_active' => true]);
+        WowPet::factory()->count(ListingIndexability::MINIMUM_ITEMS)->create(['category' => $category, 'is_active' => true]);
     }
 
     foreach (['CHEST', 'HEAD'] as $slot) {
-        WowAppearance::factory()->count(2)->create(['slot' => $slot, 'is_active' => true]);
+        WowAppearance::factory()->count(ListingIndexability::MINIMUM_ITEMS)->create(['slot' => $slot, 'is_active' => true]);
     }
 
     foreach ([ExpansionId::CATACLYSM, ExpansionId::BATTLE_FOR_AZEROTH, ExpansionId::THE_WAR_WITHIN] as $expansionId) {
-        WowAchievement::factory()->count(2)->create(['expansion_id' => $expansionId, 'is_active' => true]);
-        WowQuest::factory()->count(2)->create(['expansion_id' => $expansionId, 'is_active' => true]);
+        WowAchievement::factory()->count(ListingIndexability::MINIMUM_ITEMS)->create(['expansion_id' => $expansionId, 'is_active' => true]);
+        WowQuest::factory()->count(ListingIndexability::MINIMUM_ITEMS)->create(['expansion_id' => $expansionId, 'is_active' => true]);
     }
 
     foreach (['Couture' => 'Tailoring', 'Alchimie' => 'Alchemy'] as $french => $english) {
         $wowProfession = WowProfession::factory()->create(['name_fr' => $french, 'name_en' => $english]);
-        WowRecipe::factory()->count(2)->create(['profession_id' => $wowProfession->id, 'is_active' => true]);
+        WowRecipe::factory()->count(ListingIndexability::MINIMUM_ITEMS)->create(['profession_id' => $wowProfession->id, 'is_active' => true]);
     }
 }
 

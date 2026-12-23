@@ -47,7 +47,6 @@ const taskStore = useTaskStore();
 const toasts = useToastStore();
 const t = useTranslate();
 const locale = useActiveLocale();
-const flashOptions = { t, get loginUrl() { return loginUrl(locale.value); } };
 
 const isDatabase = computed(() => localizePath(page.url.split('?')[0], DEFAULT_LOCALE).startsWith('/base-de-donnees'));
 
@@ -76,7 +75,7 @@ watch(() => store.isAuthenticated, (authenticated) => {
 
 onMounted(() => {
     startThemeSync();
-    watchFlashMessages(page, toasts, flashOptions);
+    watchFlashMessages(page, toasts);
     if (store.isAuthenticated) {
         taskStore.fetchTasks();
     }

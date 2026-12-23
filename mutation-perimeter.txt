@@ -76,3 +76,20 @@ app/Domain/Services/CatalogCategoryLabels.php
 
 # The generic label and its log line when a category has no label yet.
 app/Application/Services/CatalogCategoryLabeler.php
+
+# The five-item threshold that keeps a database listing in the index and in the sitemap.
+app/Application/Seo/ListingIndexability.php
+
+# The structured data graph: identifiers that link every page to the publisher, breadcrumb
+# positions, and the properties kept out until they are confirmed.
+app/Application/Seo/StructuredData.php
+
+# Which addresses lose their trailing slash: the root, the API, the docs and non-GET requests
+# are left alone.
+app/Http/Middleware/RedirectTrailingSlash.php
+
+# Which import counts as the last successful one, the date every database page is stamped with.
+app/Application/Import/LastSuccessfulImport.php
+
+# The last-modified date of each page outside the database, stable from one sitemap to the next.
+app/Application/Services/StaticPageDates.php

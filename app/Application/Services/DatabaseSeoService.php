@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Application\Import\LastSuccessfulImport;
+use App\Application\Seo\ListingIndexability;
+use App\Application\Seo\RobotsDirective;
 use App\Domain\ValueObjects\CatalogCollection;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
@@ -16,10 +19,10 @@ use App\Models\WowPet;
 use App\Models\WowProfession;
 use App\Models\WowQuest;
 use App\Models\WowRecipe;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Number;
 use Spatie\Sitemap\Sitemap;
-use Spatie\Sitemap\Tags\Url;
 
 /**
  * @phpstan-type BreadcrumbJsonLd array{'@type': string, itemListElement: list<array{'@type': string, position: int, name: string, item: string}>}
@@ -30,6 +33,7 @@ class DatabaseSeoService
     public function __construct(
         private readonly LocalizedUrls $localizedUrls,
         private readonly CatalogCategoryLabeler $catalogCategoryLabeler,
+        private readonly LastSuccessfulImport $lastSuccessfulImport,
     ) {}
 
     /**
@@ -54,7 +58,7 @@ class DatabaseSeoService
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, [
                 [__('seo.database.breadcrumb.index'), $canonicalUrl],
             ]),
-        ], $appUrl));
+        ], $appUrl), RobotsDirective::Indexable);
     }
 
     /**
@@ -79,6 +83,7 @@ class DatabaseSeoService
             $heading = __('seo.database.headings.mounts.category', ['category' => $label]);
             $description = __('seo.database.mounts.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/montures/'.$categorySlug);
+            $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.mounts'), $this->localizedUrls->current('/base-de-donnees/montures')],
@@ -90,6 +95,7 @@ class DatabaseSeoService
             $heading = __('database.sections.mounts.label');
             $description = __('seo.database.mounts.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/montures');
+            $robots = RobotsDirective::Indexable;
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.mounts'), $canonicalUrl],
@@ -103,7 +109,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl));
+        ], $appUrl), $robots);
     }
 
     /**
@@ -129,6 +135,7 @@ class DatabaseSeoService
             $heading = __('seo.database.headings.achievements.expansion', ['expansion' => $expansionName]);
             $description = __('seo.database.achievements.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/hauts-faits/'.$expansionSlug);
+            $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.achievements'), $this->localizedUrls->current('/base-de-donnees/hauts-faits')],
@@ -140,6 +147,7 @@ class DatabaseSeoService
             $heading = __('database.sections.achievements.label');
             $description = __('seo.database.achievements.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/hauts-faits');
+            $robots = RobotsDirective::Indexable;
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.achievements'), $canonicalUrl],
@@ -153,7 +161,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl));
+        ], $appUrl), $robots);
     }
 
     /**
@@ -179,6 +187,7 @@ class DatabaseSeoService
             $heading = __('seo.database.headings.quests.expansion', ['expansion' => $expansionName]);
             $description = __('seo.database.quests.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/quetes/'.$expansionSlug);
+            $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.quests'), $this->localizedUrls->current('/base-de-donnees/quetes')],
@@ -190,6 +199,7 @@ class DatabaseSeoService
             $heading = __('database.sections.quests.label');
             $description = __('seo.database.quests.all.description', ['a' => $this->formatCount($count)]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/quetes');
+            $robots = RobotsDirective::Indexable;
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.quests'), $canonicalUrl],
@@ -203,7 +213,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl));
+        ], $appUrl), $robots);
     }
 
     /**
@@ -228,6 +238,7 @@ class DatabaseSeoService
             $heading = __('seo.database.headings.pets.category', ['category' => $label]);
             $description = __('seo.database.pets.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/mascottes/'.$categorySlug);
+            $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.pets'), $this->localizedUrls->current('/base-de-donnees/mascottes')],
@@ -239,6 +250,7 @@ class DatabaseSeoService
             $heading = __('database.sections.pets.label');
             $description = __('seo.database.pets.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/mascottes');
+            $robots = RobotsDirective::Indexable;
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.pets'), $canonicalUrl],
@@ -252,7 +264,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl));
+        ], $appUrl), $robots);
     }
 
     /**
@@ -277,6 +289,7 @@ class DatabaseSeoService
             $heading = __('seo.database.headings.decors.category', ['category' => $label]);
             $description = __('seo.database.decors.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/decorations/'.$categorySlug);
+            $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.decors'), $this->localizedUrls->current('/base-de-donnees/decorations')],
@@ -288,6 +301,7 @@ class DatabaseSeoService
             $heading = __('database.sections.decors.label');
             $description = __('seo.database.decors.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/decorations');
+            $robots = RobotsDirective::Indexable;
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.decors'), $canonicalUrl],
@@ -301,7 +315,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl));
+        ], $appUrl), $robots);
     }
 
     /**
@@ -326,6 +340,7 @@ class DatabaseSeoService
             $heading = __('seo.database.headings.appearances.slot', ['slot' => $label]);
             $description = __('seo.database.appearances.slot.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/garde-robe/'.$slotSlug);
+            $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.appearances'), $this->localizedUrls->current('/base-de-donnees/garde-robe')],
@@ -337,6 +352,7 @@ class DatabaseSeoService
             $heading = __('database.sections.appearances.label');
             $description = __('seo.database.appearances.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/garde-robe');
+            $robots = RobotsDirective::Indexable;
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.appearances'), $canonicalUrl],
@@ -350,7 +366,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl));
+        ], $appUrl), $robots);
     }
 
     /**
@@ -379,6 +395,7 @@ class DatabaseSeoService
             $heading = $displayedName;
             $description = __('seo.database.professions.profession.description', ['a' => (string) $recipeCount, 'b' => $displayedName]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/professions/'.$professionSlug);
+            $robots = ListingIndexability::robotsFor($recipeCount);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.professions'), $this->localizedUrls->current('/base-de-donnees/professions')],
@@ -391,6 +408,7 @@ class DatabaseSeoService
             $heading = __('database.sections.professions.label');
             $description = __('seo.database.professions.all.description', ['a' => (string) $professionCount, 'b' => $this->formatCount($recipeCount)]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/professions');
+            $robots = RobotsDirective::Indexable;
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.professions'), $canonicalUrl],
@@ -404,7 +422,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl));
+        ], $appUrl), $robots);
     }
 
     /**
@@ -424,54 +442,31 @@ class DatabaseSeoService
         $urls[] = $appUrl.'/base-de-donnees/garde-robe';
         $urls[] = $appUrl.'/base-de-donnees/professions';
 
-        /** @var list<string> $mountCategories */
-        $mountCategories = WowMount::query()->where('is_active', true)
-            ->whereNotNull('category')
-            ->distinct()
-            ->pluck('category')
-            ->all();
+        $mountCategories = $this->indexableGroups(WowMount::class, 'category');
 
         foreach ($mountCategories as $mountCategory) {
             $urls[] = $appUrl.'/base-de-donnees/montures/'.$this->slugify($mountCategory);
         }
 
-        /** @var list<string> $petCategories */
-        $petCategories = WowPet::query()->where('is_active', true)
-            ->whereNotNull('category')
-            ->distinct()
-            ->pluck('category')
-            ->all();
+        $petCategories = $this->indexableGroups(WowPet::class, 'category');
 
         foreach ($petCategories as $petCategory) {
             $urls[] = $appUrl.'/base-de-donnees/mascottes/'.$this->slugify($petCategory);
         }
 
-        /** @var list<string> $decorCategories */
-        $decorCategories = WowDecor::query()->where('is_active', true)
-            ->whereNotNull('category')
-            ->distinct()
-            ->pluck('category')
-            ->all();
+        $decorCategories = $this->indexableGroups(WowDecor::class, 'category');
 
         foreach ($decorCategories as $decorCategory) {
             $urls[] = $appUrl.'/base-de-donnees/decorations/'.$this->slugify($decorCategory);
         }
 
-        /** @var list<string> $appearanceSlots */
-        $appearanceSlots = WowAppearance::query()->where('is_active', true)
-            ->whereNotNull('slot')
-            ->distinct()
-            ->pluck('slot')
-            ->all();
+        $appearanceSlots = $this->indexableGroups(WowAppearance::class, 'slot');
 
         foreach ($appearanceSlots as $appearanceSlot) {
             $urls[] = $appUrl.'/base-de-donnees/garde-robe/'.$this->slugify($appearanceSlot);
         }
 
-        /** @var list<string> $professionNames */
-        $professionNames = WowProfession::query()->withActiveRecipes()
-            ->pluck('name_fr')
-            ->all();
+        $professionNames = $this->indexableProfessionNames();
 
         foreach ($professionNames as $professionName) {
             $urls[] = $appUrl.'/base-de-donnees/professions/'.$this->slugify($professionName);
@@ -479,12 +474,12 @@ class DatabaseSeoService
 
         foreach (ExpansionId::allSlugs() as $id => $slug) {
             $achievementCount = WowAchievement::query()->where('is_active', true)->where('expansion_id', $id)->count();
-            if ($achievementCount > 0) {
+            if (ListingIndexability::isIndexable($achievementCount)) {
                 $urls[] = $appUrl.'/base-de-donnees/hauts-faits/'.$slug;
             }
 
             $questCount = WowQuest::query()->where('is_active', true)->where('expansion_id', $id)->count();
-            if ($questCount > 0) {
+            if (ListingIndexability::isIndexable($questCount)) {
                 $urls[] = $appUrl.'/base-de-donnees/quetes/'.$slug;
             }
         }
@@ -497,11 +492,11 @@ class DatabaseSeoService
         /** @var string $xml */
         $xml = Cache::remember('sitemap_database_xml', 86400, function (): string {
             $sitemap = Sitemap::create();
-            $now = now();
+            $lastImport = $this->lastSuccessfulImport->latestOrFail();
 
             foreach ($this->getSitemapUrls() as $frenchUrl) {
                 foreach ($this->localizedUrls->sitemapEntries((string) parse_url($frenchUrl, PHP_URL_PATH)) as $url) {
-                    $sitemap->add($url->setLastModificationDate($now)->setChangeFrequency(Url::CHANGE_FREQUENCY_WEEKLY)->setPriority(0.7));
+                    $sitemap->add($url->setLastModificationDate($lastImport));
                 }
             }
 
@@ -509,6 +504,38 @@ class DatabaseSeoService
         });
 
         return $xml;
+    }
+
+    /**
+     * @param  class-string<WowMount|WowPet|WowDecor|WowAppearance>  $model
+     * @return list<string>
+     */
+    private function indexableGroups(string $model, string $column): array
+    {
+        /** @var array<string, int> $itemCounts */
+        $itemCounts = $model::query()->where('is_active', true)
+            ->whereNotNull($column)
+            ->groupBy($column)
+            ->select($column)
+            ->selectRaw('count(*) as item_count')
+            ->pluck('item_count', $column)
+            ->all();
+
+        return array_keys(array_filter($itemCounts, ListingIndexability::isIndexable(...)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function indexableProfessionNames(): array
+    {
+        /** @var array<string, int> $recipeCounts */
+        $recipeCounts = WowProfession::query()->withActiveRecipes()
+            ->withCount(['recipes as active_recipe_count' => fn (Builder $builder): Builder => $builder->where('is_active', true)])
+            ->pluck('active_recipe_count', 'name_fr')
+            ->all();
+
+        return array_keys(array_filter($recipeCounts, ListingIndexability::isIndexable(...)));
     }
 
     private function slugify(string $text): string
@@ -638,6 +665,7 @@ class DatabaseSeoService
         string $appUrl,
         string $ogType,
         string $jsonLd,
+        RobotsDirective $robots,
     ): array {
         return [
             'title' => $title,
@@ -650,6 +678,7 @@ class DatabaseSeoService
             'ogType' => $ogType,
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => $jsonLd,
+            'robots' => $robots->value,
         ];
     }
 }

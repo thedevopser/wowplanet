@@ -4,6 +4,7 @@ use App\Http\Exceptions\RenderTooManyRequests;
 use App\Http\Localization\AppLocale;
 use App\Http\Middleware\EnsureIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RedirectTrailingSlash;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Theme\ThemeChoice;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             headers: SymfonyRequest::HEADER_X_FORWARDED_FOR | SymfonyRequest::HEADER_X_FORWARDED_PORT | SymfonyRequest::HEADER_X_FORWARDED_PROTO,
         );
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(RedirectTrailingSlash::class);
         $middleware->encryptCookies(except: [
             ThemeChoice::COOKIE,
             AppLocale::COOKIE,

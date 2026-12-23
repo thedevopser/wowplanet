@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\DTOs\CharacterProfileDTO;
+use App\Application\Import\LastSuccessfulImport;
+use App\Application\Seo\RobotsDirective;
+use App\Application\Seo\StructuredData;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
 use App\Models\CharacterVisit;
@@ -17,8 +20,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Number;
 use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\SitemapIndex;
-use Spatie\Sitemap\Tags\Url;
+use Spatie\Sitemap\Tags\Sitemap as SitemapTag;
 
+/**
+ * @phpstan-import-type BreadcrumbJsonLd from StructuredData
+ */
 class CharacterSeoService
 {
     /** @var array<string, string> */
@@ -30,7 +36,17 @@ class CharacterSeoService
         'addons' => 'addons',
     ];
 
-    public function __construct(private readonly LocalizedUrls $localizedUrls) {}
+    /** @var array<string, string> */
+    private const array BREADCRUMB_LABEL_KEYS = [
+        'classements-pvp' => 'nav.pvp',
+        'addons' => 'nav.addons',
+    ];
+
+    public function __construct(
+        private readonly LocalizedUrls $localizedUrls,
+        private readonly StaticPageDates $staticPageDates,
+        private readonly LastSuccessfulImport $lastSuccessfulImport,
+    ) {}
 
     /**
      * @return array<string, string|null>
@@ -81,7 +97,11 @@ class CharacterSeoService
         $description = __('seo.'.$key.'.description');
 
         $canonicalUrl = $this->localizedUrls->current('/'.$page);
-        $jsonLd = $page === 'faq' ? $this->getFaqJsonLd($appUrl) : null;
+        $jsonLd = match (true) {
+            $page === 'faq' => $this->getFaqJsonLd($appUrl),
+            isset(self::BREADCRUMB_LABEL_KEYS[$page]) => $this->getWebPageJsonLd($appUrl, $canonicalUrl, $title, __(self::BREADCRUMB_LABEL_KEYS[$page])),
+            default => null,
+        };
 
         return [
             'title' => $title,
@@ -150,6 +170,7 @@ class CharacterSeoService
             'ogType' => 'profile',
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => $this->getCharacterJsonLd($charData, $canonicalUrl),
+            'robots' => RobotsDirective::NoIndex->value,
         ];
     }
 
@@ -179,6 +200,7 @@ class CharacterSeoService
             'ogType' => 'profile',
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => null,
+            'robots' => RobotsDirective::NoIndex->value,
         ];
     }
 
@@ -191,8 +213,8 @@ class CharacterSeoService
             $appUrl = rtrim($configUrl, '/');
 
             return SitemapIndex::create()
-                ->add($appUrl.'/sitemap-pages.xml')
-                ->add($appUrl.'/sitemap-database.xml')
+                ->add(SitemapTag::create($appUrl.'/sitemap-pages.xml')->setLastModificationDate($this->staticPageDates->latest()))
+                ->add(SitemapTag::create($appUrl.'/sitemap-database.xml')->setLastModificationDate($this->lastSuccessfulImport->latestOrFail()))
                 ->render();
         });
 
@@ -209,35 +231,15 @@ class CharacterSeoService
 
     private function buildPagesSitemap(): Sitemap
     {
-        config('app.url', '');
-        $now = now();
-
         $sitemap = Sitemap::create();
 
-        foreach ($this->sitemapPages() as $path => [$frequency, $priority]) {
+        foreach ($this->staticPageDates->lastModified() as $path => $lastModified) {
             foreach ($this->localizedUrls->sitemapEntries($path) as $url) {
-                $sitemap->add($url->setLastModificationDate($now)->setChangeFrequency($frequency)->setPriority($priority));
+                $sitemap->add($url->setLastModificationDate($lastModified));
             }
         }
 
         return $sitemap;
-    }
-
-    /**
-     * Les cotes PvP bougent en continu pendant la saison, les pages de contenu rarement.
-     *
-     * @return array<string, array{string, float}>
-     */
-    private function sitemapPages(): array
-    {
-        return [
-            '/' => [Url::CHANGE_FREQUENCY_WEEKLY, 1.0],
-            '/privacy' => [Url::CHANGE_FREQUENCY_YEARLY, 0.3],
-            '/cgu' => [Url::CHANGE_FREQUENCY_YEARLY, 0.3],
-            '/faq' => [Url::CHANGE_FREQUENCY_YEARLY, 0.3],
-            '/addons' => [Url::CHANGE_FREQUENCY_YEARLY, 0.3],
-            '/classements-pvp' => [Url::CHANGE_FREQUENCY_DAILY, 0.6],
-        ];
     }
 
     private function formatCount(int $count): string
@@ -274,26 +276,33 @@ class CharacterSeoService
 
     private function getHomeJsonLd(string $appUrl): string
     {
-        return (string) json_encode([
-            '@context' => 'https://schema.org',
-            '@type' => 'WebApplication',
-            'name' => 'WowPlanet',
-            'url' => $appUrl,
-            'description' => __('seo.home.json_ld_description'),
-            'applicationCategory' => 'GameApplication',
-            'operatingSystem' => 'Web',
-            'inLanguage' => AppLocale::current()->value,
-            'offers' => [
-                '@type' => 'Offer',
-                'price' => '0',
-                'priceCurrency' => 'EUR',
-            ],
-            'about' => [
-                '@type' => 'VideoGame',
-                'name' => 'World of Warcraft',
-                'gamePlatform' => 'PC',
-            ],
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+        return StructuredData::encode(StructuredData::homeGraph(
+            $appUrl,
+            AppLocale::current()->value,
+            __('seo.home.json_ld_description'),
+        ));
+    }
+
+    private function getWebPageJsonLd(string $appUrl, string $canonicalUrl, string $title, string $breadcrumbLabel): string
+    {
+        return StructuredData::encode(StructuredData::webPage(
+            $appUrl,
+            $canonicalUrl,
+            $title,
+            AppLocale::current()->value,
+            $this->breadcrumbTo($breadcrumbLabel, $canonicalUrl),
+        ));
+    }
+
+    /**
+     * @return BreadcrumbJsonLd
+     */
+    private function breadcrumbTo(string $label, string $url): array
+    {
+        return StructuredData::breadcrumb([
+            ['name' => StructuredData::SITE_NAME, 'url' => $this->localizedUrls->current('/')],
+            ['name' => $label, 'url' => $url],
+        ]);
     }
 
     /**
@@ -301,14 +310,16 @@ class CharacterSeoService
      */
     private function getCharacterJsonLd(array $charData, string $url): string
     {
-        return (string) json_encode([
-            '@context' => 'https://schema.org',
-            '@type' => 'ProfilePage',
-            'name' => ($charData['name']).' - WowPlanet',
-            'url' => $url,
-            'mainEntity' => [
-                '@type' => 'Person',
-                'name' => (string) $charData['name'],
+        /** @var string $appUrl */
+        $appUrl = config('app.url', '');
+        $characterName = (string) $charData['name'];
+
+        return StructuredData::encode(StructuredData::profilePage(
+            rtrim($appUrl, '/'),
+            $url,
+            AppLocale::current()->value,
+            [
+                'name' => $characterName,
                 'description' => __('seo.character.json_ld_description', [
                     'race' => (string) ($charData['race'] ?? ''),
                     'class' => (string) ($charData['class'] ?? ''),
@@ -317,15 +328,8 @@ class CharacterSeoService
                 ]),
                 'image' => ((string) ($charData['avatarUrl'] ?? '')) ?: null,
             ],
-            'isPartOf' => [
-                '@type' => 'WebApplication',
-                'name' => 'WowPlanet',
-            ],
-            'about' => [
-                '@type' => 'VideoGame',
-                'name' => 'World of Warcraft',
-            ],
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+            $this->breadcrumbTo($characterName, $url),
+        ));
     }
 
     private function getFaqJsonLd(string $appUrl): string

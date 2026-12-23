@@ -25,7 +25,7 @@ function homePage(locale) {
             locale,
             alternateUrls: { fr: 'https://wowplanet.fr', en: 'https://wowplanet.fr/en' },
             localeSuggestion: null,
-            flash: { success: null, error: null, authRequired: false },
+            flash: { success: null, error: null },
             meta: { title: 'WowPlanet', description: 'WowPlanet', canonicalUrl: root, ogUrl: root, ogType: 'website' },
             counts: {},
         },

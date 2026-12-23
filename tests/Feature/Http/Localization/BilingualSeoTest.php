@@ -72,6 +72,7 @@ test('the meta of a character follow the language of the page', function (): voi
 });
 
 test('the pages sitemap lists both language versions of each page with their alternates', function (): void {
+    archiveSuccessfulImport();
     $xml = (string) $this->get('/sitemap-pages.xml')->getContent();
 
     expect($xml)->toContain('<loc>'.url('/en/faq').'</loc>')
@@ -81,6 +82,7 @@ test('the pages sitemap lists both language versions of each page with their alt
 });
 
 test('the database sitemap lists both language versions of each page', function (): void {
+    archiveSuccessfulImport();
     $xml = (string) $this->get('/sitemap-database.xml')->getContent();
 
     expect($xml)->toContain('<loc>'.url('/en/database').'</loc>')

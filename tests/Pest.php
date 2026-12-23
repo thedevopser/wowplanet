@@ -5,6 +5,7 @@ use App\Infrastructure\Reference\ReferenceCatalog;
 use App\Infrastructure\Taxonomy\CollectionTaxonomySnapshot;
 use App\Infrastructure\Taxonomy\TaxonomyEntry;
 use App\Jobs\RunImportJob;
+use App\Models\ImportHistoryEntry;
 use App\Models\WowReferenceDownload;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -134,6 +135,14 @@ function seedCollectionTaxonomy(): void
  * La suite tourne en queue `sync`, qui n'a ni attente ni file : ce que la page de santé
  * mesure n'existe que sur la queue Redis, isolée sur son index de test.
  */
+/**
+ * The sitemaps and the synchronisation date read the end of the last completed import.
+ */
+function archiveSuccessfulImport(string $finishedAt = '2026-10-11 22:00:00'): void
+{
+    ImportHistoryEntry::factory()->create(['status' => 'completed', 'finished_at' => $finishedAt]);
+}
+
 function useRedisQueue(): void
 {
     config(['queue.default' => 'redis']);
