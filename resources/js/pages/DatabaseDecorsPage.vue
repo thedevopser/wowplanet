@@ -33,7 +33,7 @@
         />
 
         <CatalogTable v-if="filteredItems.length" :caption="$t('database.decors.caption')" :columns="COLUMNS" :rows="visibleItems">
-            <template #cell-icon="{ row }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="D" size="sm" class="text-muted" /></template>
+            <template #cell-icon="{ row, imageLoading }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="D" size="sm" :loading="imageLoading" class="text-muted" /></template>
             <template #cell-name="{ row, linkClass }"><a :class="linkClass" :href="row.item_id ? wowheadLink(`item=${row.item_id}`) : wowheadLink(`search?q=${encodeURIComponent(nameOf(row))}`)" target="_blank" rel="noopener" class="text-default hover:underline">{{ nameOf(row) }}</a></template>
             <template #cell-source="{ row }"><span class="text-muted">{{ row.source ? sourceLabel(COLLECTION, row.source) : $t('database.unknown') }}</span></template>
         </CatalogTable>

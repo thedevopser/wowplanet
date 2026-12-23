@@ -94,6 +94,12 @@ describe('AppHeaderInertia', () => {
         expect(logo.attributes('height')).toBe('44');
     });
 
+    it('shows the logo in its light version, sized for the header', async () => {
+        await mountHeader();
+
+        expect(wrapper.find('a[href="/"] img').attributes('src')).toBe('/images/logo.webp');
+    });
+
     it('names its main navigation', async () => {
         await mountHeader();
 

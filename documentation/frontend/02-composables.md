@@ -112,7 +112,8 @@ const { refreshWowheadLinks } = useWowheadTooltips();
 **Comportement**
 
 - Appelle automatiquement `$WowheadPower.refreshLinks()` après `onMounted` et `onUpdated` (via `nextTick`).
-- Exposé `refreshWowheadLinks()` pour un rafraîchissement manuel si nécessaire.
+- Exposé `refreshWowheadLinks()` pour un rafraîchissement manuel si nécessaire. La même fonction est exportée seule, et `inertia.js` l'appelle après chaque navigation.
+- `tooltips.js` est chargé en `defer` : une page peut s'afficher, ou une visite se terminer, avant qu'il ait tourné. Le rafraîchissement ne fait alors rien, le script analysant lui-même la page à son chargement.
 
 > Ce composable est nécessaire dans tout composant qui affiche des liens Wowhead (hauts-faits, sorts, objets) car le DOM Vue est rendu après l'initialisation du script Wowhead.
 

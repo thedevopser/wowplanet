@@ -119,7 +119,7 @@ Chaque onglet correspond à une section du profil. Ils reçoivent les données d
 
 | Composant | Description |
 |---|---|
-| `CollectionIcon.vue` | Icône d'un élément de collection, ou son initiale à défaut d'image, sur les tokens. |
+| `CollectionIcon.vue` | Icône d'un élément de collection, ou son initiale à défaut d'image, sur les tokens. Porte `width` et `height` à sa taille (32 ou 40 pixels) pour réserver sa place avant le chargement ; la prop `loading` (`lazy` par défaut, ou `eager`) reçoit dans les listes de la base la valeur que `CatalogTable` calcule par `imageLoadingAt`. |
 | `CategoryIcon.vue` | Icône d'une catégorie de collection. |
 | `CharacterCard.vue` | En-tête de la fiche : avatar, nom en `h1` à la couleur de sa classe, guilde, niveau, race, classe dans sa couleur lisible, royaume et badge de faction, sur un liseré à la couleur de classe ; score global dans un anneau `ScoreBadge` à la couleur de son rang. Pour le propriétaire (`isOwner`), « Favori » (`aria-pressed`, limite de trois annoncée en toast) et « Ajouter une tâche », qui ouvre le panneau des tâches sur ce personnage. Les compteurs sont passés dans l'Aperçu. |
 | `sheet/ExpansionFilter.vue` | Choix de l'extension en `Select`, de la plus récente à la plus ancienne, chacune avec sa progression en chiffres et en barre à la couleur de la dimension. |

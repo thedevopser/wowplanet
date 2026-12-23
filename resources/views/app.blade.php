@@ -25,7 +25,7 @@
     <script defer src="https://umami.wowplanet.fr/script.js" data-website-id="be8977fd-a0fe-4a4c-867d-d75f83101232"></script>
     @endproduction
 
-    <script src="https://wow.zamimg.com/js/tooltips.js"></script>
+    <script defer src="https://wow.zamimg.com/js/tooltips.js"></script>
 
     @if (! empty($page['props']['alternateUrls']))
     <link rel="alternate" hreflang="fr" href="{{ strtok($page['props']['alternateUrls']['fr'], '?') }}">

@@ -39,7 +39,7 @@
         />
 
         <CatalogTable v-if="items.length" :caption="$t('database.appearances.caption')" :columns="COLUMNS" :rows="items" :busy="busy">
-            <template #cell-icon="{ row }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="?" size="sm" class="text-muted" /></template>
+            <template #cell-icon="{ row, imageLoading }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="?" size="sm" :loading="imageLoading" class="text-muted" /></template>
             <template #cell-name="{ row, linkClass }">
                 <a
                     :href="row.item_id ? wowheadLink(`item=${row.item_id}`) : wowheadLink(`search?q=${encodeURIComponent(nameOf(row))}`)"

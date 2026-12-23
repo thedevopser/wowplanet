@@ -60,6 +60,12 @@ describe('HomePage', () => {
         expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Suivez votre progression World of Warcraft']);
     });
 
+    it('shows the logo in its light version, sized for the screen', async () => {
+        const wrapper = await mountHomePage();
+
+        expect(wrapper.find('img[src^="/images/logo"]').attributes('src')).toBe('/images/logo.webp');
+    });
+
     it('keeps its pitch, the wardrobe included', async () => {
         const wrapper = await mountHomePage();
         const pitch = wrapper.find('h1 + p').text();
