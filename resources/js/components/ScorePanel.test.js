@@ -53,11 +53,18 @@ describe('ScorePanel', () => {
         expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['Détail par dimension']);
     });
 
-    it('says how many dimensions count and which formula applies', () => {
+    it('says how many of the dimensions of the score count and which formula applies', () => {
         mountPanel();
 
-        expect(wrapper.text()).toContain('2 dimensions');
+        expect(wrapper.text()).toContain('Progression globale sur 2 des 3 dimensions');
         expect(wrapper.find('a[href="/faq"]').text()).toBe('formule v2');
+    });
+
+    it('names the dimensions of the score alone when all of them count', () => {
+        mountPanel({ score: { ...SCORE, dimensions: SCORE.dimensions.slice(0, 2) } });
+
+        expect(wrapper.text()).toContain('Progression globale sur 2 dimensions');
+        expect(wrapper.text()).not.toContain(' des ');
     });
 
     it('draws the radar on the applicable dimensions only', () => {
@@ -146,7 +153,7 @@ describe('ScorePanel in english', () => {
             attachTo: document.body,
         });
 
-        expect(wrapper.text()).toContain('Overall progress across 2 dimensions');
+        expect(wrapper.text()).toContain('Overall progress across 2 of 3 dimensions');
         expect(wrapper.text()).toContain('Quests');
         expect(wrapper.text()).toContain('Not applicable');
         expect(wrapper.text()).toContain('Share this score');

@@ -47,3 +47,13 @@ it('does not lend a category of one collection to another', function (): void {
 it('refuses a slot it does not know', function (): void {
     $this->labels->keyFor(CatalogCollection::Appearances, 'TAIL');
 })->throws(UnknownCatalogCategoryException::class);
+
+it('tells an expansion apart from a themed category', function (string $category, bool $isExpansion): void {
+    expect($this->labels->isExpansion($category))->toBe($isExpansion);
+})->with([
+    'an expansion' => ['Battle for Azeroth', true],
+    'an older spelling of an expansion' => ['Burning Crusade', true],
+    'a themed category' => ['Limited Time', false],
+    'a wardrobe slot' => ['CHEST', false],
+    'an unknown category' => ['Brand New Category', false],
+]);

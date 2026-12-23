@@ -8,6 +8,7 @@ use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Import\LastSuccessfulImport;
 use App\Application\Seo\RobotsDirective;
 use App\Application\Seo\StructuredData;
+use App\Domain\ValueObjects\ScoreWeights;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
 use App\Models\CharacterVisit;
@@ -27,6 +28,8 @@ use Spatie\Sitemap\Tags\Sitemap as SitemapTag;
  */
 class CharacterSeoService
 {
+    private const string ABOUT_PAGE = 'a-propos';
+
     /** @var array<string, string> */
     private const array STATIC_PAGE_KEYS = [
         'faq' => 'faq',
@@ -34,6 +37,7 @@ class CharacterSeoService
         'privacy' => 'privacy',
         'classements-pvp' => 'pvp',
         'addons' => 'addons',
+        self::ABOUT_PAGE => 'about',
     ];
 
     /** @var array<string, string> */
@@ -46,6 +50,7 @@ class CharacterSeoService
         private readonly LocalizedUrls $localizedUrls,
         private readonly StaticPageDates $staticPageDates,
         private readonly LastSuccessfulImport $lastSuccessfulImport,
+        private readonly DatabaseQueryService $databaseQueryService,
     ) {}
 
     /**
@@ -99,6 +104,7 @@ class CharacterSeoService
         $canonicalUrl = $this->localizedUrls->current('/'.$page);
         $jsonLd = match (true) {
             $page === 'faq' => $this->getFaqJsonLd($appUrl),
+            $page === self::ABOUT_PAGE => $this->getAboutJsonLd($appUrl, $canonicalUrl, $title),
             isset(self::BREADCRUMB_LABEL_KEYS[$page]) => $this->getWebPageJsonLd($appUrl, $canonicalUrl, $title, __(self::BREADCRUMB_LABEL_KEYS[$page])),
             default => null,
         };
@@ -294,6 +300,17 @@ class CharacterSeoService
         ));
     }
 
+    private function getAboutJsonLd(string $appUrl, string $canonicalUrl, string $title): string
+    {
+        return StructuredData::encode(StructuredData::aboutPage(
+            $appUrl,
+            $canonicalUrl,
+            $title,
+            AppLocale::current()->value,
+            $this->breadcrumbTo(__('nav.about'), $canonicalUrl),
+        ));
+    }
+
     /**
      * @return BreadcrumbJsonLd
      */
@@ -334,6 +351,12 @@ class CharacterSeoService
 
     private function getFaqJsonLd(string $appUrl): string
     {
+        $counts = $this->databaseQueryService->cachedCounts();
+        $dimensions = array_map(
+            static fn (string $dimension): string => mb_strtolower(__('score.dimension.'.$dimension)),
+            array_keys(ScoreWeights::WEIGHTS),
+        );
+
         return (string) json_encode([
             '@context' => 'https://schema.org',
             '@type' => 'FAQPage',
@@ -345,7 +368,12 @@ class CharacterSeoService
                     'name' => __('seo.faq.what.question'),
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => __('seo.faq.what.answer'),
+                        'text' => __('seo.faq.what.answer', [
+                            'mounts' => $this->formatCount($counts['mounts']),
+                            'pets' => $this->formatCount($counts['pets']),
+                            'achievements' => $this->formatCount($counts['achievements']),
+                            'quests' => $this->formatCount($counts['quests']),
+                        ]),
                     ],
                 ],
                 [
@@ -361,7 +389,10 @@ class CharacterSeoService
                     'name' => __('seo.faq.score.question'),
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => __('seo.faq.score.answer'),
+                        'text' => __('seo.faq.score.answer', [
+                            'count' => (string) count($dimensions),
+                            'dimensions' => implode(', ', $dimensions),
+                        ]),
                     ],
                 ],
                 [

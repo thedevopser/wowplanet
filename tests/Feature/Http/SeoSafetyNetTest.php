@@ -142,6 +142,8 @@ test('pages sitemap keeps its urls, each followed by its english version', funct
         seoBaseUrl().'/en/faq',
         seoBaseUrl().'/addons',
         seoBaseUrl().'/en/addons',
+        seoBaseUrl().'/a-propos',
+        seoBaseUrl().'/en/about',
         seoBaseUrl().'/classements-pvp',
         seoBaseUrl().'/en/pvp-leaderboards',
     ]);
@@ -235,6 +237,7 @@ test('pages sitemap keeps its whole document', function (): void {
         .sitemapUrl('/cgu', SITEMAP_PAGE_REVISION, '/en/terms')
         .sitemapUrl('/faq', SITEMAP_LAST_IMPORT, '/en/faq')
         .sitemapUrl('/addons', SITEMAP_PAGE_REVISION, '/en/addons')
+        .sitemapUrl('/a-propos', SITEMAP_LAST_IMPORT, '/en/about')
         .sitemapUrl('/classements-pvp', SITEMAP_START_OF_DAY, '/en/pvp-leaderboards')
         .'</urlset>'
     );

@@ -23,10 +23,11 @@ beforeEach(function (): void {
     $this->travelTo('2026-12-23 17:42:10');
 });
 
-test('the pages that show catalogue figures change with the last successful import', function (): void {
+test('the pages that show catalogue figures or the synchronisation date change with the last successful import', function (): void {
     expect(staticPageDates())
         ->toHaveKey('/', '2026-12-10T10:15:00+00:00')
-        ->toHaveKey('/faq', '2026-12-10T10:15:00+00:00');
+        ->toHaveKey('/faq', '2026-12-10T10:15:00+00:00')
+        ->toHaveKey('/a-propos', '2026-12-10T10:15:00+00:00');
 });
 
 test('the written pages keep the date of their last revision', function (): void {
@@ -45,7 +46,7 @@ test('the live leaderboards are dated from the start of the day, the same for ev
 });
 
 test('the pages are listed in the order of the sitemap', function (): void {
-    expect(array_keys(staticPageDates()))->toBe(['/', '/privacy', '/cgu', '/faq', '/addons', '/classements-pvp']);
+    expect(array_keys(staticPageDates()))->toBe(['/', '/privacy', '/cgu', '/faq', '/addons', '/a-propos', '/classements-pvp']);
 });
 
 test('the latest of the dates is the one that dates the pages sitemap as a whole', function (): void {

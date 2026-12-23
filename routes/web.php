@@ -48,6 +48,7 @@ foreach (AppLocale::cases() as $locale) {
     Route::get($path('terms'), [SeoController::class, 'cguPage']);
     Route::get($path('privacy'), [SeoController::class, 'privacyPage']);
     Route::get($path('addons'), [SeoController::class, 'addonsPage']);
+    Route::get($path('about'), [SeoController::class, 'aboutPage']);
 }
 
 Route::permanentRedirect('/my-characters', '/mon-compte');

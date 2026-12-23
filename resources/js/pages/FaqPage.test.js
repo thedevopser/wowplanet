@@ -23,9 +23,17 @@ const meta = {
     jsonLd: null,
 };
 
-function mountFaqPage() {
-    return mountWithPlugins(FaqPage, { props: { meta } });
+const counts = { mounts: 1687, achievements: 8706, quests: 22120, pets: 2134, decors: 2508 };
+
+const scoreDimensions = ['quests', 'achievements', 'reputations', 'raids', 'mounts', 'transmog', 'pets', 'decor', 'professions'];
+
+const props = { meta, counts, scoreDimensions };
+
+function mountFaqPage(overrides = {}) {
+    return mountWithPlugins(FaqPage, { props: { ...props, ...overrides } });
 }
+
+const roundedFigure = /\d[\d\s,.]*\+/u;
 
 describe('FaqPage', () => {
     it('renders the FAQ heading', async () => {
@@ -98,6 +106,34 @@ describe('FaqPage', () => {
         });
     });
 
+    it('announces the counts of the database, not rounded figures', async () => {
+        const wrapper = await mountFaqPage();
+        const text = wrapper.get('#quest-ce-que-wowplanet').text();
+        const format = (count) => count.toLocaleString('fr');
+
+        expect(text).toContain(`Montures (${format(1687)})`);
+        expect(text).toContain(`Mascottes (${format(2134)})`);
+        expect(text).toContain(`Hauts-faits (${format(8706)})`);
+        expect(text).toContain(`Quêtes (${format(22120)})`);
+        expect(wrapper.text()).not.toMatch(roundedFigure);
+    });
+
+    it('counts and names the dimensions the score is computed on', async () => {
+        const wrapper = await mountFaqPage({ scoreDimensions: ['quests', 'raids', 'transmog'] });
+        const section = wrapper.get('#quest-ce-que-le-score');
+
+        expect(section.text()).toContain('sur 3\u00a0dimensions');
+        expect(section.findAll('[data-score-dimension]').map((item) => item.text())).toEqual(['Quêtes', 'Raids', 'Garde-robe']);
+    });
+
+    it('leaves the method of the score to the about page', async () => {
+        const wrapper = await mountFaqPage();
+        const method = wrapper.get('#quest-ce-que-le-score [data-score-method]');
+
+        expect(method.get('a').attributes('href')).toBe('/a-propos#score');
+        expect(wrapper.get('#quest-ce-que-le-score').text()).not.toContain('redistribu');
+    });
+
     it('shows no accessibility violation that axe can detect', async () => {
         const wrapper = await mountFaqPage();
 
@@ -107,11 +143,28 @@ describe('FaqPage', () => {
 
 describe('FaqPage in english', () => {
     it('answers in english, with the table of contents in english', async () => {
-        const wrapper = await mountWithPlugins(FaqPage, { locale: 'en', props: { meta } });
+        const wrapper = await mountWithPlugins(FaqPage, { locale: 'en', props });
 
         expect(wrapper.get('h1').text()).toBe('Frequently asked questions');
         expect(wrapper.get('#quest-ce-que-wowplanet h2').text()).toBe('What is WowPlanet?');
         expect(wrapper.find('a[href="/en/database"]').exists()).toBe(true);
         expect(wrapper.text()).not.toContain('Qu’est-ce que WowPlanet');
+    });
+
+    it('announces the counts of the database and the dimensions of the score in english', async () => {
+        const wrapper = await mountWithPlugins(FaqPage, { locale: 'en', props });
+        const format = (count) => count.toLocaleString('en');
+
+        expect(wrapper.get('#quest-ce-que-wowplanet').text()).toContain(`Mounts (${format(1687)})`);
+        expect(wrapper.get('#quest-ce-que-wowplanet').text()).toContain(`Quests (${format(22120)})`);
+        expect(wrapper.get('#quest-ce-que-le-score').text()).toContain('over 9 dimensions');
+        expect(wrapper.findAll('[data-score-dimension]').map((item) => item.text())).toContain('Appearances');
+        expect(wrapper.text()).not.toMatch(roundedFigure);
+    });
+
+    it('leaves the method of the score to the english about page', async () => {
+        const wrapper = await mountWithPlugins(FaqPage, { locale: 'en', props });
+
+        expect(wrapper.get('#quest-ce-que-le-score [data-score-method] a').attributes('href')).toBe('/en/about#score');
     });
 });

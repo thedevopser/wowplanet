@@ -45,6 +45,7 @@ const EXPLORE_LINKS = Object.freeze([
 const ABOUT_LINKS = Object.freeze([
     { label: 'nav.faq', href: '/faq' },
     { label: 'nav.addons', href: '/addons' },
+    { label: 'nav.about', href: '/a-propos' },
     { label: 'nav.privacy', href: '/privacy' },
     { label: 'nav.terms', href: '/cgu' },
 ]);

@@ -19,6 +19,8 @@
             :count="displayCount"
             :count-label="$t('database.mounts.count_label')"
             dimension="mounts"
+            :introduction="meta.introduction"
+            :synced-at="lastSyncedAt"
         />
 
         <SearchFilter v-model:search="search" :placeholder="$t('database.mounts.search')" :show-hide-toggle="false" />
@@ -90,6 +92,7 @@ const props = defineProps({
     items: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
     total: { type: Number, default: 0 },
+    lastSyncedAt: { type: String, default: null },
 });
 
 const search = ref('');

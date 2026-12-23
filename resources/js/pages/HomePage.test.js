@@ -156,3 +156,17 @@ describe('HomePage in english', () => {
         expect(wrapper.find('[data-hero-actions] a[href="/auth/blizzard/redirect?lang=en"]').exists()).toBe(true);
     });
 });
+
+describe('synchronisation date', () => {
+    it('tells when the data was last synchronised', async () => {
+        const wrapper = await mountHomePage({ lastSyncedAt: '2026-12-10T10:15:00+00:00' });
+
+        expect(wrapper.get('time').text()).toBe('Données synchronisées le 10 décembre 2026');
+    });
+
+    it('says nothing about synchronisation without a successful import', async () => {
+        const wrapper = await mountHomePage({ lastSyncedAt: null });
+
+        expect(wrapper.find('time').exists()).toBe(false);
+    });
+});

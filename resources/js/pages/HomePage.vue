@@ -44,19 +44,22 @@
                 <p v-if="!isAuthenticated" class="text-sm text-subtle">{{ $t('home.login_safety') }}</p>
             </div>
 
-            <dl class="grid grid-cols-2 gap-3">
-                <div
-                    v-for="item in TRACKED"
-                    :key="item.countKey"
-                    data-tracked
-                    class="rounded-ui-md border border-l-4 border-default bg-surface p-4"
-                    :style="{ borderLeftColor: dimensionColor(item.dimension).base }"
-                >
-                    <dt class="text-sm text-muted">{{ $t(`database.sections.${item.countKey}.label`) }}</dt>
-                    <dd class="text-2xl font-bold tabular-nums text-default">{{ formatCount(counts[item.countKey]) }}</dd>
-                    <dd class="text-xs text-subtle">{{ $t(`home.tracked.${item.countKey}`) }}</dd>
-                </div>
-            </dl>
+            <div class="space-y-3">
+                <dl class="grid grid-cols-2 gap-3">
+                    <div
+                        v-for="item in TRACKED"
+                        :key="item.countKey"
+                        data-tracked
+                        class="rounded-ui-md border border-l-4 border-default bg-surface p-4"
+                        :style="{ borderLeftColor: dimensionColor(item.dimension).base }"
+                    >
+                        <dt class="text-sm text-muted">{{ $t(`database.sections.${item.countKey}.label`) }}</dt>
+                        <dd class="text-2xl font-bold tabular-nums text-default">{{ formatCount(counts[item.countKey]) }}</dd>
+                        <dd class="text-xs text-subtle">{{ $t(`home.tracked.${item.countKey}`) }}</dd>
+                    </div>
+                </dl>
+                <SynchronisationDate :synced-at="lastSyncedAt" />
+            </div>
         </section>
 
         <section data-explore aria-labelledby="explore-heading" class="space-y-4">
@@ -113,6 +116,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Library, LogIn, Swords, UserRound } from 'lucide-vue-next';
 import CategoryIcon from '../components/CategoryIcon.vue';
 import DiscordInvite from '../components/DiscordInvite.vue';
+import SynchronisationDate from '../components/SynchronisationDate.vue';
 import Button from '../components/ui/Button.vue';
 import Card from '../components/ui/Card.vue';
 import Icon from '../components/ui/Icon.vue';
@@ -142,6 +146,7 @@ const SECTIONS = [
 defineProps({
     meta: { type: Object, required: true },
     counts: { type: Object, default: () => ({}) },
+    lastSyncedAt: { type: String, default: null },
 });
 
 const page = usePage();

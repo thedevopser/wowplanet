@@ -5,7 +5,12 @@ declare(strict_types=1);
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Import\NoSuccessfulImportException;
 use App\Application\Services\CharacterSeoService;
+use App\Domain\ValueObjects\ScoreWeights;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
+use App\Models\WowAchievement;
+use App\Models\WowMount;
+use App\Models\WowPet;
+use App\Models\WowQuest;
 use Illuminate\Support\Facades\Cache;
 
 function makeProfileDTO(array $overrides = []): CharacterProfileDTO
@@ -106,6 +111,37 @@ test('the pages sitemap keeps the same dates from one generation to the next', f
 test('neither the pages sitemap nor the index is generated before any import has completed', function (string $method): void {
     resolve(CharacterSeoService::class)->{$method}();
 })->with(['generatePagesSitemap', 'generateSitemapIndex'])->throws(NoSuccessfulImportException::class);
+
+/**
+ * @return list<string>
+ */
+function faqAnswers(): array
+{
+    /** @var array{mainEntity: list<array{acceptedAnswer: array{text: string}}>} $faq */
+    $faq = json_decode((string) resolve(CharacterSeoService::class)->getStaticPageMeta('faq')['jsonLd'], true, flags: JSON_THROW_ON_ERROR);
+
+    return array_map(static fn (array $question): string => $question['acceptedAnswer']['text'], $faq['mainEntity']);
+}
+
+test('the structured faq announces the database counts', function (): void {
+    WowMount::factory()->count(3)->create(['is_active' => true]);
+    WowMount::factory()->create(['is_active' => false]);
+    WowAchievement::factory()->count(2)->create(['is_active' => true]);
+    WowQuest::factory()->count(4)->create(['is_active' => true]);
+    WowPet::factory()->count(5)->create(['is_active' => true]);
+
+    expect(faqAnswers()[0])->toContain('3 montures')
+        ->toContain('2 hauts-faits')
+        ->toContain('4 quêtes')
+        ->toContain('5 mascottes');
+});
+
+test('the structured faq counts and names the dimensions of the score from its weights', function (): void {
+    app()->setLocale('en');
+
+    expect(faqAnswers()[2])->toContain(count(ScoreWeights::WEIGHTS).' dimensions')
+        ->toContain('quests, achievements, reputations, raids, mounts, appearances, pets, decor, professions');
+});
 
 test('build character meta tracks visit', function (): void {
     $characterSeoService = resolve(CharacterSeoService::class);

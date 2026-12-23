@@ -12,16 +12,16 @@
         </p>
         <ul class="sm:columns-3">
             <li>
-                Montures (1&nbsp;500+)
+                Montures ({{ formatNumber(counts.mounts) }})
             </li>
             <li>
-                Mascottes (2&nbsp;100+)
+                Mascottes ({{ formatNumber(counts.pets) }})
             </li>
             <li>
-                Hauts-faits (8&nbsp;600+)
+                Hauts-faits ({{ formatNumber(counts.achievements) }})
             </li>
             <li>
-                Qu&ecirc;tes (21&nbsp;000+)
+                Qu&ecirc;tes ({{ formatNumber(counts.quests) }})
             </li>
             <li>
                 D&eacute;corations
@@ -57,18 +57,10 @@
         <p>
             Le score compte est une <strong>note globale sur 100</strong> qui &eacute;value votre progression
             sur l&rsquo;ensemble de vos personnages. Depuis la <strong>formule v2</strong>, il est calcul&eacute;
-            sur <strong>9&nbsp;dimensions</strong>&nbsp;:
+            sur <strong>{{ scoreDimensions.length }}&nbsp;dimensions</strong>&nbsp;:
         </p>
         <ul class="sm:columns-3">
-            <li>Qu&ecirc;tes</li>
-            <li>Hauts-faits</li>
-            <li>R&eacute;putations</li>
-            <li>Raids</li>
-            <li>Montures</li>
-            <li>Garde-robe</li>
-            <li>Mascottes</li>
-            <li>D&eacute;corations</li>
-            <li>M&eacute;tiers</li>
+            <li v-for="dimension in scoreDimensions" :key="dimension" data-score-dimension>{{ $t(`score.dimension.${dimension}`) }}</li>
         </ul>
         <p>
             La <strong>garde-robe</strong> et les <strong>raids</strong> sont arriv&eacute;s
@@ -76,11 +68,9 @@
             not&eacute;s &agrave; la <strong>difficult&eacute; maximale atteinte</strong>, boss par boss&nbsp;:
             un raid termin&eacute; en normal vaut la moiti&eacute; du m&ecirc;me raid termin&eacute; en mythique.
         </p>
-        <p>
-            Une dimension <strong>sans aucune donn&eacute;e</strong> — vous ne raidez pas, vous n&rsquo;avez pas
-            de m&eacute;tier — ne compte pas pour z&eacute;ro&nbsp;: elle sort du calcul et son poids est redistribu&eacute;.
-            Le <strong>PvP n&rsquo;entre pas</strong> dans le score&nbsp;: il ne concerne qu&rsquo;une partie des
-            joueurs et p&eacute;naliserait injustement les profils PvE. Il reste consultable dans son onglet et dans les classements.
+        <p data-score-method>
+            Le poids de chaque dimension, le sort d&rsquo;une dimension sans donn&eacute;es et la place du PvP sont d&eacute;taill&eacute;s
+            sur la page <a href="/a-propos#score">&Agrave; propos</a>.
         </p>
         <p>
             Le r&eacute;sultat est visualis&eacute; sous forme de <strong>radar chart</strong> et peut &ecirc;tre
@@ -145,4 +135,12 @@
 
 <script setup>
 import EditorialNotice from '../../components/EditorialNotice.vue';
+import { useLocaleFormat } from '../../composables/useLocaleFormat';
+
+defineProps({
+    counts: { type: Object, required: true },
+    scoreDimensions: { type: Array, required: true },
+});
+
+const { formatNumber } = useLocaleFormat();
 </script>

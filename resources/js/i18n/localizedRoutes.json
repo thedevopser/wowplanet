@@ -14,5 +14,6 @@
     "faq": { "fr": "/faq", "en": "/en/faq" },
     "terms": { "fr": "/cgu", "en": "/en/terms" },
     "privacy": { "fr": "/privacy", "en": "/en/privacy" },
-    "addons": { "fr": "/addons", "en": "/en/addons" }
+    "addons": { "fr": "/addons", "en": "/en/addons" },
+    "about": { "fr": "/a-propos", "en": "/en/about" }
 }

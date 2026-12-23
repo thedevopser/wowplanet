@@ -39,10 +39,10 @@ const recipes = {
     last_page: 3,
 };
 
-function mountList() {
+function mountList(props = {}) {
     pageUrl = '/base-de-donnees/professions';
     return mountWithPlugins(DatabaseProfessionsPage, {
-        props: { meta, profession: null, expansion: null, search: null, professions, total_recipes: 280, recipes: null },
+        props: { meta, profession: null, expansion: null, search: null, professions, total_recipes: 280, recipes: null, ...props },
         stubs: { SearchFilter: true },
     });
 }
@@ -206,5 +206,43 @@ describe('DatabaseProfessionsPage categories in english', () => {
 
         expect(wrapper.text()).toContain('Elixirs');
         expect(wrapper.text()).not.toContain('Élixirs');
+    });
+});
+
+describe('synchronisation date', () => {
+    it('tells under the heading of the profession list when the data was last synchronised', async () => {
+        const wrapper = await mountList({ lastSyncedAt: '2026-12-10T10:15:00+00:00' });
+
+        expect(wrapper.get('header time').text()).toBe('Données synchronisées le 10 décembre 2026');
+    });
+
+    it('tells under the heading of a profession when the data was last synchronised', async () => {
+        const wrapper = await mountDetail({ lastSyncedAt: '2026-12-10T10:15:00+00:00' });
+
+        expect(wrapper.get('header time').text()).toBe('Données synchronisées le 10 décembre 2026');
+    });
+
+    it('says nothing about synchronisation without a successful import', async () => {
+        const wrapper = await mountDetail({ lastSyncedAt: null });
+
+        expect(wrapper.find('time').exists()).toBe(false);
+    });
+});
+
+describe('introduction', () => {
+    it('opens the profession list with the introduction written by the server', async () => {
+        pageUrl = '/base-de-donnees/professions';
+        const wrapper = await mountWithPlugins(DatabaseProfessionsPage, {
+            props: { meta: { ...meta, introduction: '280 recettes, tous métiers confondus.' }, profession: null, expansion: null, search: null, professions, total_recipes: 280, recipes: null },
+            stubs: { SearchFilter: true },
+        });
+
+        expect(wrapper.get('header [data-introduction]').text()).toBe('280 recettes, tous métiers confondus.');
+    });
+
+    it('opens a profession with the introduction written by the server', async () => {
+        const wrapper = await mountDetail({ meta: { ...meta, heading: 'Alchimie', introduction: '2 recettes du métier Alchimie.' } });
+
+        expect(wrapper.get('header [data-introduction]').text()).toBe('2 recettes du métier Alchimie.');
     });
 });

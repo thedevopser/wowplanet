@@ -103,6 +103,10 @@ Ce que le mode Talebound récompense, parmi ce que le site sait suivre : `mount`
 
 Les sections du catalogue dont les sous-pages se découpent par une catégorie ou un emplacement importés : `mounts`, `pets`, `decors`, `appearances`. Elle dit à `CatalogCategoryLabels` dans quelle table chercher le libellé.
 
+### `ObtainingSource`
+
+Les façons d'obtenir un objet de collection qu'une introduction de liste sait nommer : vendeurs, hauts-faits, quêtes, réputation, butin de raid ou de donjon, monstres rares, trésors, butin du monde, métiers, JcJ, boutique, comptoir commercial, événements mondiaux, combats de mascottes, Marcheurs du temps, gouffres, promotions. La valeur de chaque cas termine la clé de sa tournure (`database.intro.source.*`), et l'ordre des cas départage deux façons qui apportent autant d'objets.
+
 ### `RaidDifficulty`
 
 Énumération des difficultés de raid, dans les termes que Blizzard envoie (`LFR`, `NORMAL`, `HEROIC`, `MYTHIC`). `fromBlizzard()` refuse une difficulté inconnue par `InvalidWeeklyActivityException` ; `rank()` les ordonne de la plus facile (0) à la plus dure (3).
@@ -170,7 +174,11 @@ Où en est le compte dans le mode Talebound, type par type. `assess()` reçoit l
 
 ### `CatalogCategoryLabels`
 
-La clé de traduction du libellé de chaque catégorie importée, collection par collection. La taxonomie curée écrit ses catégories en anglais, certaines comme marqueurs internes (`TODO`), et la garde-robe ses emplacements sous le code Blizzard (`TWOHWEAPON`) : aucune ne doit atteindre un title ou un `h1` telle quelle. `keyFor()` rend une clé `seo.database.categories.*`, ou `database.slots.*` pour un emplacement ; une extension a le même libellé dans les trois collections, sous ses deux graphies (« Burning Crusade » et « The Burning Crusade »). Une catégorie absente de la table lève `UnknownCatalogCategoryException` : une catégorie d'une collection n'est pas prêtée à une autre.
+La clé de traduction du libellé de chaque catégorie importée, collection par collection. La taxonomie curée écrit ses catégories en anglais, certaines comme marqueurs internes (`TODO`), et la garde-robe ses emplacements sous le code Blizzard (`TWOHWEAPON`) : aucune ne doit atteindre un title ou un `h1` telle quelle. `keyFor()` rend une clé `seo.database.categories.*`, ou `database.slots.*` pour un emplacement ; une extension a le même libellé dans les trois collections, sous ses deux graphies (« Burning Crusade » et « The Burning Crusade »). Une catégorie absente de la table lève `UnknownCatalogCategoryException` : une catégorie d'une collection n'est pas prêtée à une autre. `isExpansion()` dit si une catégorie de montures, de mascottes ou de décorations est une extension plutôt qu'un thème, ce que l'introduction d'une liste formule différemment.
+
+### `ObtainingSources`
+
+Range les sources de la taxonomie curée, écrites en anglais et en quelque trois cents variantes, sous les façons d'obtenir d'`ObtainingSource`. Le rangement se fait par nom exact (« Vendor », « Raid Drop », « Inscription »), puis par préfixe (« Renown: … », « World Drop: … », « Trading Post … ») et par suffixe (« … Vendor », « … Renown », « … Quest »). Une source qui désigne un lieu, un mode de jeu ou rien du tout (« Undiscovered Sources ») n'est rangée nulle part : l'introduction la laisse de côté plutôt que de deviner. `main()` reçoit le nombre d'objets par source, additionne ceux d'une même façon et rend les `MAIN_SOURCES_LIMIT` (3) façons qui en apportent le plus, la plus fournie en tête, sans celles qui n'en apportent aucun. Un compte négatif lève une `InvalidArgumentException`.
 
 ---
 
