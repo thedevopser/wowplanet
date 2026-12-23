@@ -73,11 +73,12 @@ test('the account hub is kept out of the index in both languages', function (str
         ->not->toContain(INDEXABLE_ROBOTS_META);
 })->with(['/mon-compte', '/mon-compte/score', '/en/my-account', '/en/my-account/talebound']);
 
-test('the account hub asks not to be indexed when it sends an anonymous visitor home', function (string $url): void {
-    $this->get($url)
-        ->assertRedirect('/')
-        ->assertHeader('X-Robots-Tag', 'noindex');
-})->with(['/mon-compte', '/en/my-account']);
+test('the sign-in invitation of the account hub is kept out of the index in both languages', function (string $url): void {
+    $content = (string) $this->get($url)->assertOk()->getContent();
+
+    expect($content)->toContain(NOINDEX_ROBOTS_META)
+        ->not->toContain(INDEXABLE_ROBOTS_META);
+})->with(['/mon-compte', '/mon-compte/score', '/en/my-account', '/en/my-account/talebound']);
 
 test('a public page keeps its indexable robots meta', function (string $url): void {
     WowMount::factory()->count(5)->create(['category' => 'Volantes', 'is_active' => true]);

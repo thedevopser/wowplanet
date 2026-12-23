@@ -25,13 +25,3 @@ test('a malformed battletag in session is shared as empty', function (): void {
         ->get('/faq')
         ->assertInertia(fn (Assert $assert): Assert => $assert->where('auth.battletag', ''));
 });
-
-test('the sign-in request travels as a flash', function (): void {
-    $this->withSession(['auth_required' => true])
-        ->get('/faq')
-        ->assertInertia(fn (Assert $assert): Assert => $assert->where('flash.authRequired', true));
-});
-
-test('no sign-in request is shared by default', function (): void {
-    $this->get('/faq')->assertInertia(fn (Assert $assert): Assert => $assert->where('flash.authRequired', false));
-});

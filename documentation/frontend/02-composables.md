@@ -33,7 +33,7 @@ import { watchFlashMessages } from '../composables/useFlashToasts';
 const stop = watchFlashMessages(usePage(), useToastStore());
 ```
 
-`HandleInertiaRequests` partage `flash.success`, `flash.error` et `flash.authRequired` avec chaque page. `watchFlashMessages()` montre ceux de la page courante, puis ceux qu'apporte chaque visite suivante : un succès en toast `success`, une erreur en toast `error`, qui ne se ferme pas seul, et une connexion requise en toast d'information avec l'action « Se connecter ». Un message flash ne vit que le temps d'une réponse, et chaque visite apporte un nouvel objet `flash` : le même message n'est donc montré qu'une fois. `AppLayout` l'appelle au montage, jamais pendant le rendu serveur.
+`HandleInertiaRequests` partage `flash.success` et `flash.error` avec chaque page. `watchFlashMessages()` montre ceux de la page courante, puis ceux qu'apporte chaque visite suivante : un succès en toast `success`, et une erreur en toast `error`, qui ne se ferme pas seul. Un message flash ne vit que le temps d'une réponse, et chaque visite apporte un nouvel objet `flash` : le même message n'est donc montré qu'une fois. `AppLayout` l'appelle au montage, jamais pendant le rendu serveur.
 
 ---
 

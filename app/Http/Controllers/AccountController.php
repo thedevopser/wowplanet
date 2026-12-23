@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Application\Seo\RobotsDirective;
 use App\Application\Services\UserCharacterService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -35,10 +34,11 @@ class AccountController extends Controller
 
     /**
      * Hub « Mon compte » : personnages, score du compte et classes, sur une seule page.
-     * Sans connexion, retient la page demandée, que le callback OAuth rouvrira, et
-     * redirige vers l'accueil avec un flash que le front affiche en toast.
+     * Sans connexion, retient la page demandée, que le callback OAuth rouvrira, et invite à
+     * se connecter sur place : une page en noindex plutôt qu'une redirection vers l'accueil,
+     * dont Google reprenait le title pour cette adresse.
      */
-    public function hub(Request $request, ?string $view = null): InertiaResponse|RedirectResponse|Response
+    public function hub(Request $request, ?string $view = null): InertiaResponse|Response
     {
         if ($view !== null && ! array_key_exists($view, self::VIEWS_BY_SEGMENT)) {
             return Inertia::render('NotFoundPage')->toResponse($request)->setStatusCode(404);
@@ -47,9 +47,9 @@ class AccountController extends Controller
         if (! $this->userCharacterService->isAuthenticated()) {
             $request->session()->put(AuthController::INTENDED_URL_SESSION_KEY, $request->getRequestUri());
 
-            return redirect('/')
-                ->with('auth_required', true)
-                ->header('X-Robots-Tag', RobotsDirective::NoIndex->value);
+            return Inertia::render('AccountSignInPage', [
+                'meta' => ['robots' => RobotsDirective::NoIndex->value],
+            ]);
         }
 
         return Inertia::render('AccountPage', [
