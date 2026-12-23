@@ -154,6 +154,12 @@ Chaque section rend ses entrées actives (`is_active`), avec la liste de ses sou
 
 ---
 
+## `CatalogCategoryLabeler`
+
+Nomme une catégorie importée dans la langue de la page, à partir de la clé que rend `CatalogCategoryLabels`. Une catégorie arrivée dans la taxonomie après la dernière livraison prend le libellé générique « Catégorie non répertoriée » (`seo.database.categories.unknown`) au lieu de son identifiant brut, et un avertissement `Catalog category without a label` part dans le journal avec la collection et la catégorie, pour qu'on lui donne un libellé. Le journal est injecté (`LoggerInterface`). `DatabaseSeoService` s'en sert pour les titles, les `h1`, les descriptions et le fil d'Ariane des sous-pages de collection et de garde-robe.
+
+---
+
 ## `DatabaseSeoService`
 
 Calcule les métadonnées SEO pour chaque section de la base de données.

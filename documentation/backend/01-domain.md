@@ -99,6 +99,10 @@ Le JcJ n'y figure pas. Son onglet est chargé à la demande, après la fiche : a
 
 Ce que le mode Talebound récompense, parmi ce que le site sait suivre : `mount`, `pet`, `toy`, `title`. Les décorations et les apparences n'y sont pas, rien de fiable ne les désignant comme venues du mode.
 
+### `CatalogCollection`
+
+Les sections du catalogue dont les sous-pages se découpent par une catégorie ou un emplacement importés : `mounts`, `pets`, `decors`, `appearances`. Elle dit à `CatalogCategoryLabels` dans quelle table chercher le libellé.
+
 ### `RaidDifficulty`
 
 Énumération des difficultés de raid, dans les termes que Blizzard envoie (`LFR`, `NORMAL`, `HEROIC`, `MYTHIC`). `fromBlizzard()` refuse une difficulté inconnue par `InvalidWeeklyActivityException` ; `rank()` les ordonne de la plus facile (0) à la plus dure (3).
@@ -164,6 +168,10 @@ Dit si un objet de collection vient du mode Talebound (« Les entrelacs de l'his
 
 Où en est le compte dans le mode Talebound, type par type. `assess()` reçoit le catalogue (type et identifiant de chaque récompense) et, par valeur de type, les identifiants possédés. Elle rend une entrée par type, dans l'ordre de `TaleboundRewardKind` et même pour un type absent du catalogue : `available`, `owned`, `total`, `owned_ids` et `missing_ids`, ces deux listes dans l'ordre du catalogue. Un type dont la possession n'a pas pu être lue (`null` ou absent) est indisponible : son total reste connu, mais rien n'est déclaré possédé ni manquant. Un identifiant possédé deux fois compte une fois ; un même identifiant sous deux types fait deux récompenses. Un doublon dans le catalogue lève `InvalidTaleboundCatalogueException`.
 
+### `CatalogCategoryLabels`
+
+La clé de traduction du libellé de chaque catégorie importée, collection par collection. La taxonomie curée écrit ses catégories en anglais, certaines comme marqueurs internes (`TODO`), et la garde-robe ses emplacements sous le code Blizzard (`TWOHWEAPON`) : aucune ne doit atteindre un title ou un `h1` telle quelle. `keyFor()` rend une clé `seo.database.categories.*`, ou `database.slots.*` pour un emplacement ; une extension a le même libellé dans les trois collections, sous ses deux graphies (« Burning Crusade » et « The Burning Crusade »). Une catégorie absente de la table lève `UnknownCatalogCategoryException` : une catégorie d'une collection n'est pas prêtée à une autre.
+
 ---
 
 ## Exceptions (`app/Domain/Exceptions/`)
@@ -195,3 +203,7 @@ Levée par `TaleboundProgress` pour un catalogue qui porte deux fois la même r�
 ### `InvalidWeeklyActivityException`
 
 Levée par `RaidDifficulty` pour une difficulté que Blizzard enverrait sans qu'elle soit connue, et par `GreatVault` pour une clé sous +2.
+
+### `UnknownCatalogCategoryException`
+
+Levée par `CatalogCategoryLabels` pour une catégorie ou un emplacement sans libellé. `CatalogCategoryLabeler` la rattrape et la journalise.

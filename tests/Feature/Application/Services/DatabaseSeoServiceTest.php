@@ -53,16 +53,16 @@ test('it returns mounts meta', function (): void {
 });
 
 test('it returns mounts meta filtered by category', function (): void {
-    WowMount::factory()->count(2)->create(['category' => 'Volantes']);
-    WowMount::factory()->create(['category' => 'Terrestres']);
+    WowMount::factory()->count(2)->create(['category' => 'PVP']);
+    WowMount::factory()->create(['category' => 'Racial']);
 
     $databaseSeoService = resolve(DatabaseSeoService::class);
-    $meta = $databaseSeoService->getMountsMeta('volantes');
+    $meta = $databaseSeoService->getMountsMeta('pvp');
 
     expect($meta)->toHaveKeys(seoKeys())
-        ->and($meta['title'])->toContain('Volantes')
+        ->and($meta['title'])->toContain('JcJ')
         ->and($meta['description'])->toContain('2')
-        ->and($meta['canonicalUrl'])->toContain('/base-de-donnees/montures/volantes');
+        ->and($meta['canonicalUrl'])->toContain('/base-de-donnees/montures/pvp');
 });
 
 test('it returns achievements meta', function (): void {
@@ -279,8 +279,11 @@ test('each category page of the sitemap resolves back to its own category, accen
     expect($mountSlugs)->toHaveCount(2)
         ->and($petSlugs)->toHaveCount(1)
         ->and(array_map(fn (string $slug): ?string => $databaseSeoService->getMountsMeta($slug)['title'] ?? null, $mountSlugs))
-        ->each->toMatch('/^Montures (Élémentaire WoW — 2|Volantes WoW — 1) montures/')
-        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain("Dragon d'Azur WoW — 1 mascottes");
+        ->toEqualCanonicalizing([
+            'Montures Catégorie non répertoriée WoW — 2 montures | WowPlanet',
+            'Montures Catégorie non répertoriée WoW — 1 montures | WowPlanet',
+        ])
+        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain('— 1 mascottes');
 });
 
 test('the rendered sitemap holds every listed page and is served from cache afterwards', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Domain\ValueObjects\CatalogCollection;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
@@ -26,7 +27,10 @@ use Spatie\Sitemap\Tags\Url;
  */
 class DatabaseSeoService
 {
-    public function __construct(private readonly LocalizedUrls $localizedUrls) {}
+    public function __construct(
+        private readonly LocalizedUrls $localizedUrls,
+        private readonly CatalogCategoryLabeler $catalogCategoryLabeler,
+    ) {}
 
     /**
      * @return array<string, string|null>
@@ -70,14 +74,15 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.mounts.category.title', ['a' => $category, 'b' => (string) $count]);
-            $heading = __('seo.database.headings.mounts.category', ['category' => $category]);
-            $description = __('seo.database.mounts.category.description', ['a' => (string) $count, 'b' => $category]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Mounts, $category);
+            $title = __('seo.database.mounts.category.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.mounts.category', ['category' => $label]);
+            $description = __('seo.database.mounts.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/montures/'.$categorySlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.mounts'), $this->localizedUrls->current('/base-de-donnees/montures')],
-                [$category, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
@@ -218,14 +223,15 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.pets.category.title', ['a' => $category, 'b' => (string) $count]);
-            $heading = __('seo.database.headings.pets.category', ['category' => $category]);
-            $description = __('seo.database.pets.category.description', ['a' => (string) $count, 'b' => $category]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Pets, $category);
+            $title = __('seo.database.pets.category.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.pets.category', ['category' => $label]);
+            $description = __('seo.database.pets.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/mascottes/'.$categorySlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.pets'), $this->localizedUrls->current('/base-de-donnees/mascottes')],
-                [$category, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
@@ -266,14 +272,15 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.decors.category.title', ['a' => $category, 'b' => (string) $count]);
-            $heading = __('seo.database.headings.decors.category', ['category' => $category]);
-            $description = __('seo.database.decors.category.description', ['a' => (string) $count, 'b' => $category]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Decors, $category);
+            $title = __('seo.database.decors.category.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.decors.category', ['category' => $label]);
+            $description = __('seo.database.decors.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/decorations/'.$categorySlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.decors'), $this->localizedUrls->current('/base-de-donnees/decorations')],
-                [$category, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
@@ -314,14 +321,15 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.appearances.slot.title', ['a' => $slot, 'b' => (string) $count]);
-            $heading = __('seo.database.headings.appearances.slot', ['slot' => $slot]);
-            $description = __('seo.database.appearances.slot.description', ['a' => (string) $count, 'b' => $slot]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Appearances, $slot);
+            $title = __('seo.database.appearances.slot.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.appearances.slot', ['slot' => $label]);
+            $description = __('seo.database.appearances.slot.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/garde-robe/'.$slotSlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.appearances'), $this->localizedUrls->current('/base-de-donnees/garde-robe')],
-                [$slot, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
