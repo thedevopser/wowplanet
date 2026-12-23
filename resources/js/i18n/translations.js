@@ -27,7 +27,10 @@ export function browserI18nOptions(locale, onFirstLoad) {
 
 /**
  * Server rendering and tests read the languages synchronously, with one instance per
- * application: a shared one would leak the language of a request into the next.
+ * application: a shared one would leak the language of a request into the next. For the same
+ * reason, components translate through `$t` or `useTranslate()`, never through the `trans`
+ * of laravel-vue-i18n: on the server, its first call records an empty english language that
+ * every later request then reuses.
  */
 export function eagerI18nOptions(locale) {
     return {
