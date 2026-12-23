@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Seo\RobotsDirective;
 use App\Application\Services\UserCharacterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,11 +47,14 @@ class AccountController extends Controller
         if (! $this->userCharacterService->isAuthenticated()) {
             $request->session()->put(AuthController::INTENDED_URL_SESSION_KEY, $request->getRequestUri());
 
-            return redirect('/')->with('auth_required', true);
+            return redirect('/')
+                ->with('auth_required', true)
+                ->header('X-Robots-Tag', RobotsDirective::NoIndex->value);
         }
 
         return Inertia::render('AccountPage', [
             'view' => $view === null ? self::CHARACTERS_VIEW : self::VIEWS_BY_SEGMENT[$view],
+            'meta' => ['robots' => RobotsDirective::NoIndex->value],
         ]);
     }
 }

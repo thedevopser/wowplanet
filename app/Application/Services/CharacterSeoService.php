@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\DTOs\CharacterProfileDTO;
+use App\Application\Seo\RobotsDirective;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
 use App\Models\CharacterVisit;
@@ -150,6 +151,7 @@ class CharacterSeoService
             'ogType' => 'profile',
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => $this->getCharacterJsonLd($charData, $canonicalUrl),
+            'robots' => RobotsDirective::NoIndex->value,
         ];
     }
 
@@ -179,6 +181,7 @@ class CharacterSeoService
             'ogType' => 'profile',
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => null,
+            'robots' => RobotsDirective::NoIndex->value,
         ];
     }
 

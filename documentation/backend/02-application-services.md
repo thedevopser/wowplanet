@@ -93,6 +93,8 @@ Génère les métadonnées SEO et les sitemaps pour les pages personnage et les 
 | `getStaticPageMeta` | `string $page` | `array<string, string\|null>` | Méta pour une page statique (`faq`, `privacy`, `cgu`). |
 | `buildCharacterMeta` | `CharacterProfileDTO $profile, string $realm, string $name` | `array<string, string\|null>` | Méta OG + Twitter d'un personnage, construites sur le profil déjà chargé par la page : aucun appel à l'API en plus. |
 | `buildNotFoundCharacterMeta` | `string $realm, string $name` | `array<string, string\|null>` | Méta de la page d'un personnage introuvable, servie avec le 404. |
+
+Les deux méta d'une fiche personnage portent `robots` à `noindex`, trouvée ou non, en français comme en anglais : une fiche affiche le nom réel d'un joueur sur une centaine de mots de chiffres. Le JSON-LD `ProfilePage` reste.
 | `generateSitemapIndex` | — | `string` | Génère le sitemap index XML. |
 | `generatePagesSitemap` | — | `string` | Génère le sitemap des pages statiques. |
 
@@ -180,6 +182,14 @@ Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les page
 | `getProfessionsMeta` | `?string $professionSlug` | `?array<string, string\|null>` |
 | `getSitemapUrls` | — | `list<string>` |
 | `generateSitemap` | — | `string` (XML) |
+
+---
+
+## Indexation (`app/Application/Seo/`)
+
+### `RobotsDirective`
+
+Contenu de la balise `<meta name="robots">` d'une page. Une page le déclare dans ses props sous `meta.robots`, et `app.blade.php` le rend dans le HTML serveur ; une page qui ne déclare rien vaut `Indexable` (`max-image-preview:large`). `NoIndex` (`noindex`) garde la page explorable mais hors de l'index.
 
 ---
 

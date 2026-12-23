@@ -62,8 +62,8 @@ test('robots returns plain text', function (): void {
     expect($content)->toBeString()
         ->toContain('User-agent: *')
         ->toContain('Disallow: /api/')
-        ->toContain('Allow: /character/')
-        ->not->toContain('Disallow: /character/')
+        ->not->toContain('/character/')
+        ->not->toContain('/mon-compte')
         ->toContain('Sitemap:');
 });
 

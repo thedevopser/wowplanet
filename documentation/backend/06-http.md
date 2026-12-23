@@ -121,7 +121,7 @@ Les endpoints JSON liés au compte connecté, sous le limiteur `authenticated`.
 
 Le hub « Mon compte », une seule page Inertia `AccountPage` à six vues : `GET /mon-compte` (personnages), `/mon-compte/score`, `/mon-compte/classes`, `/mon-compte/a-faire`, `/mon-compte/semaine` et `/mon-compte/talebound`, passées en prop `view` (`personnages`, `score`, `classes`, `a-faire`, `semaine`, `talebound`). Une vue inconnue rend la 404. Sans connexion, la page retient l'URL demandée en session sous `url.intended`, que le callback OAuth rouvrira, et redirige vers l'accueil avec le flash `auth_required`. Les données de chaque vue arrivent ensuite par les endpoints de `UserCharacterController`, celles de « À faire » par `AccountTodoController`, celles de « Semaine » par `AccountWeekController`, et celles de « Talebound » par `AccountTaleboundController`.
 
-Les anciennes adresses `/my-characters`, `/my-score` et `/class-stats` redirigent en 301 vers leur vue ; elles restent exclues par `robots.txt`, comme `/mon-compte`.
+Le hub porte `meta.robots` à `noindex`, et la redirection d'un visiteur anonyme l'en-tête `X-Robots-Tag: noindex` : un robot qui suit le lien « Mon compte » n'indexe pas l'adresse avec le contenu de l'accueil. `/mon-compte` n'est donc plus exclu par `robots.txt`, qui empêcherait le robot de lire cette consigne. Les anciennes adresses `/my-characters`, `/my-score` et `/class-stats` redirigent en 301 vers leur vue et restent exclues par `robots.txt`.
 
 ### `AccountTodoController`
 
@@ -255,7 +255,7 @@ Les pages de contenu et les fichiers destinés aux moteurs de recherche.
 | `faqPage()`, `cguPage()`, `privacyPage()`, `addonsPage()` | `GET /faq`, `/cgu`, `/privacy`, `/addons` | Pages statiques, chacune avec ses métadonnées. |
 | `notFound(Request)` | `GET /{any}` | La route catch-all : page `NotFoundPage` en 404. |
 | `sitemap()`, `sitemapPages()` | `GET /sitemap.xml`, `/sitemap-pages.xml` | Index des sitemaps, et sitemap des pages statiques. |
-| `robots()` | `GET /robots.txt` | Le `robots.txt`. |
+| `robots()` | `GET /robots.txt` | Le `robots.txt`. Il n'interdit rien de ce qui porte un `noindex` (fiches personnage, hub du compte), sans quoi le robot ne lirait jamais la balise. |
 
 ---
 
