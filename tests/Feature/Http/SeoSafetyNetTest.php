@@ -120,6 +120,8 @@ function sitemapLocations(string $xml): array
 }
 
 test('sitemap index keeps listing the pages and database sitemaps', function (): void {
+    archiveSuccessfulImport();
+
     expect(sitemapLocations((string) $this->get('/sitemap.xml')->getContent()))->toBe([
         seoBaseUrl().'/sitemap-pages.xml',
         seoBaseUrl().'/sitemap-database.xml',
@@ -127,6 +129,8 @@ test('sitemap index keeps listing the pages and database sitemaps', function ():
 });
 
 test('pages sitemap keeps its urls, each followed by its english version', function (): void {
+    archiveSuccessfulImport();
+
     expect(sitemapLocations((string) $this->get('/sitemap-pages.xml')->getContent()))->toBe([
         seoBaseUrl(),
         seoBaseUrl().'/en',
@@ -144,6 +148,7 @@ test('pages sitemap keeps its urls, each followed by its english version', funct
 });
 
 test('database sitemap keeps its urls, each followed by its english version', function (): void {
+    archiveSuccessfulImport();
     WowMount::factory()->count(5)->create(['category' => 'Volantes', 'is_active' => true]);
 
     expect(sitemapLocations((string) $this->get('/sitemap-database.xml')->getContent()))->toBe([
@@ -170,7 +175,13 @@ test('database sitemap keeps its urls, each followed by its english version', fu
 
 const SITEMAP_FROZEN_AT = '2026-10-12T08:00:00+00:00';
 
-const SITEMAP_URLSET_OPENING = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">';
+const SITEMAP_LAST_IMPORT = '2026-10-11T22:00:00+00:00';
+
+const SITEMAP_START_OF_DAY = '2026-10-12T00:00:00+00:00';
+
+const SITEMAP_PAGE_REVISION = '2026-11-22T00:00:00+00:00';
+
+const SITEMAP_URLSET_OPENING = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
 
 // Indentation is the only thing a crawler does not read: everything else is compared.
 function sitemapDocument(string $path): string
@@ -178,7 +189,7 @@ function sitemapDocument(string $path): string
     return trim((string) preg_replace('/>\s+</', '><', (string) test()->get($path)->getContent()));
 }
 
-function sitemapUrl(string $path, string $changeFrequency, string $priority, string $englishPath): string
+function sitemapUrl(string $path, string $lastModified, string $englishPath): string
 {
     $alternates = sprintf(
         '<xhtml:link rel="alternate" hreflang="fr" href="%1$s" /><xhtml:link rel="alternate" hreflang="en" href="%2$s" /><xhtml:link rel="alternate" hreflang="x-default" href="%1$s" />',
@@ -187,50 +198,51 @@ function sitemapUrl(string $path, string $changeFrequency, string $priority, str
     );
 
     return implode('', array_map(static fn (string $location): string => sprintf(
-        '<url><loc>%s</loc>%s<lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority></url>',
+        '<url><loc>%s</loc>%s<lastmod>%s</lastmod></url>',
         seoBaseUrl().$location,
         $alternates,
-        SITEMAP_FROZEN_AT,
-        $changeFrequency,
-        $priority,
+        $lastModified,
     ), [$path, $englishPath]));
 }
 
-function sitemapIndexEntry(string $path): string
+function sitemapIndexEntry(string $path, string $lastModified): string
 {
-    return sprintf('<sitemap><loc>%s</loc><lastmod>%s</lastmod></sitemap>', seoBaseUrl().$path, SITEMAP_FROZEN_AT);
+    return sprintf('<sitemap><loc>%s</loc><lastmod>%s</lastmod></sitemap>', seoBaseUrl().$path, $lastModified);
 }
 
 test('sitemap index keeps its whole document', function (): void {
     $this->travelTo(SITEMAP_FROZEN_AT);
+    archiveSuccessfulImport(SITEMAP_LAST_IMPORT);
 
     expect(sitemapDocument('/sitemap.xml'))->toBe(
         '<?xml version="1.0" encoding="UTF-8"?>'
         .'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        .sitemapIndexEntry('/sitemap-pages.xml')
-        .sitemapIndexEntry('/sitemap-database.xml')
+        .sitemapIndexEntry('/sitemap-pages.xml', SITEMAP_PAGE_REVISION)
+        .sitemapIndexEntry('/sitemap-database.xml', SITEMAP_LAST_IMPORT)
         .'</sitemapindex>'
     );
 });
 
 test('pages sitemap keeps its whole document', function (): void {
     $this->travelTo(SITEMAP_FROZEN_AT);
+    archiveSuccessfulImport(SITEMAP_LAST_IMPORT);
 
     expect(sitemapDocument('/sitemap-pages.xml'))->toBe(
         '<?xml version="1.0" encoding="UTF-8"?>'
         .SITEMAP_URLSET_OPENING
-        .sitemapUrl('', 'weekly', '1.0', '/en')
-        .sitemapUrl('/privacy', 'yearly', '0.3', '/en/privacy')
-        .sitemapUrl('/cgu', 'yearly', '0.3', '/en/terms')
-        .sitemapUrl('/faq', 'yearly', '0.3', '/en/faq')
-        .sitemapUrl('/addons', 'yearly', '0.3', '/en/addons')
-        .sitemapUrl('/classements-pvp', 'daily', '0.6', '/en/pvp-leaderboards')
+        .sitemapUrl('', SITEMAP_LAST_IMPORT, '/en')
+        .sitemapUrl('/privacy', SITEMAP_PAGE_REVISION, '/en/privacy')
+        .sitemapUrl('/cgu', SITEMAP_PAGE_REVISION, '/en/terms')
+        .sitemapUrl('/faq', SITEMAP_LAST_IMPORT, '/en/faq')
+        .sitemapUrl('/addons', SITEMAP_PAGE_REVISION, '/en/addons')
+        .sitemapUrl('/classements-pvp', SITEMAP_START_OF_DAY, '/en/pvp-leaderboards')
         .'</urlset>'
     );
 });
 
 test('database sitemap keeps its whole document', function (): void {
     $this->travelTo(SITEMAP_FROZEN_AT);
+    archiveSuccessfulImport(SITEMAP_LAST_IMPORT);
     WowMount::factory()->count(5)->create(['category' => 'Volantes', 'is_active' => true]);
 
     $paths = [
@@ -242,7 +254,7 @@ test('database sitemap keeps its whole document', function (): void {
         '<?xml version="1.0" encoding="UTF-8"?>'
         .SITEMAP_URLSET_OPENING
         .implode('', array_map(
-            static fn (string $path, string $englishPath): string => sitemapUrl('/base-de-donnees'.$path, 'weekly', '0.7', '/en/database'.$englishPath),
+            static fn (string $path, string $englishPath): string => sitemapUrl('/base-de-donnees'.$path, SITEMAP_LAST_IMPORT, '/en/database'.$englishPath),
             array_keys($paths),
             $paths,
         ))
@@ -251,6 +263,8 @@ test('database sitemap keeps its whole document', function (): void {
 });
 
 test('sitemaps keep their status and content type', function (string $path): void {
+    archiveSuccessfulImport();
+
     $this->get($path)
         ->assertOk()
         ->assertHeader('Content-Type', 'application/xml; charset=UTF-8');

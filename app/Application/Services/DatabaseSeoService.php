@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Application\Import\LastSuccessfulImport;
 use App\Application\Seo\ListingIndexability;
 use App\Application\Seo\RobotsDirective;
 use App\Domain\ValueObjects\CatalogCollection;
@@ -22,7 +23,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Number;
 use Spatie\Sitemap\Sitemap;
-use Spatie\Sitemap\Tags\Url;
 
 /**
  * @phpstan-type BreadcrumbJsonLd array{'@type': string, itemListElement: list<array{'@type': string, position: int, name: string, item: string}>}
@@ -33,6 +33,7 @@ class DatabaseSeoService
     public function __construct(
         private readonly LocalizedUrls $localizedUrls,
         private readonly CatalogCategoryLabeler $catalogCategoryLabeler,
+        private readonly LastSuccessfulImport $lastSuccessfulImport,
     ) {}
 
     /**
@@ -491,11 +492,11 @@ class DatabaseSeoService
         /** @var string $xml */
         $xml = Cache::remember('sitemap_database_xml', 86400, function (): string {
             $sitemap = Sitemap::create();
-            $now = now();
+            $lastImport = $this->lastSuccessfulImport->latestOrFail();
 
             foreach ($this->getSitemapUrls() as $frenchUrl) {
                 foreach ($this->localizedUrls->sitemapEntries((string) parse_url($frenchUrl, PHP_URL_PATH)) as $url) {
-                    $sitemap->add($url->setLastModificationDate($now)->setChangeFrequency(Url::CHANGE_FREQUENCY_WEEKLY)->setPriority(0.7));
+                    $sitemap->add($url->setLastModificationDate($lastImport));
                 }
             }
 

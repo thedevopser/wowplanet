@@ -133,10 +133,11 @@ function databaseSitemapLists(string $url): bool
 {
     $location = rtrim((string) config('app.url'), '/').$url;
 
-    return str_contains((string) test()->get('/sitemap-database.xml')->getContent(), '<loc>'.$location.'</loc>');
+    return str_contains((string) test()->get('/sitemap-database.xml')->assertOk()->getContent(), '<loc>'.$location.'</loc>');
 }
 
 test('a database listing of fewer than five items is left out of the sitemap in both languages', function (string $frenchUrl, string $englishUrl, Closure $seed): void {
+    archiveSuccessfulImport();
     $seed(ListingIndexability::MINIMUM_ITEMS - 1);
 
     expect(databaseSitemapLists($frenchUrl))->toBeFalse()
@@ -144,6 +145,7 @@ test('a database listing of fewer than five items is left out of the sitemap in 
 })->with(databaseListings());
 
 test('a database listing of five items or more stays in the sitemap in both languages', function (string $frenchUrl, string $englishUrl, Closure $seed): void {
+    archiveSuccessfulImport();
     $seed(ListingIndexability::MINIMUM_ITEMS);
 
     expect(databaseSitemapLists($frenchUrl))->toBeTrue()

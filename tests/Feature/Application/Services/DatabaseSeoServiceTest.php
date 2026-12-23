@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Application\Import\NoSuccessfulImportException;
 use App\Application\Services\DatabaseSeoService;
 use App\Models\WowAchievement;
 use App\Models\WowAppearance;
@@ -288,6 +289,7 @@ test('each category page of the sitemap resolves back to its own category, accen
 
 test('the rendered sitemap holds every listed page and is served from cache afterwards', function (): void {
     config(['app.url' => 'https://wowplanet.test']);
+    archiveSuccessfulImport();
     WowMount::factory()->count(5)->create(['category' => 'Volantes']);
     $databaseSeoService = resolve(DatabaseSeoService::class);
 
@@ -295,10 +297,42 @@ test('the rendered sitemap holds every listed page and is served from cache afte
     WowMount::factory()->create(['category' => 'Terrestres']);
 
     expect($xml)->toContain('<loc>https://wowplanet.test/base-de-donnees/montures/volantes</loc>')
-        ->toContain('<changefreq>weekly</changefreq>')
         ->toContain('<loc>https://wowplanet.test/en/database/mounts/volantes</loc>')
         ->and(substr_count($xml, '<url>'))->toBe(18)
         ->and($databaseSeoService->generateSitemap())->toBe($xml);
+});
+
+test('every page of the database sitemap is dated by the last successful import, not by its generation', function (): void {
+    $this->travelTo('2026-12-23 17:42:10');
+    archiveSuccessfulImport('2026-12-20 06:30:00');
+    WowMount::factory()->create(['category' => 'Volantes']);
+
+    $xml = resolve(DatabaseSeoService::class)->generateSitemap();
+
+    expect(substr_count($xml, '<lastmod>2026-12-20T06:30:00+00:00</lastmod>'))->toBe(substr_count($xml, '<url>'))
+        ->and($xml)->not->toContain('2026-12-23');
+});
+
+test('the database sitemap announces neither priority nor change frequency nor the image, video and news namespaces', function (): void {
+    archiveSuccessfulImport();
+
+    $xml = resolve(DatabaseSeoService::class)->generateSitemap();
+
+    expect($xml)->not->toContain('<priority>')
+        ->not->toContain('<changefreq>')
+        ->not->toContain('xmlns:image')
+        ->not->toContain('xmlns:video')
+        ->not->toContain('xmlns:news');
+});
+
+test('the database sitemap is not generated, nor cached, before any import has completed', function (): void {
+    $databaseSeoService = resolve(DatabaseSeoService::class);
+
+    expect(fn (): string => $databaseSeoService->generateSitemap())->toThrow(NoSuccessfulImportException::class);
+
+    archiveSuccessfulImport();
+
+    expect($databaseSeoService->generateSitemap())->toContain('<urlset');
 });
 
 test('a profession without any active recipe is left out of the sitemap and the counts', function (): void {

@@ -10,12 +10,14 @@ use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedRouteTable;
 use App\Http\Localization\LocalizedUrls;
 use App\Jobs\DescribeQueuedJob;
+use Carbon\FactoryImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Psr\Clock\ClockInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -49,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
 
             return new LocalizedUrls($this->app->make(LocalizedRouteTable::class), $appUrl);
         });
+
+        // Carbon's default factory honours the test clock set by travelTo().
+        $this->app->bind(ClockInterface::class, static fn (): ClockInterface => FactoryImmutable::getDefaultInstance());
 
         $this->app->bind(TodoListBuilder::class, static fn (): TodoListBuilder => new TodoListBuilder(AppLocale::current()));
     }

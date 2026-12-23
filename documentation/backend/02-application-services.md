@@ -98,6 +98,8 @@ Les deux méta d'une fiche personnage portent `robots` à `noindex`, trouvée ou
 | `generateSitemapIndex` | — | `string` | Génère le sitemap index XML. |
 | `generatePagesSitemap` | — | `string` | Génère le sitemap des pages statiques. |
 
+Chaque page du sitemap des pages porte la date que lui donne `StaticPageDates`. Dans l'index, le sitemap des pages est daté de la plus récente de ces dates, et celui de la base de la fin du dernier import abouti (`LastSuccessfulImport`). Aucun des trois n'émet `priority` ni `changefreq`, que Google ignore, et les sitemaps ne déclarent que les espaces de noms qu'ils utilisent, `sitemap/0.9` et `xhtml` pour les alternatives de langue : la vue `sitemap::sitemap` de Spatie, qui déclare aussi `image`, `video` et `news`, est remplacée par `resources/views/vendor/sitemap/sitemap.blade.php`. Tant qu'aucun import n'a abouti, ni le sitemap des pages ni l'index ne se génèrent : `NoSuccessfulImportException` remonte plutôt qu'une date inventée, et rien n'est mis en cache.
+
 ---
 
 ## `CharacterTaskService`
@@ -184,6 +186,16 @@ Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les page
 | `generateSitemap` | — | `string` (XML) |
 
 Une liste filtrée de la base (catégorie, emplacement, extension, métier) de moins de `ListingIndexability::MINIMUM_ITEMS` éléments porte `robots` à `noindex` et sort du sitemap, en français comme en anglais. Les pages de section et l'accueil de la base restent indexables quelle que soit leur taille.
+
+Toutes les URL du sitemap de la base portent pour `lastmod` la fin du dernier import abouti (`LastSuccessfulImport::latestOrFail()`), et non la date de génération du fichier : c'est l'import qui change les données de ces pages. Sans import abouti, la génération lève `NoSuccessfulImportException`. Le fichier est gardé une journée en cache (`sitemap_database_xml`) : un import qui aboutit se lit donc dans le sitemap au plus tard le lendemain.
+
+---
+
+## `StaticPageDates`
+
+La date de dernière modification des pages hors base, telle que le sitemap des pages l'annonce : une date qui ne bouge que quand la page change, et donc stable d'une génération du fichier à l'autre. `lastModified()` rend ces dates par chemin français, dans l'ordre du sitemap ; `latest()` rend la plus récente, qui date le sitemap des pages dans l'index.
+
+L'accueil et la FAQ affichent les compteurs du catalogue : ils sont datés du dernier import abouti, et sans import abouti `lastModified()` lève `NoSuccessfulImportException`. Les pages rédigées (confidentialité, CGU, addons) portent la date de leur dernière révision, déclarée dans `PAGES` : elle se reporte à la main quand leur texte change. Les classements PvP sont servis en direct par Blizzard : ils sont datés du début du jour, lu sur l'horloge injectée (`Psr\Clock\ClockInterface`, liée par `AppServiceProvider` à la fabrique par défaut de Carbon, ce qui laisse `travelTo()` la piloter en test). Une page ajoutée au sitemap des pages s'ajoute dans `PAGES`.
 
 ---
 
