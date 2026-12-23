@@ -14,7 +14,7 @@
         </Head>
 
         <DatabasePageHeader
-            :title="$t('database.sections.appearances.label')"
+            :title="meta.heading"
             :subtitle="activeSlotName || $t('database.all_slots')"
             :count="total"
             :count-label="$t('database.appearances.count_label')"

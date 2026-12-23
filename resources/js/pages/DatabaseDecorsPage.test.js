@@ -12,6 +12,7 @@ import { mountWithPlugins } from '../tests/helpers';
 
 const meta = {
     title: 'Décorations WoW | WowPlanet',
+    heading: 'Décorations',
     description: 'Décorations',
     ogTitle: 'Décorations', ogDescription: 'Décorations', ogImage: '', ogUrl: '', ogType: 'website',
     canonicalUrl: 'https://example.com/base-de-donnees/decorations', jsonLd: null,
@@ -32,6 +33,12 @@ function mountPage(props = {}) {
 }
 
 describe('DatabaseDecorsPage', () => {
+    it('titles the page with the heading sent by the server', async () => {
+        const wrapper = await mountPage({ meta: { ...meta, heading: 'Décorations Battle for Azeroth' } });
+
+        expect(wrapper.get('h1').text()).toBe('Décorations Battle for Azeroth');
+    });
+
     it('opens the Wowhead page of an entry from anywhere on its row, in a new tab', async () => {
         const wrapper = await mountPage();
         const link = wrapper.find('tbody tr a');

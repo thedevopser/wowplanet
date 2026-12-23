@@ -279,8 +279,8 @@ test('each category page of the sitemap resolves back to its own category, accen
     expect($mountSlugs)->toHaveCount(2)
         ->and($petSlugs)->toHaveCount(1)
         ->and(array_map(fn (string $slug): ?string => $databaseSeoService->getMountsMeta($slug)['title'] ?? null, $mountSlugs))
-        ->each->toMatch('/^Montures WoW (Élémentaire — 2|Volantes — 1) montures/')
-        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain("Dragon d'Azur — 1 mascottes");
+        ->each->toMatch('/^Montures (Élémentaire WoW — 2|Volantes WoW — 1) montures/')
+        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain("Dragon d'Azur WoW — 1 mascottes");
 });
 
 test('the rendered sitemap holds every listed page and is served from cache afterwards', function (): void {

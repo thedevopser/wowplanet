@@ -15,6 +15,7 @@ import { expectNoAxeViolations } from '../tests/axe';
 
 const meta = {
     title: 'Montures WoW | WowPlanet',
+    heading: 'Montures',
     description: 'Montures',
     ogTitle: 'Montures', ogDescription: 'Montures', ogImage: '', ogUrl: '', ogType: 'website',
     canonicalUrl: 'https://example.com/base-de-donnees/montures', jsonLd: null,
@@ -39,6 +40,12 @@ function mountPage(props = {}) {
 }
 
 describe('DatabaseMountsPage', () => {
+    it('titles the page with the heading sent by the server', async () => {
+        const wrapper = await mountPage({ meta: { ...meta, heading: 'Montures Battle for Azeroth' } });
+
+        expect(wrapper.get('h1').text()).toBe('Montures Battle for Azeroth');
+    });
+
     it('opens the Wowhead page of an entry from anywhere on its row, in a new tab', async () => {
         const wrapper = await mountPage();
         const link = wrapper.find('tbody tr a');
@@ -157,7 +164,7 @@ describe('DatabaseMountsPage in english', () => {
         page.props = { locale: 'en' };
         const wrapper = await mountWithPlugins(DatabaseMountsPage, {
             locale: 'en',
-            props: { meta, category: 'flying', items: [{ id: 1, name_fr: 'Destrier noir', name_en: 'Black Stallion', source: 'Vendor', icon_url: '', source_spell_id: 100 }], categories: [{ slug: 'flying', name: 'Flying', count: 1 }], total: 1 },
+            props: { meta: { ...meta, heading: 'Flying Mounts' }, category: 'flying', items: [{ id: 1, name_fr: 'Destrier noir', name_en: 'Black Stallion', source: 'Vendor', icon_url: '', source_spell_id: 100 }], categories: [{ slug: 'flying', name: 'Flying', count: 1 }], total: 1 },
             stubs: { SearchFilter: true, CollectionIcon: true },
         });
         page.props = {};
@@ -167,7 +174,7 @@ describe('DatabaseMountsPage in english', () => {
         expect(link.text()).toBe('Black Stallion');
         expect(link.attributes('href')).toBe('https://www.wowhead.com/spell=100');
         expect(wrapper.text()).toContain('Vendor');
-        expect(wrapper.get('h1').text()).toBe('Mounts');
+        expect(wrapper.get('h1').text()).toBe('Flying Mounts');
         expect(wrapper.text()).toContain('Flying');
     });
 });

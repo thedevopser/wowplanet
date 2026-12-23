@@ -14,6 +14,7 @@ import { mountWithPlugins } from '../tests/helpers';
 
 const meta = {
     title: 'Garde-robe WoW | WowPlanet',
+    heading: 'Garde-robe',
     description: 'Garde-robe',
     ogTitle: 'Garde-robe', ogDescription: 'Garde-robe', ogImage: '', ogUrl: '', ogType: 'website',
     canonicalUrl: 'https://example.com/base-de-donnees/garde-robe', jsonLd: null,
@@ -37,6 +38,12 @@ function mountPage(props = {}) {
 }
 
 describe('DatabaseTransmogPage', () => {
+    it('titles the page with the heading sent by the server', async () => {
+        const wrapper = await mountPage({ meta: { ...meta, heading: 'Garde-robe : Torse' } });
+
+        expect(wrapper.get('h1').text()).toBe('Garde-robe : Torse');
+    });
+
     it('opens the Wowhead page of an entry from anywhere on its row, in a new tab', async () => {
         const wrapper = await mountPage();
         const link = wrapper.find('tbody tr a');

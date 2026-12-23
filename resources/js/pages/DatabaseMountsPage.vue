@@ -14,7 +14,7 @@
         </Head>
 
         <DatabasePageHeader
-            :title="$t('database.sections.mounts.label')"
+            :title="meta.heading"
             :subtitle="activeCategoryName || $t('database.all_categories')"
             :count="displayCount"
             :count-label="$t('database.mounts.count_label')"

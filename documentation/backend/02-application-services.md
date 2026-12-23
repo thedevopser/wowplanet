@@ -158,6 +158,8 @@ Chaque section rend ses entrées actives (`is_active`), avec la liste de ses sou
 
 Calcule les métadonnées SEO pour chaque section de la base de données.
 
+Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les pages Vue de la base le lisent dans `meta` au lieu de composer leur titre, si bien que le `h1` et le `title` sortent du même endroit. Une sous-page nomme la collection et sa catégorie ou son extension (« Décorations Battle for Azeroth »), la page principale garde le libellé de la section, et deux pages du sitemap ne partagent jamais le même `h1`.
+
 **Méthodes**
 
 | Méthode | Paramètres | Retour |
