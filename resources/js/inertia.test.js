@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, beforeAll } from 'vitest';
-import { h } from 'vue';
+import { h, nextTick } from 'vue';
 
 // Le point d'entrée est exclu de la mesure de couverture, ce qui ne le dispense pas
 // d'être testé : c'est là que vivent les branchements, et un branchement oublié ne se
@@ -102,5 +102,26 @@ describe('changement de langue', () => {
         navigateTo('fr');
 
         expect(i18n.loadLanguageAsync).not.toHaveBeenCalled();
+    });
+});
+
+describe('tooltips Wowhead', () => {
+    it('scans the page reached for new links once the script has run', async () => {
+        window.$WowheadPower = { refreshLinks: vi.fn() };
+
+        navigateTo('fr');
+        await nextTick();
+
+        expect(window.$WowheadPower.refreshLinks).toHaveBeenCalledOnce();
+        delete window.$WowheadPower;
+    });
+
+    it.each([['has not run yet', undefined], ['is still setting itself up', {}]])('lets a visit end normally while the deferred script %s', async (_, wowheadPower) => {
+        window.$WowheadPower = wowheadPower;
+
+        navigateTo('fr');
+
+        await expect(nextTick()).resolves.toBeUndefined();
+        delete window.$WowheadPower;
     });
 });

@@ -42,8 +42,8 @@ test('an english page carries english meta and its own canonical url', function 
     ['/en/faq', 'FAQ - Frequently asked questions | WowPlanet'],
     ['/en/terms', 'Terms of use | WowPlanet'],
     ['/en/privacy', 'Privacy policy | WowPlanet'],
-    ['/en/addons', 'WoW addons | WowPlanet'],
-    ['/en/pvp-leaderboards', 'PvP leaderboards | WowPlanet'],
+    ['/en/addons', 'WoW addons: MapTidy, WhatTodo, TankTruckReverse | WowPlanet'],
+    ['/en/pvp-leaderboards', 'WoW PvP leaderboards: 2v2, 3v3 arena, Solo Shuffle | WowPlanet'],
 ]);
 
 test('the english home page carries english meta', function (): void {

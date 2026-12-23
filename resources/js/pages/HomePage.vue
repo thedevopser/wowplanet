@@ -20,7 +20,7 @@
         <section class="grid gap-8 lg:grid-cols-[3fr_2fr] lg:items-center">
             <div class="space-y-6">
                 <p class="flex items-center gap-3">
-                    <img src="/images/logo.png" alt="" width="40" height="40" class="size-10 rounded-ui-md border border-default object-cover">
+                    <img src="/images/logo.webp" alt="" width="40" height="40" class="size-10 rounded-ui-md border border-default object-cover">
                     <span class="font-display text-lg font-semibold text-default">WowPlanet</span>
                 </p>
                 <h1 class="font-display text-4xl font-bold leading-tight text-default sm:text-5xl">{{ $t('home.title') }}</h1>

@@ -173,3 +173,9 @@ Les trois collections de la fiche : montures, mascottes et décorations. `COLLEC
 ## `raids.js`
 
 Progression de raid telle que la fiche la montre. Blizzard ne liste, par difficulté, que les boss déjà vaincus. `DIFFICULTIES` donne les quatre difficultés dans l'ordre du jeu, chacune avec la qualité d'objet dont elle prend la couleur (Outil Raids en Inhabituel, Normal en Rare, Héroïque en Épique, Mythique en Légendaire). `difficultySummaries(raid)` résume chaque difficulté, entamée ou non ; `bossMatrix(raid)` croise les boss connus et les difficultés entamées, avec la date du dernier kill, et compte les boss jamais vaincus, dont le nom n'est pas connu. `sortNewestFirst(raids)` met en tête le raid le plus récent : Blizzard numérote les instances dans l'ordre de leur sortie, le plus grand identifiant est donc le raid du palier en cours.
+
+---
+
+## `imageLoading.js`
+
+`imageLoadingAt(index)` rend `eager` pour les `EAGER_IMAGE_ROWS` premières lignes d'une liste et `lazy` au-delà : les huit premières lignes de 44 pixels tiennent sous l'en-tête et les filtres d'un écran de téléphone, leurs images s'affichent donc sans attendre le défilement. Une position qui n'est pas un entier positif ou nul lève une `RangeError`. `CatalogTable` la passe à chaque cellule par la prop de slot `imageLoading`, que les pages de la base transmettent à `CollectionIcon`.

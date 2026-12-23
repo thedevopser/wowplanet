@@ -14,6 +14,7 @@ import { mountWithPlugins } from '../tests/helpers';
 
 const meta = {
     title: 'Hauts-faits WoW | WowPlanet',
+    heading: 'Hauts-faits',
     description: 'Hauts-faits',
     ogTitle: 'Hauts-faits', ogDescription: 'Hauts-faits', ogImage: '', ogUrl: '', ogType: 'website',
     canonicalUrl: 'https://example.com/base-de-donnees/hauts-faits', jsonLd: null,
@@ -37,6 +38,12 @@ function mountPage(props = {}) {
 }
 
 describe('DatabaseAchievementsPage', () => {
+    it('titles the page with the heading sent by the server', async () => {
+        const wrapper = await mountPage({ meta: { ...meta, heading: 'Hauts-faits Battle for Azeroth' } });
+
+        expect(wrapper.get('h1').text()).toBe('Hauts-faits Battle for Azeroth');
+    });
+
     it('opens the Wowhead page of an entry from anywhere on its row, in a new tab', async () => {
         const wrapper = await mountPage();
         const link = wrapper.find('tbody tr a');

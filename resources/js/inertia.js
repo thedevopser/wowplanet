@@ -13,6 +13,7 @@ import { getActiveLanguage, i18nVue, loadLanguageAsync } from 'laravel-vue-i18n'
 import { applyPageLocale } from './i18n/pageLocale';
 import { browserI18nOptions } from './i18n/translations';
 import { useAuthGuard } from './composables/useAuthGuard';
+import { refreshWowheadLinks } from './composables/useWowheadTooltips';
 
 createInertiaApp({
     resolve: (name) =>
@@ -42,5 +43,5 @@ router.on('navigate', (event) => {
         applyPageLocale(locale);
         loadLanguageAsync(locale);
     }
-    nextTick(() => window.$WowheadPower?.refreshLinks());
+    nextTick(refreshWowheadLinks);
 });

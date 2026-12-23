@@ -19,7 +19,7 @@ function seoBaseUrl(): string
 
 function stubSeoDependencies(): void
 {
-    WowMount::factory()->count(3)->create(['category' => 'Volantes', 'is_active' => true]);
+    WowMount::factory()->count(3)->create(['category' => 'PVP', 'is_active' => true]);
 
     $auth = test()->mock(UserCharacterService::class);
     /** @var Expectation $authExp */
@@ -64,16 +64,16 @@ function stubSeoDependencies(): void
 }
 
 dataset('indexed pages', [
-    'home' => ['/', 'WowPlanet - Suivi de progression WoW en français', 'Analysez votre personnage World of Warcraft en français : quêtes, hauts-faits, montures, mascottes, décorations et professions. Comparez votre progression avec la base de données complète du jeu.', '', true],
+    'home' => ['/', 'WowPlanet - Suivi de progression WoW en français', 'Suivez gratuitement votre personnage World of Warcraft en français : quêtes, hauts-faits, montures, mascottes, décorations et métiers face à la base du jeu.', '', true],
     'character sheet' => ['/character/hyjal/thrall', 'Thrall - Chaman 80 | Hyjal | WowPlanet', 'Thrall, Orc Chaman niveau 80 (ilvl 620) sur Hyjal (Horde). Consultez sa progression : quêtes, hauts-faits, montures et mascottes.', '/character/hyjal/thrall', true],
-    'database index' => ['/base-de-donnees', 'Base de données WoW complète | WowPlanet', 'Explorez la base de données complète de World of Warcraft entièrement en français : 3 montures, 0 hauts-faits, 0 quêtes, 0 mascottes, 0 décorations et 0 professions (0 recettes). La référence francophone WoW.', '/base-de-donnees', true],
-    'database section' => ['/base-de-donnees/montures', 'Montures WoW — 3 montures | WowPlanet', '3 montures WoW classées par catégorie : terrestres, volantes, aquatiques et plus. Trouvez comment obtenir chaque monture.', '/base-de-donnees/montures', true],
-    'database category' => ['/base-de-donnees/montures/volantes', 'Montures WoW Volantes — 3 montures | WowPlanet', "3 montures Volantes WoW en français. Source d'obtention, icône et lien Wowhead pour chaque monture.", '/base-de-donnees/montures/volantes', true],
-    'pvp leaderboard' => ['/classements-pvp', 'Classements PvP | WowPlanet', 'Classements PvP officiels de World of Warcraft : arène 2c2 et 3c3, champs de bataille cotés, mêlée solo et blitz. Cotes de la saison en cours, mises à jour en direct.', '/classements-pvp', false],
+    'database index' => ['/base-de-donnees', 'Base de données WoW en français | WowPlanet', 'Base de données World of Warcraft gratuite et en français : montures, mascottes, hauts-faits, quêtes, décorations, garde-robe et métiers, avec lien Wowhead.', '/base-de-donnees', true],
+    'database section' => ['/base-de-donnees/montures', 'Montures WoW — 3 montures | WowPlanet', "Les 3 montures de World of Warcraft en français, classées par catégorie avec source d'obtention et lien Wowhead pour chacune. Base de données gratuite.", '/base-de-donnees/montures', true],
+    'database category' => ['/base-de-donnees/montures/pvp', 'Montures JcJ WoW — 3 montures | WowPlanet', "3 montures JcJ WoW en français. Source d'obtention, icône et lien Wowhead pour chaque monture.", '/base-de-donnees/montures/pvp', true],
+    'pvp leaderboard' => ['/classements-pvp', 'Classements PvP WoW : arène 2c2, 3c3, mêlée solo | WowPlanet', 'Classements PvP officiels de World of Warcraft : arène 2c2 et 3c3, champs de bataille cotés, mêlée solo et blitz. Cotes de la saison en cours, mises à jour en direct.', '/classements-pvp', false],
     'faq' => ['/faq', 'FAQ - Questions fréquentes | WowPlanet', 'Réponses aux questions fréquentes sur WowPlanet : import de personnages, score compte, tâches quotidiennes et base de données WoW.', '/faq', true],
-    'terms' => ['/cgu', "Conditions générales d'utilisation | WowPlanet", "Conditions générales d'utilisation du site WowPlanet.", '/cgu', false],
+    'terms' => ['/cgu', "Conditions générales d'utilisation | WowPlanet", "Conditions générales d'utilisation de WowPlanet, site gratuit de suivi World of Warcraft : accès au service, propriété intellectuelle et données personnelles.", '/cgu', false],
     'privacy' => ['/privacy', 'Politique de confidentialité | WowPlanet', 'Politique de confidentialité et gestion des données personnelles sur WowPlanet.', '/privacy', false],
-    'addons' => ['/addons', 'Addons WoW | WowPlanet', 'Découvrez MapTidy, WhatTodo et TankTruckReverse, les addons World of Warcraft développés par WowPlanet : filtrage des marqueurs de quêtes, liste de tâches à faire et bip de recul pour tanks.', '/addons', false],
+    'addons' => ['/addons', 'Addons WoW : MapTidy, WhatTodo, TankTruckReverse | WowPlanet', 'Découvrez MapTidy, WhatTodo et TankTruckReverse, les addons World of Warcraft développés par WowPlanet : filtrage des marqueurs de quêtes, liste de tâches à faire et bip de recul pour tanks.', '/addons', false],
 ]);
 
 test('indexed page keeps its status and metadata', function (string $url, string $title, string $description, string $canonicalPath, bool $hasJsonLd): void {

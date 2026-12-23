@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Domain\ValueObjects\CatalogCollection;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
@@ -26,7 +27,10 @@ use Spatie\Sitemap\Tags\Url;
  */
 class DatabaseSeoService
 {
-    public function __construct(private readonly LocalizedUrls $localizedUrls) {}
+    public function __construct(
+        private readonly LocalizedUrls $localizedUrls,
+        private readonly CatalogCategoryLabeler $catalogCategoryLabeler,
+    ) {}
 
     /**
      * @return array<string, string|null>
@@ -35,20 +39,13 @@ class DatabaseSeoService
     {
         $appUrl = $this->appUrl();
 
-        $mountCount = WowMount::query()->where('is_active', true)->count();
-        $achievementCount = WowAchievement::query()->where('is_active', true)->count();
-        $questCount = WowQuest::query()->where('is_active', true)->count();
-        $petCount = WowPet::query()->where('is_active', true)->count();
-        $decorCount = WowDecor::query()->where('is_active', true)->count();
-        $professionCount = WowProfession::query()->withActiveRecipes()->count();
-        $recipeCount = WowRecipe::query()->where('is_active', true)->count();
-
         $title = __('seo.database.index.title');
-        $description = __('seo.database.index.description', ['a' => $this->formatCount($mountCount), 'b' => $this->formatCount($achievementCount), 'c' => $this->formatCount($questCount), 'd' => $this->formatCount($petCount), 'e' => $this->formatCount($decorCount), 'f' => (string) $professionCount, 'g' => $this->formatCount($recipeCount)]);
+        $description = __('seo.database.index.description');
+        $heading = __('database.index.title');
 
         $canonicalUrl = $this->localizedUrls->current('/base-de-donnees');
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -77,17 +74,20 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.mounts.category.title', ['a' => $category, 'b' => (string) $count]);
-            $description = __('seo.database.mounts.category.description', ['a' => (string) $count, 'b' => $category]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Mounts, $category);
+            $title = __('seo.database.mounts.category.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.mounts.category', ['category' => $label]);
+            $description = __('seo.database.mounts.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/montures/'.$categorySlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.mounts'), $this->localizedUrls->current('/base-de-donnees/montures')],
-                [$category, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
             $title = __('seo.database.mounts.all.title', ['a' => $this->formatCount($count)]);
+            $heading = __('database.sections.mounts.label');
             $description = __('seo.database.mounts.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/montures');
             $breadcrumbs = [
@@ -96,7 +96,7 @@ class DatabaseSeoService
             ];
         }
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -126,6 +126,7 @@ class DatabaseSeoService
 
             $expansionName = $expansion->toString();
             $title = __('seo.database.achievements.expansion.title', ['a' => $expansionName, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.achievements.expansion', ['expansion' => $expansionName]);
             $description = __('seo.database.achievements.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/hauts-faits/'.$expansionSlug);
             $breadcrumbs = [
@@ -136,6 +137,7 @@ class DatabaseSeoService
         } else {
             $count = WowAchievement::query()->where('is_active', true)->count();
             $title = __('seo.database.achievements.all.title', ['a' => $this->formatCount($count)]);
+            $heading = __('database.sections.achievements.label');
             $description = __('seo.database.achievements.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/hauts-faits');
             $breadcrumbs = [
@@ -144,7 +146,7 @@ class DatabaseSeoService
             ];
         }
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -174,6 +176,7 @@ class DatabaseSeoService
                 ->count();
 
             $title = __('seo.database.quests.expansion.title', ['a' => $expansionName, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.quests.expansion', ['expansion' => $expansionName]);
             $description = __('seo.database.quests.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/quetes/'.$expansionSlug);
             $breadcrumbs = [
@@ -184,6 +187,7 @@ class DatabaseSeoService
         } else {
             $count = WowQuest::query()->where('is_active', true)->count();
             $title = __('seo.database.quests.all.title', ['a' => $this->formatCount($count)]);
+            $heading = __('database.sections.quests.label');
             $description = __('seo.database.quests.all.description', ['a' => $this->formatCount($count)]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/quetes');
             $breadcrumbs = [
@@ -192,7 +196,7 @@ class DatabaseSeoService
             ];
         }
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -219,17 +223,20 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.pets.category.title', ['a' => $category, 'b' => (string) $count]);
-            $description = __('seo.database.pets.category.description', ['a' => (string) $count, 'b' => $category]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Pets, $category);
+            $title = __('seo.database.pets.category.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.pets.category', ['category' => $label]);
+            $description = __('seo.database.pets.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/mascottes/'.$categorySlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.pets'), $this->localizedUrls->current('/base-de-donnees/mascottes')],
-                [$category, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
             $title = __('seo.database.pets.all.title', ['a' => $this->formatCount($count)]);
+            $heading = __('database.sections.pets.label');
             $description = __('seo.database.pets.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/mascottes');
             $breadcrumbs = [
@@ -238,7 +245,7 @@ class DatabaseSeoService
             ];
         }
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -265,17 +272,20 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.decors.category.title', ['a' => $category, 'b' => (string) $count]);
-            $description = __('seo.database.decors.category.description', ['a' => (string) $count, 'b' => $category]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Decors, $category);
+            $title = __('seo.database.decors.category.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.decors.category', ['category' => $label]);
+            $description = __('seo.database.decors.category.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/decorations/'.$categorySlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.decors'), $this->localizedUrls->current('/base-de-donnees/decorations')],
-                [$category, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
             $title = __('seo.database.decors.all.title', ['a' => $this->formatCount($count)]);
+            $heading = __('database.sections.decors.label');
             $description = __('seo.database.decors.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/decorations');
             $breadcrumbs = [
@@ -284,7 +294,7 @@ class DatabaseSeoService
             ];
         }
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -311,17 +321,20 @@ class DatabaseSeoService
                 return null;
             }
 
-            $title = __('seo.database.appearances.slot.title', ['a' => $slot, 'b' => (string) $count]);
-            $description = __('seo.database.appearances.slot.description', ['a' => (string) $count, 'b' => $slot]);
+            $label = $this->catalogCategoryLabeler->label(CatalogCollection::Appearances, $slot);
+            $title = __('seo.database.appearances.slot.title', ['a' => $label, 'b' => (string) $count]);
+            $heading = __('seo.database.headings.appearances.slot', ['slot' => $label]);
+            $description = __('seo.database.appearances.slot.description', ['a' => (string) $count, 'b' => $label]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/garde-robe/'.$slotSlug);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.appearances'), $this->localizedUrls->current('/base-de-donnees/garde-robe')],
-                [$slot, $canonicalUrl],
+                [$label, $canonicalUrl],
             ];
         } else {
             $count = $builder->count();
             $title = __('seo.database.appearances.all.title', ['a' => $this->formatCount($count)]);
+            $heading = __('database.sections.appearances.label');
             $description = __('seo.database.appearances.all.description', ['a' => (string) $count]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/garde-robe');
             $breadcrumbs = [
@@ -330,7 +343,7 @@ class DatabaseSeoService
             ];
         }
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -363,6 +376,7 @@ class DatabaseSeoService
 
             $displayedName = AppLocale::current() === AppLocale::English ? $profession->name_en ?? $profession->name_fr : $profession->name_fr;
             $title = __('seo.database.professions.profession.title', ['a' => $displayedName, 'b' => (string) $recipeCount]);
+            $heading = $displayedName;
             $description = __('seo.database.professions.profession.description', ['a' => (string) $recipeCount, 'b' => $displayedName]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/professions/'.$professionSlug);
             $breadcrumbs = [
@@ -374,6 +388,7 @@ class DatabaseSeoService
             $professionCount = WowProfession::query()->withActiveRecipes()->count();
             $recipeCount = WowRecipe::query()->where('is_active', true)->count();
             $title = __('seo.database.professions.all.title', ['a' => (string) $professionCount, 'b' => $this->formatCount($recipeCount)]);
+            $heading = __('database.sections.professions.label');
             $description = __('seo.database.professions.all.description', ['a' => (string) $professionCount, 'b' => $this->formatCount($recipeCount)]);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/professions');
             $breadcrumbs = [
@@ -382,7 +397,7 @@ class DatabaseSeoService
             ];
         }
 
-        return $this->buildSeoArray($title, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
+        return $this->buildSeoArray($title, $heading, $description, $canonicalUrl, $appUrl, 'website', $this->buildJsonLd([
             '@type' => 'CollectionPage',
             'name' => $title,
             'url' => $canonicalUrl,
@@ -617,6 +632,7 @@ class DatabaseSeoService
      */
     private function buildSeoArray(
         string $title,
+        string $heading,
         string $description,
         string $canonicalUrl,
         string $appUrl,
@@ -625,6 +641,7 @@ class DatabaseSeoService
     ): array {
         return [
             'title' => $title,
+            'heading' => $heading,
             'description' => $description,
             'ogTitle' => $title,
             'ogDescription' => $description,

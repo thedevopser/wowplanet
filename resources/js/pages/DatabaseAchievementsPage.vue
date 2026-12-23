@@ -14,7 +14,7 @@
         </Head>
 
         <DatabasePageHeader
-            :title="$t('database.sections.achievements.label')"
+            :title="meta.heading"
             :subtitle="activeExpansionName || $t('database.all_expansions')"
             :count="total"
             :count-label="$t('database.achievements.count_label')"
@@ -39,7 +39,7 @@
         />
 
         <CatalogTable v-if="items.length" :caption="$t('database.achievements.caption')" :columns="COLUMNS" :rows="items" :busy="busy">
-            <template #cell-icon="{ row }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="HF" size="sm" class="text-muted" /></template>
+            <template #cell-icon="{ row, imageLoading }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="HF" size="sm" :loading="imageLoading" class="text-muted" /></template>
             <template #cell-name="{ row, linkClass }">
                 <a :class="linkClass" :href="wowheadLink(`achievement=${row.id}`)" target="_blank" rel="noopener" class="text-default hover:underline">{{ nameOf(row) }}</a>
             </template>

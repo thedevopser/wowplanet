@@ -17,7 +17,7 @@ function seoKeys(): array
     return ['title', 'description', 'ogTitle', 'ogDescription', 'ogImage', 'ogUrl', 'ogType', 'canonicalUrl', 'jsonLd'];
 }
 
-test('it returns index meta with counts', function (): void {
+test('it returns index meta without any counter in its description', function (): void {
     WowMount::factory()->count(2)->create();
     WowAchievement::factory()->count(3)->create();
     WowQuest::factory()->count(4)->create();
@@ -31,8 +31,7 @@ test('it returns index meta with counts', function (): void {
 
     expect($meta)->toHaveKeys(seoKeys())
         ->and($meta['title'])->toContain('WowPlanet')
-        ->and($meta['description'])->toContain('2')
-        ->and($meta['description'])->toContain('3')
+        ->and($meta['description'])->not->toMatch('/\d/')
         ->and($meta['jsonLd'])->toBeString();
 
     $jsonLd = json_decode((string) $meta['jsonLd'], true);
@@ -54,16 +53,16 @@ test('it returns mounts meta', function (): void {
 });
 
 test('it returns mounts meta filtered by category', function (): void {
-    WowMount::factory()->count(2)->create(['category' => 'Volantes']);
-    WowMount::factory()->create(['category' => 'Terrestres']);
+    WowMount::factory()->count(2)->create(['category' => 'PVP']);
+    WowMount::factory()->create(['category' => 'Racial']);
 
     $databaseSeoService = resolve(DatabaseSeoService::class);
-    $meta = $databaseSeoService->getMountsMeta('volantes');
+    $meta = $databaseSeoService->getMountsMeta('pvp');
 
     expect($meta)->toHaveKeys(seoKeys())
-        ->and($meta['title'])->toContain('Volantes')
+        ->and($meta['title'])->toContain('JcJ')
         ->and($meta['description'])->toContain('2')
-        ->and($meta['canonicalUrl'])->toContain('/base-de-donnees/montures/volantes');
+        ->and($meta['canonicalUrl'])->toContain('/base-de-donnees/montures/pvp');
 });
 
 test('it returns achievements meta', function (): void {
@@ -280,8 +279,11 @@ test('each category page of the sitemap resolves back to its own category, accen
     expect($mountSlugs)->toHaveCount(2)
         ->and($petSlugs)->toHaveCount(1)
         ->and(array_map(fn (string $slug): ?string => $databaseSeoService->getMountsMeta($slug)['title'] ?? null, $mountSlugs))
-        ->each->toMatch('/^Montures WoW (Élémentaire — 2|Volantes — 1) montures/')
-        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain("Dragon d'Azur — 1 mascottes");
+        ->toEqualCanonicalizing([
+            'Montures Catégorie non répertoriée WoW — 2 montures | WowPlanet',
+            'Montures Catégorie non répertoriée WoW — 1 montures | WowPlanet',
+        ])
+        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain('— 1 mascottes');
 });
 
 test('the rendered sitemap holds every listed page and is served from cache afterwards', function (): void {
@@ -310,6 +312,5 @@ test('a profession without any active recipe is left out of the sitemap and the 
 
     expect(sitemapUrls())->not->toContain('https://wowplanet.test/base-de-donnees/professions/archeologie')
         ->and($databaseSeoService->getProfessionsMeta('archeologie'))->toBeNull()
-        ->and($databaseSeoService->getProfessionsMeta(null)['title'])->toContain('1 métiers')
-        ->and($databaseSeoService->getIndexMeta()['description'])->toContain('1 professions');
+        ->and($databaseSeoService->getProfessionsMeta(null)['title'])->toContain('1 métiers');
 });

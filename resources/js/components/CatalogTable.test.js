@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { h } from 'vue';
 import { mount } from '@vue/test-utils';
 import CatalogTable from './CatalogTable.vue';
+import { EAGER_IMAGE_ROWS } from '../utils/imageLoading';
 
 const columns = [
     { key: 'icon', label: 'Icône', visuallyHidden: true },
@@ -91,5 +92,14 @@ describe('CatalogTable', () => {
         const wrapper = mountTable({ rowAttrs: (row) => ({ 'data-testid': `row-${row.id}` }) });
 
         expect(wrapper.find('[data-testid="row-2"]').text()).toContain('Raptor');
+    });
+
+    it('loads at once the images of the first rows only, the next ones waiting to near the screen', () => {
+        const manyRows = Array.from({ length: EAGER_IMAGE_ROWS + 2 }, (_, index) => ({ id: index + 1, name: `Monture ${index + 1}` }));
+        const wrapper = mountTable({ rows: manyRows }, { 'cell-icon': ({ imageLoading }) => h('span', { class: 'icon' }, imageLoading) });
+        const loadings = wrapper.findAll('.icon').map((icon) => icon.text());
+
+        expect(loadings.slice(0, EAGER_IMAGE_ROWS).every((loading) => loading === 'eager')).toBe(true);
+        expect(loadings.slice(EAGER_IMAGE_ROWS)).toEqual(['lazy', 'lazy']);
     });
 });

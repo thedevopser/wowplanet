@@ -14,7 +14,7 @@
         </Head>
 
         <DatabasePageHeader
-            :title="$t('database.sections.mounts.label')"
+            :title="meta.heading"
             :subtitle="activeCategoryName || $t('database.all_categories')"
             :count="displayCount"
             :count-label="$t('database.mounts.count_label')"
@@ -33,7 +33,7 @@
         />
 
         <CatalogTable v-if="filteredItems.length" :caption="$t('database.mounts.caption')" :columns="COLUMNS" :rows="visibleItems">
-            <template #cell-icon="{ row }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="M" size="sm" class="text-muted" /></template>
+            <template #cell-icon="{ row, imageLoading }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="M" size="sm" :loading="imageLoading" class="text-muted" /></template>
             <template #cell-name="{ row, linkClass }"><a :class="linkClass" :href="row.source_spell_id ? wowheadLink(`spell=${row.source_spell_id}`) : wowheadLink(`search?q=${encodeURIComponent(nameOf(row))}`)" target="_blank" rel="noopener" class="text-default hover:underline">{{ nameOf(row) }}</a></template>
             <template #cell-source="{ row }"><span class="text-muted">{{ row.source ? sourceLabel(COLLECTION, row.source) : $t('database.unknown') }}</span></template>
         </CatalogTable>

@@ -51,6 +51,31 @@ describe('CollectionIcon', () => {
     });
 });
 
+describe('CollectionIcon loading', () => {
+    it.each([['sm', '32'], ['lg', '40']])('reserves the %s box of the image before it loads', (size, pixels) => {
+        const img = mount(CollectionIcon, { props: { src: 'https://example.com/icon.jpg', size } }).find('img');
+
+        expect(img.attributes('width')).toBe(pixels);
+        expect(img.attributes('height')).toBe(pixels);
+    });
+
+    it('defers the image until it nears the screen by default', () => {
+        const img = mount(CollectionIcon, { props: { src: 'https://example.com/icon.jpg' } }).find('img');
+
+        expect(img.attributes('loading')).toBe('lazy');
+    });
+
+    it('loads at once an image asked eagerly', () => {
+        const img = mount(CollectionIcon, { props: { src: 'https://example.com/icon.jpg', loading: 'eager' } }).find('img');
+
+        expect(img.attributes('loading')).toBe('eager');
+    });
+
+    it('accepts only the loading values of the browser', () => {
+        expect(CollectionIcon.props.loading.validator('auto')).toBe(false);
+    });
+});
+
 describe('CollectionIcon tokens', () => {
     it('uses no raw palette class nor arbitrary size', () => {
         const html = mount(CollectionIcon, { props: { src: null, fallback: 'M' } }).html();

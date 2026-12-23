@@ -16,6 +16,7 @@ import { mountWithPlugins } from '../tests/helpers';
 
 const meta = {
     title: 'Professions WoW | WowPlanet',
+    heading: 'Professions',
     description: 'Professions',
     ogTitle: 'Professions', ogDescription: 'Professions', ogImage: '', ogUrl: '', ogType: 'website',
     canonicalUrl: 'https://example.com/base-de-donnees/professions', jsonLd: null,
@@ -49,12 +50,18 @@ function mountList() {
 function mountDetail(props = {}) {
     pageUrl = '/base-de-donnees/professions/alchimie';
     return mountWithPlugins(DatabaseProfessionsPage, {
-        props: { meta, profession: 'alchimie', expansion: null, search: null, professions, total_recipes: 280, recipes, ...props },
+        props: { meta: { ...meta, heading: 'Alchimie' }, profession: 'alchimie', expansion: null, search: null, professions, total_recipes: 280, recipes, ...props },
         stubs: { SearchFilter: true },
     });
 }
 
 describe('DatabaseProfessionsPage', () => {
+    it('titles the list with the heading sent by the server', async () => {
+        const wrapper = await mountList();
+
+        expect(wrapper.get('h1').text()).toBe('Professions');
+    });
+
     it('opens a profession from anywhere on its card', async () => {
         const wrapper = await mountList();
         const link = wrapper.find('li a[href^="/base-de-donnees/professions/"]');

@@ -14,7 +14,7 @@
         </Head>
 
         <DatabasePageHeader
-            :title="$t('database.sections.quests.label')"
+            :title="meta.heading"
             :subtitle="activeExpansionName || $t('database.all_expansions')"
             :count="total"
             :count-label="$t('database.quests.count_label')"

@@ -15,7 +15,7 @@
 
         <template v-if="!profession">
             <DatabasePageHeader
-                :title="$t('database.sections.professions.label')"
+                :title="meta.heading"
                 :subtitle="$t('database.professions.subtitle')"
                 :count="total_recipes"
                 :count-label="$t('database.professions.count_label')"
@@ -45,7 +45,7 @@
 
         <template v-else>
             <DatabasePageHeader
-                :title="professionName"
+                :title="meta.heading"
                 :subtitle="activeExpansionName || $t('database.all_expansions')"
                 :count="recipeTotal"
                 :count-label="$t('database.professions.count_label')"

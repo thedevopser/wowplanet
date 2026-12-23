@@ -43,6 +43,14 @@ async function openMenu() {
 const radios = () => [...document.querySelectorAll('[role="menuitemradio"]')];
 
 describe('LanguageSwitcher', () => {
+    it('reduces itself to the flag on a phone, the language still naming the button', async () => {
+        const trigger = (await mountOn('en')).get('button');
+        const name = trigger.findAll('span').findLast((span) => span.text() === 'English');
+
+        expect(name.classes()).toEqual(expect.arrayContaining(['hidden', 'sm:inline']));
+        expect(trigger.attributes('aria-label')).toBe('Language: English');
+    });
+
     it.each([['fr', 'Français', '/images/flags/fr.svg'], ['en', 'English', '/images/flags/gb.svg']])(
         'shows the flag and the name of the current language (%s)',
         async (locale, name, flag) => {
