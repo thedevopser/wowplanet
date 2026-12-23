@@ -17,7 +17,7 @@ function seoKeys(): array
     return ['title', 'description', 'ogTitle', 'ogDescription', 'ogImage', 'ogUrl', 'ogType', 'canonicalUrl', 'jsonLd'];
 }
 
-test('it returns index meta with counts', function (): void {
+test('it returns index meta without any counter in its description', function (): void {
     WowMount::factory()->count(2)->create();
     WowAchievement::factory()->count(3)->create();
     WowQuest::factory()->count(4)->create();
@@ -31,8 +31,7 @@ test('it returns index meta with counts', function (): void {
 
     expect($meta)->toHaveKeys(seoKeys())
         ->and($meta['title'])->toContain('WowPlanet')
-        ->and($meta['description'])->toContain('2')
-        ->and($meta['description'])->toContain('3')
+        ->and($meta['description'])->not->toMatch('/\d/')
         ->and($meta['jsonLd'])->toBeString();
 
     $jsonLd = json_decode((string) $meta['jsonLd'], true);
@@ -310,6 +309,5 @@ test('a profession without any active recipe is left out of the sitemap and the 
 
     expect(sitemapUrls())->not->toContain('https://wowplanet.test/base-de-donnees/professions/archeologie')
         ->and($databaseSeoService->getProfessionsMeta('archeologie'))->toBeNull()
-        ->and($databaseSeoService->getProfessionsMeta(null)['title'])->toContain('1 métiers')
-        ->and($databaseSeoService->getIndexMeta()['description'])->toContain('1 professions');
+        ->and($databaseSeoService->getProfessionsMeta(null)['title'])->toContain('1 métiers');
 });

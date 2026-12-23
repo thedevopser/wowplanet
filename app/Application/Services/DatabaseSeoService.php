@@ -35,16 +35,8 @@ class DatabaseSeoService
     {
         $appUrl = $this->appUrl();
 
-        $mountCount = WowMount::query()->where('is_active', true)->count();
-        $achievementCount = WowAchievement::query()->where('is_active', true)->count();
-        $questCount = WowQuest::query()->where('is_active', true)->count();
-        $petCount = WowPet::query()->where('is_active', true)->count();
-        $decorCount = WowDecor::query()->where('is_active', true)->count();
-        $professionCount = WowProfession::query()->withActiveRecipes()->count();
-        $recipeCount = WowRecipe::query()->where('is_active', true)->count();
-
         $title = __('seo.database.index.title');
-        $description = __('seo.database.index.description', ['a' => $this->formatCount($mountCount), 'b' => $this->formatCount($achievementCount), 'c' => $this->formatCount($questCount), 'd' => $this->formatCount($petCount), 'e' => $this->formatCount($decorCount), 'f' => (string) $professionCount, 'g' => $this->formatCount($recipeCount)]);
+        $description = __('seo.database.index.description');
 
         $canonicalUrl = $this->localizedUrls->current('/base-de-donnees');
 
