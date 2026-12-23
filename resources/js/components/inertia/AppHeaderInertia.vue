@@ -34,7 +34,7 @@
                         <template #trigger>
                             <Button variant="ghost" size="md" class="max-w-48">
                                 <Icon :icon="CircleUser" />
-                                <span class="truncate">{{ accountName }}</span>
+                                <span class="truncate max-sm:sr-only">{{ accountName }}</span>
                                 <Icon :icon="ChevronDown" size="sm" />
                             </Button>
                         </template>

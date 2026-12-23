@@ -10,7 +10,7 @@
         <template #trigger>
             <Button variant="ghost" :aria-label="$t('locale.trigger', { name: current.label })">
                 <img :src="current.flag" alt="" width="20" height="14" class="h-3.5 w-5 rounded-ui-sm object-cover">
-                <span>{{ current.label }}</span>
+                <span class="hidden sm:inline">{{ current.label }}</span>
                 <Icon :icon="ChevronDown" size="sm" />
             </Button>
         </template>

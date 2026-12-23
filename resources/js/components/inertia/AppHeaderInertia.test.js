@@ -200,6 +200,15 @@ describe('AppHeaderInertia', () => {
         expect(userMenuTrigger().text()).not.toContain('#1234');
     });
 
+    it('reduces the user menu to its icon on a phone, the battletag still naming it', async () => {
+        await mountHeader(MEMBER);
+
+        const name = userMenuTrigger().findAll('span').findLast((span) => span.text() === 'Thrall');
+
+        expect(name.classes()).toContain('max-sm:sr-only');
+        expect(userMenuTrigger().classes()).toContain('max-w-48');
+    });
+
     it('falls back to a generic label without battletag', async () => {
         await mountHeader({ isAuthenticated: true, battletag: '' });
 
