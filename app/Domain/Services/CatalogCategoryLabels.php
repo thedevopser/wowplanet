@@ -18,6 +18,7 @@ final class CatalogCategoryLabels
 
     private const string SLOT_KEY_PREFIX = 'database.slots.';
 
+    // @pest-mutate-ignore
     private const array EXPANSIONS = [
         'Classic' => 'classic',
         'The Burning Crusade' => 'the_burning_crusade',
@@ -34,6 +35,7 @@ final class CatalogCategoryLabels
         'Midnight' => 'midnight',
     ];
 
+    // @pest-mutate-ignore
     private const array MOUNTS = [
         'Mounts' => 'miscellaneous',
         'Limited Time' => 'limited_time',
@@ -47,6 +49,7 @@ final class CatalogCategoryLabels
         'Mythic+' => 'mythic_plus',
     ];
 
+    // @pest-mutate-ignore
     private const array PETS = [
         'Pets' => 'miscellaneous',
         'Promotion' => 'promotion',
@@ -62,6 +65,7 @@ final class CatalogCategoryLabels
         'TODO' => 'unsorted',
     ];
 
+    // @pest-mutate-ignore
     private const array DECORS = [
         'General' => 'general',
         'Limited Time' => 'limited_time',
@@ -73,6 +77,7 @@ final class CatalogCategoryLabels
         'World Events' => 'world_events',
     ];
 
+    // @pest-mutate-ignore
     private const array SLOTS = [
         'CHEST', 'CLOAK', 'FEET', 'HAND', 'HEAD', 'HOLDABLE', 'LEGS', 'RANGED', 'SHIELD',
         'SHIRT', 'SHOULDER', 'TABARD', 'TWOHWEAPON', 'WAIST', 'WEAPON', 'WEAPONOFFHAND', 'WRIST',

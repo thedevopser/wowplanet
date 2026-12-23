@@ -69,3 +69,10 @@ app/Application/Import/VolumeShrink.php
 
 # Which Blizzard names are development placeholders, kept out of the wardrobe and quests.
 app/Infrastructure/Blizzard/BlizzardInternalName.php
+
+# Which label names an imported category in a title or a heading, and the refusal of a category
+# that no collection declares.
+app/Domain/Services/CatalogCategoryLabels.php
+
+# The generic label and its log line when a category has no label yet.
+app/Application/Services/CatalogCategoryLabeler.php
