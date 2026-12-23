@@ -9,10 +9,10 @@
             The data comes from the official Blizzard API and covers:
         </p>
         <ul class="sm:columns-3">
-            <li>Mounts (1,500+)</li>
-            <li>Pets (2,100+)</li>
-            <li>Achievements (8,600+)</li>
-            <li>Quests (21,000+)</li>
+            <li>Mounts ({{ formatNumber(counts.mounts) }})</li>
+            <li>Pets ({{ formatNumber(counts.pets) }})</li>
+            <li>Achievements ({{ formatNumber(counts.achievements) }})</li>
+            <li>Quests ({{ formatNumber(counts.quests) }})</li>
             <li>Decor</li>
             <li>Professions &amp; Reputations</li>
         </ul>
@@ -38,18 +38,10 @@
         <p>
             The account score is an <strong>overall rating out of 100</strong> that measures your progress
             across all your characters. Since <strong>formula v2</strong>, it is computed
-            over <strong>9 dimensions</strong>:
+            over <strong>{{ scoreDimensions.length }} dimensions</strong>:
         </p>
         <ul class="sm:columns-3">
-            <li>Quests</li>
-            <li>Achievements</li>
-            <li>Reputations</li>
-            <li>Raids</li>
-            <li>Mounts</li>
-            <li>Appearances</li>
-            <li>Pets</li>
-            <li>Decor</li>
-            <li>Professions</li>
+            <li v-for="dimension in scoreDimensions" :key="dimension" data-score-dimension>{{ $t(`score.dimension.${dimension}`) }}</li>
         </ul>
         <p>
             <strong>Appearances</strong> and <strong>raids</strong> came with v2: if your rating went down, the bar simply went up.
@@ -119,4 +111,12 @@
 
 <script setup>
 import EditorialNotice from '../../components/EditorialNotice.vue';
+import { useLocaleFormat } from '../../composables/useLocaleFormat';
+
+defineProps({
+    counts: { type: Object, required: true },
+    scoreDimensions: { type: Array, required: true },
+});
+
+const { formatNumber } = useLocaleFormat();
 </script>

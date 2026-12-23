@@ -90,7 +90,7 @@ Génère les métadonnées SEO et les sitemaps pour les pages personnage et les 
 | Méthode | Paramètres | Retour | Description |
 |---|---|---|---|
 | `getHomeMeta` | — | `array<string, string\|null>` | Méta pour la page d'accueil. |
-| `getStaticPageMeta` | `string $page` | `array<string, string\|null>` | Méta pour une page statique (`faq`, `privacy`, `cgu`). |
+| `getStaticPageMeta` | `string $page` | `array<string, string\|null>` | Méta pour une page statique (`faq`, `privacy`, `cgu`). Celle de la FAQ porte le JSON-LD `FAQPage`, dont les réponses reprennent les compteurs de `DatabaseQueryService::cachedCounts()` et le nombre et les noms des dimensions de `ScoreWeights`, comme la page. |
 | `buildCharacterMeta` | `CharacterProfileDTO $profile, string $realm, string $name` | `array<string, string\|null>` | Méta OG + Twitter d'un personnage, construites sur le profil déjà chargé par la page : aucun appel à l'API en plus. |
 | `buildNotFoundCharacterMeta` | `string $realm, string $name` | `array<string, string\|null>` | Méta de la page d'un personnage introuvable, servie avec le 404. |
 

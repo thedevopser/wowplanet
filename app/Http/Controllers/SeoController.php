@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Application\Services\CharacterSeoService;
 use App\Application\Services\DatabaseQueryService;
+use App\Domain\ValueObjects\ScoreWeights;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Inertia\Inertia;
@@ -41,6 +42,8 @@ class SeoController extends Controller
     {
         return Inertia::render('FaqPage', [
             'meta' => $this->characterSeoService->getStaticPageMeta('faq'),
+            'counts' => $this->databaseQueryService->cachedCounts(),
+            'scoreDimensions' => array_keys(ScoreWeights::WEIGHTS),
         ]);
     }
 

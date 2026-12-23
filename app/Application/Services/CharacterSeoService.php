@@ -8,6 +8,7 @@ use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Import\LastSuccessfulImport;
 use App\Application\Seo\RobotsDirective;
 use App\Application\Seo\StructuredData;
+use App\Domain\ValueObjects\ScoreWeights;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
 use App\Models\CharacterVisit;
@@ -46,6 +47,7 @@ class CharacterSeoService
         private readonly LocalizedUrls $localizedUrls,
         private readonly StaticPageDates $staticPageDates,
         private readonly LastSuccessfulImport $lastSuccessfulImport,
+        private readonly DatabaseQueryService $databaseQueryService,
     ) {}
 
     /**
@@ -334,6 +336,12 @@ class CharacterSeoService
 
     private function getFaqJsonLd(string $appUrl): string
     {
+        $counts = $this->databaseQueryService->cachedCounts();
+        $dimensions = array_map(
+            static fn (string $dimension): string => mb_strtolower(__('score.dimension.'.$dimension)),
+            array_keys(ScoreWeights::WEIGHTS),
+        );
+
         return (string) json_encode([
             '@context' => 'https://schema.org',
             '@type' => 'FAQPage',
@@ -345,7 +353,12 @@ class CharacterSeoService
                     'name' => __('seo.faq.what.question'),
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => __('seo.faq.what.answer'),
+                        'text' => __('seo.faq.what.answer', [
+                            'mounts' => $this->formatCount($counts['mounts']),
+                            'pets' => $this->formatCount($counts['pets']),
+                            'achievements' => $this->formatCount($counts['achievements']),
+                            'quests' => $this->formatCount($counts['quests']),
+                        ]),
                     ],
                 ],
                 [
@@ -361,7 +374,10 @@ class CharacterSeoService
                     'name' => __('seo.faq.score.question'),
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
-                        'text' => __('seo.faq.score.answer'),
+                        'text' => __('seo.faq.score.answer', [
+                            'count' => (string) count($dimensions),
+                            'dimensions' => implode(', ', $dimensions),
+                        ]),
                     ],
                 ],
                 [

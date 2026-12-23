@@ -18,9 +18,11 @@ const meta = { title: 'T', description: 'D', canonicalUrl: '', ogType: '', ogTit
 
 const RAW_PALETTE = /\b(?:text|bg|border|from|via|to)-(?:slate|gray|amber|blue|red|emerald|violet|cyan|indigo|rose)-\d{2,3}\b|#[0-9a-f]{6}\b/i;
 
-describe.each([['CguPage', CguPage], ['FaqPage', FaqPage], ['PrivacyPage', PrivacyPage]])('%s', (name, page) => {
+const faqProps = { counts: { mounts: 1, achievements: 1, quests: 1, pets: 1 }, scoreDimensions: ['quests'] };
+
+describe.each([['CguPage', CguPage, {}], ['FaqPage', FaqPage, faqProps], ['PrivacyPage', PrivacyPage, {}]])('%s', (name, page, props) => {
     it('points each entry of its table of contents to a section of the page', async () => {
-        const wrapper = await mountWithPlugins(page, { props: { meta } });
+        const wrapper = await mountWithPlugins(page, { props: { meta, ...props } });
         const targets = wrapper.findAll('nav[aria-label="Sommaire"] a').map((link) => link.attributes('href').slice(1));
         const sections = wrapper.findAll('article section').map((section) => section.attributes('id'));
 

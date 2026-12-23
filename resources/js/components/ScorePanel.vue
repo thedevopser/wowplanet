@@ -5,7 +5,8 @@
                 <h2 :id="titleId" class="font-display text-2xl font-semibold text-default">{{ title }}</h2>
                 <p class="mt-1 text-sm text-muted">
                     <template v-if="subtitle">{{ subtitle }} · </template>
-                    {{ $tChoice('score.overall', scored.length, { count: scored.length }) }}
+                    <template v-if="scored.length < dimensionCount">{{ $t('score.overall_partial', { scored: scored.length, total: dimensionCount }) }}</template>
+                    <template v-else>{{ $tChoice('score.overall', scored.length, { count: scored.length }) }}</template>
                     · <a :href="localizedUrl('/faq')" class="underline decoration-dotted hover:text-default">{{ $t('score.formula', { version: score.version }) }}</a>
                 </p>
             </div>
@@ -123,6 +124,7 @@ const { rankLabel, dimensionLabel } = useScoreLabels();
 
 // Dimensions without data leave the radar: an axis at zero would warp the polygon.
 const scored = computed(() => (props.score.dimensions ?? []).filter((dimension) => dimension.applicable));
+const dimensionCount = computed(() => (props.score.dimensions ?? []).length);
 const radarAxes = computed(() => scored.value.map((dimension) => ({ label: dimensionLabel(dimension.key), score: dimension.score })));
 const radarColors = computed(() => scored.value.map((dimension) => colorOf(dimension.key)?.base ?? 'currentColor'));
 const rankIsKnown = computed(() => safe(rankColor, props.score.rank) !== null);

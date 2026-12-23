@@ -17,7 +17,7 @@
             <meta name="twitter:image" :content="meta.ogImage">
         </Head>
 
-        <component :is="content" />
+        <component :is="content" :counts="counts" :score-dimensions="scoreDimensions" />
 
         <template #wide>
             <div class="mx-auto max-w-3xl space-y-3">
@@ -61,5 +61,7 @@ const content = computed(() => (locale.value === 'en' ? FaqContentEn : FaqConten
 
 defineProps({
     meta: { type: Object, required: true },
+    counts: { type: Object, required: true },
+    scoreDimensions: { type: Array, required: true },
 });
 </script>

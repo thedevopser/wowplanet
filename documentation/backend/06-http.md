@@ -252,7 +252,7 @@ Les pages de contenu et les fichiers destinés aux moteurs de recherche.
 | Méthode | Route | Description |
 |---|---|---|
 | `home()` | `GET /` | Page `HomePage`. |
-| `faqPage()`, `cguPage()`, `privacyPage()`, `addonsPage()` | `GET /faq`, `/cgu`, `/privacy`, `/addons` | Pages statiques, chacune avec ses métadonnées. |
+| `faqPage()`, `cguPage()`, `privacyPage()`, `addonsPage()` | `GET /faq`, `/cgu`, `/privacy`, `/addons` | Pages statiques, chacune avec ses métadonnées. La FAQ reçoit en plus `counts`, les compteurs de `DatabaseQueryService::cachedCounts()` que servent aussi l'accueil et la base, et `scoreDimensions`, les clés de `ScoreWeights::WEIGHTS` dans leur ordre : ses chiffres et ses dimensions du score ne s'écrivent nulle part en dur. |
 | `notFound(Request)` | `GET /{any}` | La route catch-all : page `NotFoundPage` en 404. |
 | `sitemap()`, `sitemapPages()` | `GET /sitemap.xml`, `/sitemap-pages.xml` | Index des sitemaps, et sitemap des pages statiques. |
 | `robots()` | `GET /robots.txt` | Le `robots.txt`. Il n'interdit rien de ce qui porte un `noindex` (fiches personnage, hub du compte), sans quoi le robot ne lirait jamais la balise. |

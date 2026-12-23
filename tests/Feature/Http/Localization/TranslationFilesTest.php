@@ -25,6 +25,10 @@ test('no translation is left empty', function (string $locale): void {
     expect(array_filter(translationsOf($locale), fn (string $text): bool => trim($text) === ''))->toBe([]);
 })->with(['fr', 'en']);
 
+test('no translation announces a rounded figure followed by a plus sign', function (string $locale): void {
+    expect(array_filter(translationsOf($locale), fn (string $text): bool => preg_match('/\d[\d\s,.]*\+/u', $text) === 1))->toBe([]);
+})->with(['fr', 'en']);
+
 test('laravel reads the translation of the current locale', function (): void {
     app()->setLocale('en');
 

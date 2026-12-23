@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Application\Services\CharacterSeoService;
+use App\Domain\ValueObjects\ScoreWeights;
+use App\Models\WowAchievement;
 use App\Models\WowMount;
+use App\Models\WowQuest;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\Expectation;
 
@@ -76,6 +79,28 @@ test('faq page renders FaqPage via inertia with unique meta and json-ld', functi
             ->where('meta.canonicalUrl', rtrim((string) config('app.url'), '/').'/faq')
             ->has('meta.jsonLd')
         );
+});
+
+test('the faq announces the same counts as the database index', function (): void {
+    WowMount::factory()->count(3)->create(['is_active' => true]);
+    WowMount::factory()->create(['is_active' => false]);
+    WowAchievement::factory()->count(2)->create(['is_active' => true]);
+    WowQuest::factory()->count(4)->create(['is_active' => true]);
+
+    $databaseCounts = $this->get('/base-de-donnees')->inertiaProps('counts');
+
+    $this->get('/faq')->assertInertia(fn (Assert $assert): Assert => $assert
+        ->where('counts', $databaseCounts)
+        ->where('counts.mounts', 3)
+        ->where('counts.achievements', 2)
+        ->where('counts.quests', 4)
+    );
+});
+
+test('the faq lists the dimensions of the score as the score weighs them', function (): void {
+    $this->get('/faq')->assertInertia(fn (Assert $assert): Assert => $assert
+        ->where('scoreDimensions', array_keys(ScoreWeights::WEIGHTS))
+    );
 });
 
 test('cgu page renders CguPage via inertia with unique meta', function (): void {
