@@ -144,7 +144,7 @@ test('pages sitemap keeps its urls, each followed by its english version', funct
 });
 
 test('database sitemap keeps its urls, each followed by its english version', function (): void {
-    WowMount::factory()->count(3)->create(['category' => 'Volantes', 'is_active' => true]);
+    WowMount::factory()->count(5)->create(['category' => 'Volantes', 'is_active' => true]);
 
     expect(sitemapLocations((string) $this->get('/sitemap-database.xml')->getContent()))->toBe([
         seoBaseUrl().'/base-de-donnees',
@@ -231,7 +231,7 @@ test('pages sitemap keeps its whole document', function (): void {
 
 test('database sitemap keeps its whole document', function (): void {
     $this->travelTo(SITEMAP_FROZEN_AT);
-    WowMount::factory()->count(3)->create(['category' => 'Volantes', 'is_active' => true]);
+    WowMount::factory()->count(5)->create(['category' => 'Volantes', 'is_active' => true]);
 
     $paths = [
         '' => '', '/montures' => '/mounts', '/hauts-faits' => '/achievements', '/quetes' => '/quests', '/mascottes' => '/pets',

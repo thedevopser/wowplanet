@@ -205,10 +205,10 @@ test('the sitemap always lists the eight section pages, even on an empty catalog
 
 test('the sitemap lists each active category of mounts, pets and decors once', function (): void {
     config(['app.url' => 'https://wowplanet.test']);
-    WowMount::factory()->count(2)->create(['category' => 'Volantes']);
-    WowMount::factory()->create(['category' => 'Terrestres']);
-    WowPet::factory()->create(['category' => 'Dragon']);
-    WowDecor::factory()->create(['category' => 'Mobilier']);
+    WowMount::factory()->count(6)->create(['category' => 'Volantes']);
+    WowMount::factory()->count(5)->create(['category' => 'Terrestres']);
+    WowPet::factory()->count(5)->create(['category' => 'Dragon']);
+    WowDecor::factory()->count(5)->create(['category' => 'Mobilier']);
 
     expect(sitemapUrls())
         ->toContain('https://wowplanet.test/base-de-donnees/montures/volantes')
@@ -232,10 +232,10 @@ test('the sitemap leaves out inactive entries and entries without category', fun
 
 test('the sitemap lists each active wardrobe slot and each active profession', function (): void {
     config(['app.url' => 'https://wowplanet.test']);
-    WowAppearance::factory()->create(['slot' => 'HEAD']);
-    WowAppearance::factory()->create(['slot' => 'CLOAK']);
+    WowAppearance::factory()->count(5)->create(['slot' => 'HEAD']);
+    WowAppearance::factory()->count(5)->create(['slot' => 'CLOAK']);
     $profession = WowProfession::factory()->create(['name_fr' => 'Couture']);
-    WowRecipe::factory()->create(['profession_id' => $profession->id]);
+    WowRecipe::factory()->count(5)->create(['profession_id' => $profession->id]);
 
     expect(sitemapUrls())
         ->toContain('https://wowplanet.test/base-de-donnees/garde-robe/head')
@@ -245,8 +245,8 @@ test('the sitemap lists each active wardrobe slot and each active profession', f
 
 test('an expansion page is listed only for the collections that have active content in it', function (): void {
     config(['app.url' => 'https://wowplanet.test']);
-    WowAchievement::factory()->create(['expansion_id' => 6]);
-    WowQuest::factory()->create(['expansion_id' => 10]);
+    WowAchievement::factory()->count(5)->create(['expansion_id' => 6]);
+    WowQuest::factory()->count(5)->create(['expansion_id' => 10]);
     WowAchievement::factory()->create(['expansion_id' => 2, 'is_active' => false]);
     WowQuest::factory()->create(['expansion_id' => 2, 'is_active' => false]);
 
@@ -263,9 +263,9 @@ test('an expansion page is listed only for the collections that have active cont
 
 test('each category page of the sitemap resolves back to its own category, accents and apostrophes included', function (): void {
     config(['app.url' => 'https://wowplanet.test']);
-    WowMount::factory()->count(2)->create(['category' => 'Élémentaire']);
-    WowMount::factory()->create(['category' => 'Volantes']);
-    WowPet::factory()->create(['category' => "Dragon d'Azur"]);
+    WowMount::factory()->count(6)->create(['category' => 'Élémentaire']);
+    WowMount::factory()->count(5)->create(['category' => 'Volantes']);
+    WowPet::factory()->count(5)->create(['category' => "Dragon d'Azur"]);
 
     $databaseSeoService = resolve(DatabaseSeoService::class);
     $slugOf = fn (string $prefix): array => array_values(array_map(
@@ -280,15 +280,15 @@ test('each category page of the sitemap resolves back to its own category, accen
         ->and($petSlugs)->toHaveCount(1)
         ->and(array_map(fn (string $slug): ?string => $databaseSeoService->getMountsMeta($slug)['title'] ?? null, $mountSlugs))
         ->toEqualCanonicalizing([
-            'Montures Catégorie non répertoriée WoW — 2 montures | WowPlanet',
-            'Montures Catégorie non répertoriée WoW — 1 montures | WowPlanet',
+            'Montures Catégorie non répertoriée WoW — 6 montures | WowPlanet',
+            'Montures Catégorie non répertoriée WoW — 5 montures | WowPlanet',
         ])
-        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain('— 1 mascottes');
+        ->and($databaseSeoService->getPetsMeta($petSlugs[0])['title'] ?? null)->toContain('— 5 mascottes');
 });
 
 test('the rendered sitemap holds every listed page and is served from cache afterwards', function (): void {
     config(['app.url' => 'https://wowplanet.test']);
-    WowMount::factory()->create(['category' => 'Volantes']);
+    WowMount::factory()->count(5)->create(['category' => 'Volantes']);
     $databaseSeoService = resolve(DatabaseSeoService::class);
 
     $xml = $databaseSeoService->generateSitemap();

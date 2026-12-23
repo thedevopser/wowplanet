@@ -183,6 +183,8 @@ Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les page
 | `getSitemapUrls` | — | `list<string>` |
 | `generateSitemap` | — | `string` (XML) |
 
+Une liste filtrée de la base (catégorie, emplacement, extension, métier) de moins de `ListingIndexability::MINIMUM_ITEMS` éléments porte `robots` à `noindex` et sort du sitemap, en français comme en anglais. Les pages de section et l'accueil de la base restent indexables quelle que soit leur taille.
+
 ---
 
 ## Indexation (`app/Application/Seo/`)
@@ -190,6 +192,10 @@ Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les page
 ### `RobotsDirective`
 
 Contenu de la balise `<meta name="robots">` d'une page. Une page le déclare dans ses props sous `meta.robots`, et `app.blade.php` le rend dans le HTML serveur ; une page qui ne déclare rien vaut `Indexable` (`max-image-preview:large`). `NoIndex` (`noindex`) garde la page explorable mais hors de l'index.
+
+### `ListingIndexability`
+
+Règle pure qui dit si une liste de la base mérite l'index : à partir de `MINIMUM_ITEMS` (5) éléments, en dessous la page n'a pas de contenu propre. `isIndexable()` sert au tri du sitemap, `robotsFor()` à la méta de la page, de sorte que les deux ne se contredisent jamais. Un nombre d'éléments négatif lève une `InvalidArgumentException`.
 
 ---
 
