@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\Import\LastSuccessfulImport;
+use App\Application\Seo\ListingCollection;
+use App\Application\Seo\ListingFacts;
 use App\Application\Seo\ListingIndexability;
+use App\Application\Seo\ListingIntroduction;
+use App\Application\Seo\ListingScope;
 use App\Application\Seo\RobotsDirective;
+use App\Domain\Services\CatalogCategoryLabels;
 use App\Domain\ValueObjects\CatalogCollection;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
@@ -34,6 +39,8 @@ class DatabaseSeoService
         private readonly LocalizedUrls $localizedUrls,
         private readonly CatalogCategoryLabeler $catalogCategoryLabeler,
         private readonly LastSuccessfulImport $lastSuccessfulImport,
+        private readonly ListingIntroduction $listingIntroduction,
+        private readonly CatalogCategoryLabels $catalogCategoryLabels,
     ) {}
 
     /**
@@ -79,6 +86,7 @@ class DatabaseSeoService
             }
 
             $label = $this->catalogCategoryLabeler->label(CatalogCollection::Mounts, $category);
+            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Mounts, $this->categoryScope($category), $label, $count, $this->itemCountsBySource($builder)));
             $title = __('seo.database.mounts.category.title', ['a' => $label, 'b' => (string) $count]);
             $heading = __('seo.database.headings.mounts.category', ['category' => $label]);
             $description = __('seo.database.mounts.category.description', ['a' => (string) $count, 'b' => $label]);
@@ -91,6 +99,7 @@ class DatabaseSeoService
             ];
         } else {
             $count = $builder->count();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::section(ListingCollection::Mounts, $count, $this->itemCountsBySource($builder)));
             $title = __('seo.database.mounts.all.title', ['a' => $this->formatCount($count)]);
             $heading = __('database.sections.mounts.label');
             $description = __('seo.database.mounts.all.description', ['a' => (string) $count]);
@@ -109,7 +118,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl), $robots);
+        ], $appUrl), $robots, $introduction);
     }
 
     /**
@@ -131,6 +140,7 @@ class DatabaseSeoService
                 ->count();
 
             $expansionName = $expansion->toString();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Achievements, ListingScope::Expansion, $expansionName, $count));
             $title = __('seo.database.achievements.expansion.title', ['a' => $expansionName, 'b' => (string) $count]);
             $heading = __('seo.database.headings.achievements.expansion', ['expansion' => $expansionName]);
             $description = __('seo.database.achievements.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
@@ -143,6 +153,7 @@ class DatabaseSeoService
             ];
         } else {
             $count = WowAchievement::query()->where('is_active', true)->count();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::section(ListingCollection::Achievements, $count));
             $title = __('seo.database.achievements.all.title', ['a' => $this->formatCount($count)]);
             $heading = __('database.sections.achievements.label');
             $description = __('seo.database.achievements.all.description', ['a' => (string) $count]);
@@ -161,7 +172,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl), $robots);
+        ], $appUrl), $robots, $introduction);
     }
 
     /**
@@ -183,6 +194,7 @@ class DatabaseSeoService
                 ->where('expansion_id', $expansion->value)
                 ->count();
 
+            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Quests, ListingScope::Expansion, $expansionName, $count));
             $title = __('seo.database.quests.expansion.title', ['a' => $expansionName, 'b' => (string) $count]);
             $heading = __('seo.database.headings.quests.expansion', ['expansion' => $expansionName]);
             $description = __('seo.database.quests.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
@@ -195,6 +207,7 @@ class DatabaseSeoService
             ];
         } else {
             $count = WowQuest::query()->where('is_active', true)->count();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::section(ListingCollection::Quests, $count));
             $title = __('seo.database.quests.all.title', ['a' => $this->formatCount($count)]);
             $heading = __('database.sections.quests.label');
             $description = __('seo.database.quests.all.description', ['a' => $this->formatCount($count)]);
@@ -213,7 +226,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl), $robots);
+        ], $appUrl), $robots, $introduction);
     }
 
     /**
@@ -234,6 +247,7 @@ class DatabaseSeoService
             }
 
             $label = $this->catalogCategoryLabeler->label(CatalogCollection::Pets, $category);
+            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Pets, $this->categoryScope($category), $label, $count, $this->itemCountsBySource($builder)));
             $title = __('seo.database.pets.category.title', ['a' => $label, 'b' => (string) $count]);
             $heading = __('seo.database.headings.pets.category', ['category' => $label]);
             $description = __('seo.database.pets.category.description', ['a' => (string) $count, 'b' => $label]);
@@ -246,6 +260,7 @@ class DatabaseSeoService
             ];
         } else {
             $count = $builder->count();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::section(ListingCollection::Pets, $count, $this->itemCountsBySource($builder)));
             $title = __('seo.database.pets.all.title', ['a' => $this->formatCount($count)]);
             $heading = __('database.sections.pets.label');
             $description = __('seo.database.pets.all.description', ['a' => (string) $count]);
@@ -264,7 +279,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl), $robots);
+        ], $appUrl), $robots, $introduction);
     }
 
     /**
@@ -285,6 +300,7 @@ class DatabaseSeoService
             }
 
             $label = $this->catalogCategoryLabeler->label(CatalogCollection::Decors, $category);
+            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Decors, $this->categoryScope($category), $label, $count, $this->itemCountsBySource($builder)));
             $title = __('seo.database.decors.category.title', ['a' => $label, 'b' => (string) $count]);
             $heading = __('seo.database.headings.decors.category', ['category' => $label]);
             $description = __('seo.database.decors.category.description', ['a' => (string) $count, 'b' => $label]);
@@ -297,6 +313,7 @@ class DatabaseSeoService
             ];
         } else {
             $count = $builder->count();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::section(ListingCollection::Decors, $count, $this->itemCountsBySource($builder)));
             $title = __('seo.database.decors.all.title', ['a' => $this->formatCount($count)]);
             $heading = __('database.sections.decors.label');
             $description = __('seo.database.decors.all.description', ['a' => (string) $count]);
@@ -315,7 +332,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl), $robots);
+        ], $appUrl), $robots, $introduction);
     }
 
     /**
@@ -336,6 +353,7 @@ class DatabaseSeoService
             }
 
             $label = $this->catalogCategoryLabeler->label(CatalogCollection::Appearances, $slot);
+            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Appearances, ListingScope::Slot, $label, $count));
             $title = __('seo.database.appearances.slot.title', ['a' => $label, 'b' => (string) $count]);
             $heading = __('seo.database.headings.appearances.slot', ['slot' => $label]);
             $description = __('seo.database.appearances.slot.description', ['a' => (string) $count, 'b' => $label]);
@@ -348,6 +366,7 @@ class DatabaseSeoService
             ];
         } else {
             $count = $builder->count();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::section(ListingCollection::Appearances, $count));
             $title = __('seo.database.appearances.all.title', ['a' => $this->formatCount($count)]);
             $heading = __('database.sections.appearances.label');
             $description = __('seo.database.appearances.all.description', ['a' => (string) $count]);
@@ -366,7 +385,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl), $robots);
+        ], $appUrl), $robots, $introduction);
     }
 
     /**
@@ -391,6 +410,7 @@ class DatabaseSeoService
                 ->count();
 
             $displayedName = AppLocale::current() === AppLocale::English ? $profession->name_en ?? $profession->name_fr : $profession->name_fr;
+            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Recipes, ListingScope::Profession, $displayedName, $recipeCount));
             $title = __('seo.database.professions.profession.title', ['a' => $displayedName, 'b' => (string) $recipeCount]);
             $heading = $displayedName;
             $description = __('seo.database.professions.profession.description', ['a' => (string) $recipeCount, 'b' => $displayedName]);
@@ -404,6 +424,7 @@ class DatabaseSeoService
         } else {
             $professionCount = WowProfession::query()->withActiveRecipes()->count();
             $recipeCount = WowRecipe::query()->where('is_active', true)->count();
+            $introduction = $this->listingIntroduction->compose(ListingFacts::section(ListingCollection::Recipes, $recipeCount));
             $title = __('seo.database.professions.all.title', ['a' => (string) $professionCount, 'b' => $this->formatCount($recipeCount)]);
             $heading = __('database.sections.professions.label');
             $description = __('seo.database.professions.all.description', ['a' => (string) $professionCount, 'b' => $this->formatCount($recipeCount)]);
@@ -422,7 +443,7 @@ class DatabaseSeoService
             'description' => $description,
             'inLanguage' => AppLocale::current()->value,
             'breadcrumb' => $this->buildBreadcrumbJsonLd($appUrl, $breadcrumbs),
-        ], $appUrl), $robots);
+        ], $appUrl), $robots, $introduction);
     }
 
     /**
@@ -593,6 +614,33 @@ class DatabaseSeoService
         return mb_convert_case($text, MB_CASE_TITLE, 'UTF-8');
     }
 
+    /**
+     * A collection category is either an expansion or a theme, and the introduction names the
+     * two differently: « de Legion », but « de la catégorie Durée limitée ».
+     */
+    private function categoryScope(string $category): ListingScope
+    {
+        return $this->catalogCategoryLabels->isExpansion($category) ? ListingScope::Expansion : ListingScope::Category;
+    }
+
+    /**
+     * @param  Builder<WowMount>|Builder<WowPet>|Builder<WowDecor>  $builder
+     * @return array<string, int>
+     */
+    private function itemCountsBySource(Builder $builder): array
+    {
+        /** @var array<string, int> $itemCounts */
+        $itemCounts = (clone $builder)
+            ->whereNotNull('source')
+            ->groupBy('source')
+            ->select('source')
+            ->selectRaw('count(*) as item_count')
+            ->pluck('item_count', 'source')
+            ->all();
+
+        return $itemCounts;
+    }
+
     private function formatCount(int $count): string
     {
         return (string) Number::format($count, locale: AppLocale::current()->value);
@@ -666,6 +714,7 @@ class DatabaseSeoService
         string $ogType,
         string $jsonLd,
         RobotsDirective $robots,
+        ?string $introduction = null,
     ): array {
         return [
             'title' => $title,
@@ -679,6 +728,7 @@ class DatabaseSeoService
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => $jsonLd,
             'robots' => $robots->value,
+            'introduction' => $introduction,
         ];
     }
 }

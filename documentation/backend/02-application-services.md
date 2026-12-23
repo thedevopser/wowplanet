@@ -187,6 +187,8 @@ Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les page
 
 Une liste filtrée de la base (catégorie, emplacement, extension, métier) de moins de `ListingIndexability::MINIMUM_ITEMS` éléments porte `robots` à `noindex` et sort du sitemap, en français comme en anglais. Les pages de section et l'accueil de la base restent indexables quelle que soit leur taille.
 
+Chaque page de liste porte dans `meta.introduction` sa phrase d'ouverture, composée par `ListingIntroduction` à partir des compteurs que la méta calcule déjà. Pour les montures, les mascottes et les décorations, une requête groupée sur `source` compte les objets de la liste par source ; une catégorie qui est une extension (`CatalogCategoryLabels::isExpansion()`) se dit « de Legion », un thème « de la catégorie Durée limitée ». Les listes en `noindex` gardent leur introduction : elle sert le lecteur autant que le moteur, et une liste qui franchit le seuil après un import n'a rien à changer. L'accueil de la base n'en porte pas (`null`), ce n'est pas une liste.
+
 Toutes les URL du sitemap de la base portent pour `lastmod` la fin du dernier import abouti (`LastSuccessfulImport::latestOrFail()`), et non la date de génération du fichier : c'est l'import qui change les données de ces pages. Sans import abouti, la génération lève `NoSuccessfulImportException`. Le fichier est gardé une journée en cache (`sitemap_database_xml`) : un import qui aboutit se lit donc dans le sitemap au plus tard le lendemain.
 
 ---
@@ -208,6 +210,12 @@ Contenu de la balise `<meta name="robots">` d'une page. Une page le déclare dan
 ### `ListingIndexability`
 
 Règle pure qui dit si une liste de la base mérite l'index : à partir de `MINIMUM_ITEMS` (5) éléments, en dessous la page n'a pas de contenu propre. `isIndexable()` sert au tri du sitemap, `robotsFor()` à la méta de la page, de sorte que les deux ne se contredisent jamais. Un nombre d'éléments négatif lève une `InvalidArgumentException`.
+
+### `ListingIntroduction`, `ListingFacts`, `ListingCollection` et `ListingScope`
+
+La phrase d'ouverture d'une liste de la base, écrite à partir de ses chiffres : « 210 décorations de Battle for Azeroth, surtout obtenues auprès de vendeurs et par des hauts-faits. » `ListingFacts` porte ce que la phrase dit, déjà compté : la collection (`ListingCollection`), la part qu'en liste la page (`ListingScope` : la section entière, une extension, une catégorie, un emplacement ou un métier), son libellé déjà traduit, le nombre d'objets et le nombre d'objets par source. Elle ne se construit que par `section()` ou `scoped()`, qui refusent par `InvalidArgumentException` un nombre négatif, un libellé vide et une découpe que les pages de la collection n'offrent pas (`ListingCollection::scopes()`).
+
+`compose()` est une fonction pure du traducteur injecté : la tournure de la liste vient de `database.intro.<collection>.<découpe>`, le nombre s'écrit à la manière de la langue de la page, et les façons d'obtenir que retient `ObtainingSources::main()` s'enchaînent par `database.intro.sources.two` ou `.three`. Sans façon d'obtenir connue, la phrase s'arrête avant les sources (`database.intro.without_sources`). Les quêtes, les hauts-faits, la garde-robe et les métiers n'ont pas de source : leur introduction se distingue par l'extension, l'emplacement ou le métier. Une clé qui désigne un groupe de lignes plutôt qu'une phrase lève `UnexpectedValueException`.
 
 ---
 

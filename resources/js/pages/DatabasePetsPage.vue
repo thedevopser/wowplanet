@@ -19,6 +19,7 @@
             :count="displayCount"
             :count-label="$t('database.pets.count_label')"
             dimension="pets"
+            :introduction="meta.introduction"
             :synced-at="lastSyncedAt"
         />
 

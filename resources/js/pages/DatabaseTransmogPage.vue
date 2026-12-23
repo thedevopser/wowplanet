@@ -19,6 +19,7 @@
             :count="total"
             :count-label="$t('database.appearances.count_label')"
             dimension="transmog"
+            :introduction="meta.introduction"
             :synced-at="lastSyncedAt"
         />
 

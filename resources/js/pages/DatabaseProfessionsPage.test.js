@@ -228,3 +228,21 @@ describe('synchronisation date', () => {
         expect(wrapper.find('time').exists()).toBe(false);
     });
 });
+
+describe('introduction', () => {
+    it('opens the profession list with the introduction written by the server', async () => {
+        pageUrl = '/base-de-donnees/professions';
+        const wrapper = await mountWithPlugins(DatabaseProfessionsPage, {
+            props: { meta: { ...meta, introduction: '280 recettes, tous métiers confondus.' }, profession: null, expansion: null, search: null, professions, total_recipes: 280, recipes: null },
+            stubs: { SearchFilter: true },
+        });
+
+        expect(wrapper.get('header [data-introduction]').text()).toBe('280 recettes, tous métiers confondus.');
+    });
+
+    it('opens a profession with the introduction written by the server', async () => {
+        const wrapper = await mountDetail({ meta: { ...meta, heading: 'Alchimie', introduction: '2 recettes du métier Alchimie.' } });
+
+        expect(wrapper.get('header [data-introduction]').text()).toBe('2 recettes du métier Alchimie.');
+    });
+});

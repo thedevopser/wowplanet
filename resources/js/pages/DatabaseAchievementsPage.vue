@@ -19,6 +19,7 @@
             :count="total"
             :count-label="$t('database.achievements.count_label')"
             dimension="achievements"
+            :introduction="meta.introduction"
             :synced-at="lastSyncedAt"
         />
 

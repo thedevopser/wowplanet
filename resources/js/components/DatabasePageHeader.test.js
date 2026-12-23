@@ -75,3 +75,22 @@ describe('DatabasePageHeader synchronisation date', () => {
         expect(wrapper.find('time').exists()).toBe(false);
     });
 });
+
+describe('DatabasePageHeader introduction', () => {
+    it('opens the listing with the introduction written by the server, above the synchronisation date', async () => {
+        const { mountWithPlugins } = await import('../tests/helpers');
+        const wrapper = await mountWithPlugins(DatabasePageHeader, {
+            props: { title: 'Montures', introduction: '6 montures de Battle for Azeroth.', syncedAt: '2026-12-10T10:15:00+00:00' },
+        });
+
+        const introduction = wrapper.get('[data-section-rule] [data-introduction]');
+        expect(introduction.text()).toBe('6 montures de Battle for Azeroth.');
+        expect(introduction.element.compareDocumentPosition(wrapper.get('time').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('renders no empty paragraph without an introduction', () => {
+        const wrapper = mount(DatabasePageHeader, { props: { title: 'Montures' } });
+
+        expect(wrapper.find('[data-introduction]').exists()).toBe(false);
+    });
+});

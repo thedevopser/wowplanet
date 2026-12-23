@@ -19,6 +19,7 @@
             :count="displayCount"
             :count-label="$t('database.mounts.count_label')"
             dimension="mounts"
+            :introduction="meta.introduction"
             :synced-at="lastSyncedAt"
         />
 

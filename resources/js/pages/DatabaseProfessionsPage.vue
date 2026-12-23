@@ -20,6 +20,7 @@
                 :count="total_recipes"
                 :count-label="$t('database.professions.count_label')"
                 dimension="professions"
+                :introduction="meta.introduction"
                 :synced-at="lastSyncedAt"
             />
 
@@ -51,6 +52,7 @@
                 :count="recipeTotal"
                 :count-label="$t('database.professions.count_label')"
                 dimension="professions"
+                :introduction="meta.introduction"
                 :synced-at="lastSyncedAt"
             />
 

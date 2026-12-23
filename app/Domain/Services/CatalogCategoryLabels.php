@@ -105,6 +105,11 @@ final class CatalogCategoryLabels
         return self::CATEGORY_KEY_PREFIX.$labels[$category];
     }
 
+    public function isExpansion(string $category): bool
+    {
+        return array_key_exists($category, self::EXPANSIONS);
+    }
+
     private function slotKey(string $slot): string
     {
         if (! in_array($slot, self::SLOTS, true)) {

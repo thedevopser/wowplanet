@@ -147,3 +147,11 @@ describe('synchronisation date', () => {
         expect(wrapper.find('time').exists()).toBe(false);
     });
 });
+
+describe('introduction', () => {
+    it('opens the listing with the introduction written by the server', async () => {
+        const wrapper = await mountPage({ meta: { ...meta, introduction: '42 éléments de Legion.' } });
+
+        expect(wrapper.get('header [data-introduction]').text()).toBe('42 éléments de Legion.');
+    });
+});

@@ -19,6 +19,7 @@
             :count="displayCount"
             :count-label="$t('database.decors.count_label')"
             dimension="decor"
+            :introduction="meta.introduction"
             :synced-at="lastSyncedAt"
         />
 
