@@ -120,3 +120,17 @@ describe('DatabaseTransmogPage', () => {
         expect(paginations[0].element.compareDocumentPosition(wrapper.find('table').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 });
+
+describe('synchronisation date', () => {
+    it('tells under the heading when the data was last synchronised', async () => {
+        const wrapper = await mountPage({ lastSyncedAt: '2026-12-10T10:15:00+00:00' });
+
+        expect(wrapper.get('header time').text()).toBe('Données synchronisées le 10 décembre 2026');
+    });
+
+    it('says nothing about synchronisation without a successful import', async () => {
+        const wrapper = await mountPage({ lastSyncedAt: null });
+
+        expect(wrapper.find('time').exists()).toBe(false);
+    });
+});

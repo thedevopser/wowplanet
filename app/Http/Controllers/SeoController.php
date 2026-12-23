@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Import\LastSuccessfulImport;
 use App\Application\Services\CharacterSeoService;
 use App\Application\Services\DatabaseQueryService;
 use App\Domain\ValueObjects\ScoreWeights;
@@ -18,6 +19,7 @@ class SeoController extends Controller
     public function __construct(
         private readonly CharacterSeoService $characterSeoService,
         private readonly DatabaseQueryService $databaseQueryService,
+        private readonly LastSuccessfulImport $lastSuccessfulImport,
     ) {}
 
     public function home(): InertiaResponse
@@ -25,6 +27,7 @@ class SeoController extends Controller
         return Inertia::render('HomePage', [
             'meta' => $this->characterSeoService->getHomeMeta(),
             'counts' => $this->databaseQueryService->cachedCounts(),
+            'lastSyncedAt' => $this->lastSuccessfulImport->latest()?->toIso8601String(),
         ]);
     }
 

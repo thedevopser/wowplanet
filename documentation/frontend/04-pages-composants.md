@@ -84,7 +84,8 @@ Chaque page est rendue par un contrôleur, sous le nom de son fichier, pour une 
 | `admin/FailedJobList.vue` | Jobs échoués avec leur classe, leur motif et leur date, et les boutons de relance et de suppression. La confirmation est portée par la page. |
 | `admin/ApplicationErrorList.vue` | Dernières erreurs applicatives, horodatées, avec l'endroit où l'exception a été levée. |
 | `admin/ReferenceFileList.vue` | Inventaire des fichiers du magasin de référence : taille, état (`live`, `obsolete`, `orphan`), chargement d'origine, sélection et suppression. Seuls un fichier obsolète et un orphelin s'attrapent par une case ; un fichier en service ne se supprime qu'un par un, par son bouton. Signale à part les chargements dont le fichier a disparu du disque. |
-| `DatabasePageHeader.vue` | En-tête commun aux pages de base de données : titre en `h1`, sous-titre facultatif et nombre d'éléments, sur un liseré à la couleur de la dimension. |
+| `DatabasePageHeader.vue` | En-tête commun aux pages de base de données : titre en `h1`, sous-titre facultatif et nombre d'éléments, sur un liseré à la couleur de la dimension, puis la date de synchronisation sur toute la largeur. |
+| `SynchronisationDate.vue` | « Données synchronisées le … » dans une balise `time`, à partir de la prop `lastSyncedAt` (date ISO de la fin du dernier import abouti) que reçoivent l'accueil et les pages de la base. La date se formate en UTC, le fuseau du `lastmod` du sitemap : le jour affiché est celui du sitemap, et le rendu serveur reste identique à l'hydratation quel que soit le fuseau du lecteur. Sans import abouti, rien n'est rendu. |
 | `DatabasePagination.vue` | Composant de pagination réutilisable pour les listes de la base de données. |
 
 ### Onglets de la page personnage

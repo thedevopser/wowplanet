@@ -12,11 +12,13 @@
             <span data-count class="block text-2xl font-bold tabular-nums text-default sm:text-3xl">{{ count.toLocaleString(locale) }}</span>
             <span class="text-sm text-muted">{{ countLabel }}</span>
         </p>
+        <SynchronisationDate v-if="syncedAt" :synced-at="syncedAt" class="basis-full" />
     </header>
 </template>
 
 <script setup>
 import { computed } from 'vue';
+import SynchronisationDate from './SynchronisationDate.vue';
 import { dimensionColor, UnknownWowColorError } from '../utils/wowColors';
 import { useActiveLocale } from '../composables/useActiveLocale';
 
@@ -28,6 +30,7 @@ const props = defineProps({
     count: { type: Number, default: 0 },
     countLabel: { type: String, default: '' },
     dimension: { type: String, default: '' },
+    syncedAt: { type: String, default: null },
 });
 
 const color = computed(() => {

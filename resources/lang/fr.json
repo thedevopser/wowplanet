@@ -232,6 +232,7 @@
     "database.slots.WEAPON": "Arme",
     "database.slots.WEAPONOFFHAND": "Arme en main gauche",
     "database.slots.WRIST": "Poignets",
+    "database.synced_at": "Données synchronisées le :date",
     "database.unknown": "Inconnu",
     "discord.join": "Rejoindre le Discord",
     "discord.message": "Propose des fonctionnalités, signale un bug, échange avec les joueurs.",

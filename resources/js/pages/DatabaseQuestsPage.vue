@@ -19,6 +19,7 @@
             :count="total"
             :count-label="$t('database.quests.count_label')"
             dimension="quests"
+            :synced-at="lastSyncedAt"
         />
 
         <SearchFilter
@@ -106,6 +107,7 @@ const props = defineProps({
     total: { type: Number, default: 0 },
     current_page: { type: Number, default: 1 },
     last_page: { type: Number, default: 1 },
+    lastSyncedAt: { type: String, default: null },
 });
 
 const search = ref(props.search ?? '');

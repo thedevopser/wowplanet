@@ -232,6 +232,7 @@
     "database.slots.WEAPON": "Weapon",
     "database.slots.WEAPONOFFHAND": "Off-hand weapon",
     "database.slots.WRIST": "Wrist",
+    "database.synced_at": "Data synchronised on :date",
     "database.unknown": "Unknown",
     "discord.join": "Join the Discord",
     "discord.message": "Suggest features, report a bug, chat with other players.",

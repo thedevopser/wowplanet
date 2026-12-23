@@ -22,6 +22,7 @@
             <p class="text-base leading-relaxed text-muted sm:text-lg">
                 {{ $t('database.index.intro') }}
             </p>
+            <SynchronisationDate :synced-at="lastSyncedAt" class="mt-3" />
         </div>
 
         <ul class="mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -64,6 +65,7 @@ export default {
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import CategoryIcon from '../components/CategoryIcon.vue';
+import SynchronisationDate from '../components/SynchronisationDate.vue';
 import Card from '../components/ui/Card.vue';
 import { useWowColor } from '../composables/useWowColor';
 import { dimensionColor } from '../utils/wowColors';
@@ -83,6 +85,7 @@ const SECTIONS = [
 defineProps({
     meta: { type: Object, required: true },
     counts: { type: Object, default: () => ({}) },
+    lastSyncedAt: { type: String, default: null },
 });
 
 const { readable } = useWowColor();

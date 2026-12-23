@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Import\LastSuccessfulImport;
 use App\Application\Services\DatabaseQueryService;
 use App\Application\Services\DatabaseSeoService;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +18,7 @@ class DatabaseController extends Controller
     public function __construct(
         private readonly DatabaseSeoService $databaseSeoService,
         private readonly DatabaseQueryService $databaseQueryService,
+        private readonly LastSuccessfulImport $lastSuccessfulImport,
     ) {}
 
     public function index(): InertiaResponse
@@ -177,6 +179,7 @@ class DatabaseController extends Controller
         return [
             'counts' => $this->databaseQueryService->cachedCounts(...),
             'subCategories' => $this->databaseQueryService->cachedSubcategories(...),
+            'lastSyncedAt' => fn (): ?string => $this->lastSuccessfulImport->latest()?->toIso8601String(),
         ];
     }
 

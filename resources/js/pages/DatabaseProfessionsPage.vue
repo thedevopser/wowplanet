@@ -20,6 +20,7 @@
                 :count="total_recipes"
                 :count-label="$t('database.professions.count_label')"
                 dimension="professions"
+                :synced-at="lastSyncedAt"
             />
 
             <section v-for="group in professionGroups" :key="group.title" class="space-y-3">
@@ -50,6 +51,7 @@
                 :count="recipeTotal"
                 :count-label="$t('database.professions.count_label')"
                 dimension="professions"
+                :synced-at="lastSyncedAt"
             />
 
             <div v-if="recipeExpansions.length" role="group" aria-label="Extension" class="flex flex-wrap gap-2">
@@ -167,6 +169,7 @@ const props = defineProps({
     total_recipes: { type: Number, default: 0 },
     // Profession detail: { items, expansions, profession, total, current_page, last_page }, or null on the list.
     recipes: { type: Object, default: null },
+    lastSyncedAt: { type: String, default: null },
 });
 
 const { readable, safe } = useWowColor();
