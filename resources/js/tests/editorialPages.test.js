@@ -31,7 +31,7 @@ describe.each([['CguPage', CguPage, {}], ['FaqPage', FaqPage, faqProps], ['Priva
     });
 });
 
-describe.each(['CguPage', 'FaqPage', 'PrivacyPage', 'AddonsPage'])('%s', (name) => {
+describe.each(['CguPage', 'FaqPage', 'PrivacyPage', 'AddonsPage', 'AboutPage'])('%s', (name) => {
     it('takes its colours from the tokens, never from a raw palette', () => {
         const source = readFileSync(resolve(__dirname, `../pages/${name}.vue`), 'utf8');
 

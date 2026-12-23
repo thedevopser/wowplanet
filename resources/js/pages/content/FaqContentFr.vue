@@ -68,11 +68,9 @@
             not&eacute;s &agrave; la <strong>difficult&eacute; maximale atteinte</strong>, boss par boss&nbsp;:
             un raid termin&eacute; en normal vaut la moiti&eacute; du m&ecirc;me raid termin&eacute; en mythique.
         </p>
-        <p>
-            Une dimension <strong>sans aucune donn&eacute;e</strong> — vous ne raidez pas, vous n&rsquo;avez pas
-            de m&eacute;tier — ne compte pas pour z&eacute;ro&nbsp;: elle sort du calcul et son poids est redistribu&eacute;.
-            Le <strong>PvP n&rsquo;entre pas</strong> dans le score&nbsp;: il ne concerne qu&rsquo;une partie des
-            joueurs et p&eacute;naliserait injustement les profils PvE. Il reste consultable dans son onglet et dans les classements.
+        <p data-score-method>
+            Le poids de chaque dimension, le sort d&rsquo;une dimension sans donn&eacute;es et la place du PvP sont d&eacute;taill&eacute;s
+            sur la page <a href="/a-propos#score">&Agrave; propos</a>.
         </p>
         <p>
             Le r&eacute;sultat est visualis&eacute; sous forme de <strong>radar chart</strong> et peut &ecirc;tre

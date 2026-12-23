@@ -18,6 +18,7 @@ use InvalidArgumentException;
  * @phpstan-type WebApplicationJsonLd array{'@type': string, '@id': string, name: string, url: string, description: string, applicationCategory: string, operatingSystem: string, inLanguage: string, isAccessibleForFree: bool, offers: OfferJsonLd, about: VideoGameJsonLd, publisher: IdReference}
  * @phpstan-type HomeGraphJsonLd array{'@context': string, '@graph': array{OrganizationJsonLd, WebSiteJsonLd, WebApplicationJsonLd}}
  * @phpstan-type WebPageJsonLd array{'@context': string, '@type': string, '@id': string, name: string, url: string, inLanguage: string, isPartOf: IdReference, breadcrumb: BreadcrumbJsonLd}
+ * @phpstan-type AboutPageJsonLd array{'@context': string, '@type': string, '@id': string, name: string, url: string, inLanguage: string, isPartOf: IdReference, breadcrumb: BreadcrumbJsonLd, about: IdReference}
  * @phpstan-type Person array{name: string, description: string, image: ?string}
  * @phpstan-type PersonJsonLd array{'@type': string, name: string, description: string, image: ?string}
  * @phpstan-type ProfilePageJsonLd array{'@context': string, '@type': string, name: string, url: string, inLanguage: string, mainEntity: PersonJsonLd, isPartOf: IdReference, about: VideoGameJsonLd, breadcrumb: BreadcrumbJsonLd}
@@ -132,6 +133,19 @@ final class StructuredData
     }
 
     /**
+     * @param  BreadcrumbJsonLd  $breadcrumb
+     * @return AboutPageJsonLd
+     */
+    public static function aboutPage(string $siteUrl, string $url, string $name, string $language, array $breadcrumb): array
+    {
+        return [
+            ...self::webPage($siteUrl, $url, $name, $language, $breadcrumb),
+            '@type' => 'AboutPage',
+            'about' => ['@id' => self::organizationId($siteUrl)],
+        ];
+    }
+
+    /**
      * @param  Person  $person
      * @param  BreadcrumbJsonLd  $breadcrumb
      * @return ProfilePageJsonLd
@@ -152,7 +166,7 @@ final class StructuredData
     }
 
     /**
-     * @param  HomeGraphJsonLd|WebPageJsonLd|ProfilePageJsonLd  $jsonLd
+     * @param  HomeGraphJsonLd|WebPageJsonLd|AboutPageJsonLd|ProfilePageJsonLd  $jsonLd
      */
     public static function encode(array $jsonLd): string
     {

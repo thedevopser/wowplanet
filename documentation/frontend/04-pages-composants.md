@@ -36,6 +36,7 @@ Chaque page est rendue par un contrôleur, sous le nom de son fichier, pour une 
 | `PrivacyPage.vue` | `/privacy` | Politique de confidentialité. |
 | `CguPage.vue` | `/cgu` | Conditions générales d'utilisation. |
 | `AddonsPage.vue` | `/addons` | Présentation des add-ons. |
+| `AboutPage.vue` | `/a-propos` | Éditeur du site, sources des données et pondération du score. Le texte éditeur est la clé `about.publisher.text` des fichiers de langue, découpée en paragraphes sur les lignes vides : il se réécrit sans toucher au composant. La date du dernier import (`lastImport`, mention omise quand elle vaut `null`) et les poids du score (`scoreWeights`, affichés en pourcentage) viennent du serveur. |
 | `AdminDashboardPage.vue` | `/admin` | Tableau de bord de l'administration. Ouvre sur le bandeau de détection de patch, chargé par `<Deferred>` : la page se rend d'abord, la comparaison des builds arrive ensuite. |
 | `AdminImportsPage.vue` | `/admin/imports` | Lancement et suivi des imports de données Blizzard. |
 | `AdminHistoryPage.vue` | `/admin/history` | Historique chronologique des imports, paginé. Cocher deux imports ouvre leur comparaison. |

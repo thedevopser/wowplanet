@@ -71,6 +71,19 @@ class SeoController extends Controller
         ]);
     }
 
+    public function aboutPage(): InertiaResponse
+    {
+        return Inertia::render('AboutPage', [
+            'meta' => $this->characterSeoService->getStaticPageMeta('a-propos'),
+            'lastImport' => $this->lastSuccessfulImport->latest()?->toIso8601String(),
+            'scoreWeights' => array_map(
+                static fn (string $dimension, float $weight): array => ['dimension' => $dimension, 'weight' => $weight],
+                array_keys(ScoreWeights::WEIGHTS),
+                ScoreWeights::WEIGHTS,
+            ),
+        ]);
+    }
+
     public function sitemap(): Response
     {
         $xml = $this->characterSeoService->generateSitemapIndex();

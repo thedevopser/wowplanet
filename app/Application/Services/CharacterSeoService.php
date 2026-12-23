@@ -28,6 +28,8 @@ use Spatie\Sitemap\Tags\Sitemap as SitemapTag;
  */
 class CharacterSeoService
 {
+    private const string ABOUT_PAGE = 'a-propos';
+
     /** @var array<string, string> */
     private const array STATIC_PAGE_KEYS = [
         'faq' => 'faq',
@@ -35,6 +37,7 @@ class CharacterSeoService
         'privacy' => 'privacy',
         'classements-pvp' => 'pvp',
         'addons' => 'addons',
+        self::ABOUT_PAGE => 'about',
     ];
 
     /** @var array<string, string> */
@@ -101,6 +104,7 @@ class CharacterSeoService
         $canonicalUrl = $this->localizedUrls->current('/'.$page);
         $jsonLd = match (true) {
             $page === 'faq' => $this->getFaqJsonLd($appUrl),
+            $page === self::ABOUT_PAGE => $this->getAboutJsonLd($appUrl, $canonicalUrl, $title),
             isset(self::BREADCRUMB_LABEL_KEYS[$page]) => $this->getWebPageJsonLd($appUrl, $canonicalUrl, $title, __(self::BREADCRUMB_LABEL_KEYS[$page])),
             default => null,
         };
@@ -293,6 +297,17 @@ class CharacterSeoService
             $title,
             AppLocale::current()->value,
             $this->breadcrumbTo($breadcrumbLabel, $canonicalUrl),
+        ));
+    }
+
+    private function getAboutJsonLd(string $appUrl, string $canonicalUrl, string $title): string
+    {
+        return StructuredData::encode(StructuredData::aboutPage(
+            $appUrl,
+            $canonicalUrl,
+            $title,
+            AppLocale::current()->value,
+            $this->breadcrumbTo(__('nav.about'), $canonicalUrl),
         ));
     }
 

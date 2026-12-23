@@ -126,6 +126,14 @@ describe('FaqPage', () => {
         expect(section.findAll('[data-score-dimension]').map((item) => item.text())).toEqual(['Quêtes', 'Raids', 'Garde-robe']);
     });
 
+    it('leaves the method of the score to the about page', async () => {
+        const wrapper = await mountFaqPage();
+        const method = wrapper.get('#quest-ce-que-le-score [data-score-method]');
+
+        expect(method.get('a').attributes('href')).toBe('/a-propos#score');
+        expect(wrapper.get('#quest-ce-que-le-score').text()).not.toContain('redistribu');
+    });
+
     it('shows no accessibility violation that axe can detect', async () => {
         const wrapper = await mountFaqPage();
 
@@ -152,5 +160,11 @@ describe('FaqPage in english', () => {
         expect(wrapper.get('#quest-ce-que-le-score').text()).toContain('over 9 dimensions');
         expect(wrapper.findAll('[data-score-dimension]').map((item) => item.text())).toContain('Appearances');
         expect(wrapper.text()).not.toMatch(roundedFigure);
+    });
+
+    it('leaves the method of the score to the english about page', async () => {
+        const wrapper = await mountWithPlugins(FaqPage, { locale: 'en', props });
+
+        expect(wrapper.get('#quest-ce-que-le-score [data-score-method] a').attributes('href')).toBe('/en/about#score');
     });
 });

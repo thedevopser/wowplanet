@@ -89,6 +89,22 @@ test('web page is identified by its url and belongs to the website', function ()
     ]);
 });
 
+test('about page describes the organization of the home page, within the website', function (): void {
+    $breadcrumb = StructuredData::breadcrumb([['name' => 'WowPlanet', 'url' => STRUCTURED_DATA_SITE_URL]]);
+
+    expect(StructuredData::aboutPage(STRUCTURED_DATA_SITE_URL, STRUCTURED_DATA_SITE_URL.'/a-propos', 'À propos | WowPlanet', 'fr', $breadcrumb))->toBe([
+        '@context' => 'https://schema.org',
+        '@type' => 'AboutPage',
+        '@id' => 'https://wowplanet.fr/a-propos#webpage',
+        'name' => 'À propos | WowPlanet',
+        'url' => 'https://wowplanet.fr/a-propos',
+        'inLanguage' => 'fr',
+        'isPartOf' => ['@id' => 'https://wowplanet.fr/#website'],
+        'breadcrumb' => $breadcrumb,
+        'about' => ['@id' => 'https://wowplanet.fr/#organization'],
+    ]);
+});
+
 test('profile page describes the character as a person within the website', function (): void {
     $breadcrumb = StructuredData::breadcrumb([['name' => 'Thrall', 'url' => STRUCTURED_DATA_SITE_URL.'/character/hyjal/thrall']]);
 

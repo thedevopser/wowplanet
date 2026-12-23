@@ -38,7 +38,7 @@ describe('AppFooterInertia', () => {
         const wrapper = mount(AppFooterInertia);
         const about = wrapper.find('nav[aria-labelledby="footer-about"]');
 
-        expect(about.findAll('a').map((a) => a.attributes('href'))).toEqual(expect.arrayContaining(['/faq', '/addons', '/privacy', '/cgu']));
+        expect(about.findAll('a').map((a) => a.attributes('href'))).toEqual(expect.arrayContaining(['/faq', '/addons', '/a-propos', '/privacy', '/cgu']));
     });
 
     it('opens the Discord invitation in a safe new tab', () => {
@@ -77,5 +77,6 @@ describe('AppFooterInertia in english', () => {
         expect(wrapper.text()).toContain('Unofficial fan site');
         expect(wrapper.find('a[href="/en/database"]').text()).toBe('Database');
         expect(wrapper.find('a[href="/en/terms"]').text()).toBe('Terms of use');
+        expect(wrapper.find('a[href="/en/about"]').text()).toBe('About');
     });
 });

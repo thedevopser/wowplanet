@@ -48,11 +48,9 @@
             Raids are rated at the <strong>highest difficulty reached</strong>, boss by boss:
             a raid cleared in Normal is worth half of the same raid cleared in Mythic.
         </p>
-        <p>
-            A dimension <strong>without any data</strong> (you do not raid, you have no profession) does not count as zero:
-            it leaves the calculation and its weight is shared out among the others.
-            <strong>PvP is not part</strong> of the score: it only concerns some players and would unfairly penalize PvE profiles.
-            You can still see it in its tab and in the leaderboards.
+        <p data-score-method>
+            The weight of each dimension, what happens to a dimension without data and where PvP stands are detailed
+            on the <a href="/en/about#score">About</a> page.
         </p>
         <p>
             The result is shown as a <strong>radar chart</strong> and can be <strong>shared on Discord</strong>.
