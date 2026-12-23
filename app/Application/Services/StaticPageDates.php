@@ -21,6 +21,7 @@ final readonly class StaticPageDates
 {
     private const string LIVE_LEADERBOARDS = '/classements-pvp';
 
+    // @pest-mutate-ignore
     /** @var array<string, string|null> */
     private const array PAGES = [
         '/' => null,

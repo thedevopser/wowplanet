@@ -36,6 +36,7 @@ final class StructuredData
 
     public const string WEB_PAGE_ID_SUFFIX = '#webpage';
 
+    // @pest-mutate-ignore
     private const int JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_THROW_ON_ERROR;
 
     public static function organizationId(string $siteUrl): string

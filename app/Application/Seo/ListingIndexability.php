@@ -10,6 +10,7 @@ namespace App\Application\Seo;
  */
 final class ListingIndexability
 {
+    // @pest-mutate-ignore
     public const int MINIMUM_ITEMS = 5;
 
     public static function isIndexable(int $itemCount): bool

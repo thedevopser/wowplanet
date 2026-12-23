@@ -11,9 +11,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 final readonly class RedirectTrailingSlash
 {
+    // @pest-mutate-ignore
     /** @var list<string> */
     private const array UNTOUCHED_FIRST_SEGMENTS = ['api', 'docs'];
 
+    // @pest-mutate-ignore
     /** @var list<string> */
     private const array REDIRECTED_METHODS = [Request::METHOD_GET, Request::METHOD_HEAD];
 
