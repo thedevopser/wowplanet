@@ -93,3 +93,14 @@ app/Application/Import/LastSuccessfulImport.php
 
 # The last-modified date of each page outside the database, stable from one sitemap to the next.
 app/Application/Services/StaticPageDates.php
+
+# How the raw sources of the taxonomy group into ways of obtaining an item, and which three
+# lead a listing.
+app/Domain/Services/ObtainingSources.php
+
+# The facts a listing introduction may be built from: no negative count, no scope without a
+# label, no cut a collection does not offer.
+app/Application/Seo/ListingFacts.php
+
+# The opening sentence of a listing, never cut short when no source is known.
+app/Application/Seo/ListingIntroduction.php

@@ -18,6 +18,7 @@ final class ObtainingSources
     // @pest-mutate-ignore
     public const int MAIN_SOURCES_LIMIT = 3;
 
+    // @pest-mutate-ignore
     private const array EXACT = [
         'Vendor' => ObtainingSource::Vendor,
         'Achievement' => ObtainingSource::Achievement,
@@ -82,12 +83,14 @@ final class ObtainingSources
         'Blizzcon' => ObtainingSource::Promotion,
     ];
 
+    // @pest-mutate-ignore
     private const array PREFIXES = [
         'Renown: ' => ObtainingSource::Reputation,
         'World Drop: ' => ObtainingSource::WorldDrop,
         'Trading Post' => ObtainingSource::TradingPost,
     ];
 
+    // @pest-mutate-ignore
     private const array SUFFIXES = [
         ' Vendor' => ObtainingSource::Vendor,
         ' Vendors' => ObtainingSource::Vendor,
