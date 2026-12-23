@@ -199,6 +199,18 @@ Règle pure qui dit si une liste de la base mérite l'index : à partir de `MINI
 
 ---
 
+## `StructuredData` (`app/Application/Seo/`)
+
+Les blocs JSON-LD de l'accueil, des pages statiques et des fiches personnage, construits par des fonctions pures : `CharacterSeoService` leur passe l'adresse du site, la langue de la page et ses textes, puis publie le résultat dans `meta.jsonLd`. Les formes sont déclarées par des alias `@phpstan-type` sur la classe.
+
+L'accueil publie un seul graphe (`homeGraph()`) où `Organization`, `WebSite` et `WebApplication` sont reliés par leur `@id` : le site et l'application désignent l'organisation comme éditeur. Ces identifiants sont fixes, ancrés sur la racine du site quelle que soit la langue : `organizationId()` rend `<APP_URL>/#organization`, `websiteId()` rend `<APP_URL>/#website`. Une page qui veut se rattacher à l'éditeur ou au site passe par ces deux méthodes plutôt que de réécrire l'adresse. Une adresse de site relative ou terminée par une barre oblique lève `InvalidArgumentException`.
+
+`/addons` et `/classements-pvp` publient une `WebPage` (`webPage()`), identifiée par son URL canonique suivie de `#webpage`, nommée par le title réellement rendu, et rattachée au `WebSite`. Son fil d'Ariane (`breadcrumb()`, numéroté à partir de 1, jamais vide) part de l'accueil dans la langue de la page et finit sur le libellé de la page dans la navigation (`nav.addons`, `nav.pvp`). La fiche personnage garde sa `ProfilePage` (`profilePage()`), rattachée elle aussi au `WebSite`, avec un fil d'Ariane de l'accueil au personnage.
+
+Aucune propriété non confirmée n'est publiée : ni `logo`, ni `sameAs`, ni `SearchAction`. `encode()` sérialise sans échapper les barres obliques ni les accents, mais échappe `<` et `>`, ce qui empêche un nom de fermer la balise `<script>` qui porte le bloc.
+
+---
+
 ## `UserCharacterService`
 
 Gère l'authentification OAuth2 Battle.net et récupère la liste des personnages du compte.

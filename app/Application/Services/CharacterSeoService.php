@@ -6,6 +6,7 @@ namespace App\Application\Services;
 
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Seo\RobotsDirective;
+use App\Application\Seo\StructuredData;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
 use App\Models\CharacterVisit;
@@ -20,6 +21,9 @@ use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\SitemapIndex;
 use Spatie\Sitemap\Tags\Url;
 
+/**
+ * @phpstan-import-type BreadcrumbJsonLd from StructuredData
+ */
 class CharacterSeoService
 {
     /** @var array<string, string> */
@@ -29,6 +33,12 @@ class CharacterSeoService
         'privacy' => 'privacy',
         'classements-pvp' => 'pvp',
         'addons' => 'addons',
+    ];
+
+    /** @var array<string, string> */
+    private const array BREADCRUMB_LABEL_KEYS = [
+        'classements-pvp' => 'nav.pvp',
+        'addons' => 'nav.addons',
     ];
 
     public function __construct(private readonly LocalizedUrls $localizedUrls) {}
@@ -82,7 +92,11 @@ class CharacterSeoService
         $description = __('seo.'.$key.'.description');
 
         $canonicalUrl = $this->localizedUrls->current('/'.$page);
-        $jsonLd = $page === 'faq' ? $this->getFaqJsonLd($appUrl) : null;
+        $jsonLd = match (true) {
+            $page === 'faq' => $this->getFaqJsonLd($appUrl),
+            isset(self::BREADCRUMB_LABEL_KEYS[$page]) => $this->getWebPageJsonLd($appUrl, $canonicalUrl, $title, __(self::BREADCRUMB_LABEL_KEYS[$page])),
+            default => null,
+        };
 
         return [
             'title' => $title,
@@ -277,26 +291,33 @@ class CharacterSeoService
 
     private function getHomeJsonLd(string $appUrl): string
     {
-        return (string) json_encode([
-            '@context' => 'https://schema.org',
-            '@type' => 'WebApplication',
-            'name' => 'WowPlanet',
-            'url' => $appUrl,
-            'description' => __('seo.home.json_ld_description'),
-            'applicationCategory' => 'GameApplication',
-            'operatingSystem' => 'Web',
-            'inLanguage' => AppLocale::current()->value,
-            'offers' => [
-                '@type' => 'Offer',
-                'price' => '0',
-                'priceCurrency' => 'EUR',
-            ],
-            'about' => [
-                '@type' => 'VideoGame',
-                'name' => 'World of Warcraft',
-                'gamePlatform' => 'PC',
-            ],
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+        return StructuredData::encode(StructuredData::homeGraph(
+            $appUrl,
+            AppLocale::current()->value,
+            __('seo.home.json_ld_description'),
+        ));
+    }
+
+    private function getWebPageJsonLd(string $appUrl, string $canonicalUrl, string $title, string $breadcrumbLabel): string
+    {
+        return StructuredData::encode(StructuredData::webPage(
+            $appUrl,
+            $canonicalUrl,
+            $title,
+            AppLocale::current()->value,
+            $this->breadcrumbTo($breadcrumbLabel, $canonicalUrl),
+        ));
+    }
+
+    /**
+     * @return BreadcrumbJsonLd
+     */
+    private function breadcrumbTo(string $label, string $url): array
+    {
+        return StructuredData::breadcrumb([
+            ['name' => StructuredData::SITE_NAME, 'url' => $this->localizedUrls->current('/')],
+            ['name' => $label, 'url' => $url],
+        ]);
     }
 
     /**
@@ -304,14 +325,16 @@ class CharacterSeoService
      */
     private function getCharacterJsonLd(array $charData, string $url): string
     {
-        return (string) json_encode([
-            '@context' => 'https://schema.org',
-            '@type' => 'ProfilePage',
-            'name' => ($charData['name']).' - WowPlanet',
-            'url' => $url,
-            'mainEntity' => [
-                '@type' => 'Person',
-                'name' => (string) $charData['name'],
+        /** @var string $appUrl */
+        $appUrl = config('app.url', '');
+        $characterName = (string) $charData['name'];
+
+        return StructuredData::encode(StructuredData::profilePage(
+            rtrim($appUrl, '/'),
+            $url,
+            AppLocale::current()->value,
+            [
+                'name' => $characterName,
                 'description' => __('seo.character.json_ld_description', [
                     'race' => (string) ($charData['race'] ?? ''),
                     'class' => (string) ($charData['class'] ?? ''),
@@ -320,15 +343,8 @@ class CharacterSeoService
                 ]),
                 'image' => ((string) ($charData['avatarUrl'] ?? '')) ?: null,
             ],
-            'isPartOf' => [
-                '@type' => 'WebApplication',
-                'name' => 'WowPlanet',
-            ],
-            'about' => [
-                '@type' => 'VideoGame',
-                'name' => 'World of Warcraft',
-            ],
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG);
+            $this->breadcrumbTo($characterName, $url),
+        ));
     }
 
     private function getFaqJsonLd(string $appUrl): string

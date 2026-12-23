@@ -98,14 +98,14 @@ test('privacy page renders PrivacyPage via inertia with unique meta', function (
         );
 });
 
-test('addons page renders AddonsPage via inertia with unique meta', function (): void {
+test('addons page renders AddonsPage via inertia with unique meta and json-ld', function (): void {
     $this->get('/addons')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->component('AddonsPage')
             ->where('meta.title', 'Addons WoW : MapTidy, WhatTodo, TankTruckReverse | WowPlanet')
             ->where('meta.canonicalUrl', rtrim((string) config('app.url'), '/').'/addons')
-            ->where('meta.jsonLd', null)
+            ->has('meta.jsonLd')
         );
 });
 
