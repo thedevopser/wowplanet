@@ -322,7 +322,13 @@ Ajoute les en-têtes de sécurité HTTP à chaque réponse :
 | `Strict-Transport-Security` | Uniquement en production (HSTS) |
 | `Content-Security-Policy` | Uniquement en production |
 
-La politique n'autorise aucun script inline, à une exception près : le script de démarrage du thème, admis par son empreinte `sha256` que fournit `ThemeBootScript::cspSource()`. Modifier `resources/js/themeBoot.js` met l'empreinte à jour d'elle-même, puisqu'elle est calculée sur le texte servi.
+La politique n'autorise aucun script inline, à une exception près : le script de démarrage du thème, admis par son empreinte `sha256` que fournit `ThemeBootScript::cspSource()`. Modifier `resources/js/themeBoot.js` met l'empreinte à jour d'elle-même, puisqu'elle est calculée sur le texte servi. Elle interdit aussi les plugins (`object-src 'none'`) et toute balise `<base>` qui pointerait hors du site (`base-uri 'self'`).
+
+### `RedirectTrailingSlash`
+
+Middleware global, placé après la confiance accordée au proxy et après `SecurityHeaders`. Une requête `GET` ou `HEAD` dont le chemin finit par une barre oblique (`/faq/`, `/en/`) est redirigée en 301 vers la même adresse sans elle, query string comprise : sans cela Laravel servait la même page sous deux adresses. La racine `/` n'est pas touchée, ni les chemins sous `/api/` et `/docs/`, qui gardent leur propre routage. La redirection est absolue, construite sur le schéma et l'hôte de la requête : derrière Traefik, elle garde le `https` du visiteur, et un chemin comme `//autre-site/` reste sur le site. Les autres méthodes passent sans redirection, un 301 changeant un `POST` en `GET`.
+
+Sous FrankenPHP, rien en amont ne retire la barre oblique : c'est ce middleware qui le fait. Le client de test de Laravel la retire de l'URI avant d'envoyer la requête, si bien que les tests passent la requête directement au noyau HTTP.
 
 ## Langues (`app/Http/Localization/`)
 

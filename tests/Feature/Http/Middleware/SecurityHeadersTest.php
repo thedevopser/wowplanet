@@ -38,3 +38,30 @@ test('the production content security policy no longer opens the door to Google 
 test('no content security policy is sent outside production', function (): void {
     expect($this->get('/faq')->headers->has('Content-Security-Policy'))->toBeFalse();
 });
+
+test('the production content security policy forbids plugins and foreign base urls', function (): void {
+    $this->app['env'] = 'production';
+
+    $policy = (string) $this->get('/faq')->headers->get('Content-Security-Policy');
+
+    expect($policy)->toContain("object-src 'none';")
+        ->toContain("base-uri 'self';");
+});
+
+test('the production content security policy keeps every other directive', function (): void {
+    $this->app['env'] = 'production';
+
+    $policy = (string) $this->get('/faq')->headers->get('Content-Security-Policy');
+
+    expect($policy)->toBe(
+        "default-src 'self'; "
+        .sprintf("script-src 'self' %s https://umami.wowplanet.fr https://wow.zamimg.com; ", (new ThemeBootScript)->cspSource())
+        ."style-src 'self' 'unsafe-inline' https://wow.zamimg.com; "
+        ."font-src 'self'; "
+        ."img-src 'self' https://wow.zamimg.com https://render.worldofwarcraft.com data:; "
+        ."connect-src 'self' https://umami.wowplanet.fr https://nether.wowhead.com; "
+        ."object-src 'none'; "
+        ."base-uri 'self'; "
+        ."frame-ancestors 'none';"
+    );
+});
