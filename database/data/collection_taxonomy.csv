@@ -1245,7 +1245,9 @@ mount,2193,"The War Within",Renown,true
 mount,2194,"The War Within","Zone Feature",true
 mount,2198,"Past Limited Time","Trading Post Originals",true
 mount,2199,Promotion,"Twitch Drops",true
+mount,2200,,,true
 mount,2201,"Past Limited Time","Trading Post Originals",true
+mount,2202,,,true
 mount,2203,Promotion,"Twitch Drops",true
 mount,2204,"The War Within","Dungeon Drop",true
 mount,2205,"The War Within","Rare Spawn",true
@@ -1619,6 +1621,7 @@ mount,2988,Midnight,Vendor,true
 mount,2990,Midnight,Vendor,true
 mount,2994,"Past Limited Time","Trading Post Originals",true
 mount,2999,,,true
+mount,3000,,,true
 mount,3002,PVP,"Vicious Saddle",true
 mount,3003,PVP,"Vicious Saddle",true
 mount,3004,,,true
@@ -1666,6 +1669,9 @@ mount,3107,"World Events","Trading Post",true
 mount,3119,"World Events","Trading Post",true
 mount,3125,"World Events","Trading Post",true
 mount,3133,,,true
+mount,3134,,,true
+mount,3135,,,true
+mount,3136,,,true
 mount,3137,Midnight,Vendor,true
 mount,3138,,,true
 mount,3139,,,true
@@ -1673,6 +1679,13 @@ mount,3141,,,true
 mount,3142,,,true
 mount,3143,,,true
 mount,3144,Midnight,"Nemesis Drop",true
+mount,3161,,,true
+mount,3162,,,true
+mount,3163,,,true
+mount,3164,,,true
+mount,3172,,,true
+mount,3175,,,true
+mount,3176,,,true
 pet,39,Profession,Engineering,true
 pet,40,Classic,"Alliance Vendor",true
 pet,41,Classic,"Alliance Vendor",true
@@ -1899,7 +1912,7 @@ pet,343,"World Event","Darkmoon Faire",true
 pet,346,Promotional,"Diablo III",true
 pet,347,Promotional,"Blizzard Store",true
 pet,348,Promotional,"Trading Card Game / Auction House",true
-pet,374,,,true
+pet,374,Classic,"Pet Battle",true
 pet,378,,,true
 pet,379,,,true
 pet,380,,,true
@@ -3854,7 +3867,16 @@ pet,5133,Midnight,Treasure,true
 pet,5134,Midnight,"Mysterious Mixing",true
 pet,5137,Midnight,"Rare Drop",true
 pet,5164,Midnight,Riddle,true
+pet,5168,,,true
+pet,5169,,,true
+pet,5170,,,true
+pet,5171,,,true
 pet,5173,,,true
+pet,5184,,,true
+pet,5185,,,true
+pet,5186,,,true
+pet,5187,,,true
+pet,5188,,,true
 decor,80,Neighbourhoods,"Neighbourhood Vendor",true
 decor,81,Neighbourhoods,"Neighbourhood Vendor",true
 decor,126,"Warlords of Draenor","Alliance Garrison Vendor",true
@@ -5537,25 +5559,25 @@ decor,15063,Midnight,"Renown: Silvermoon Court",true
 decor,15064,Midnight,Delves,true
 decor,15065,Midnight,"Renown: Silvermoon Court",true
 decor,15069,Midnight,"Dungeon Drop",true
-decor,15070,Neighbourhoods,,true
+decor,15070,Neighbourhoods,"Twitch Drops",true
 decor,15071,Midnight,Quest,true
-decor,15072,Neighbourhoods,,true
-decor,15073,Neighbourhoods,,true
-decor,15074,Neighbourhoods,,true
+decor,15072,Neighbourhoods,"Twitch Drops",true
+decor,15073,Neighbourhoods,"Twitch Drops",true
+decor,15074,Neighbourhoods,"Twitch Drops",true
 decor,15140,Promotion,"Blizzard Store",true
 decor,15141,Promotion,"Blizzard Store",true
-decor,15142,Neighbourhoods,,true
-decor,15143,Neighbourhoods,,true
-decor,15144,Neighbourhoods,,true
-decor,15145,Neighbourhoods,,true
-decor,15146,Neighbourhoods,,true
-decor,15147,Neighbourhoods,,true
-decor,15148,Promotion,"Twitch Drops",false
-decor,15149,Promotion,"Twitch Drops",false
-decor,15150,Neighbourhoods,,true
-decor,15151,Promotion,"Twitch Drops",false
-decor,15152,Neighbourhoods,,true
-decor,15153,Promotion,"Twitch Drops",true
+decor,15142,Neighbourhoods,"Twitch Drops",true
+decor,15143,Neighbourhoods,"Twitch Drops",true
+decor,15144,Neighbourhoods,"Twitch Drops",true
+decor,15145,Neighbourhoods,"Twitch Drops",true
+decor,15146,Neighbourhoods,"Twitch Drops",true
+decor,15147,Neighbourhoods,"Twitch Drops",true
+decor,15148,Neighbourhoods,"Twitch Drops",false
+decor,15149,Neighbourhoods,"Twitch Drops",false
+decor,15150,Neighbourhoods,"Twitch Drops",true
+decor,15151,Neighbourhoods,"Twitch Drops",false
+decor,15152,Neighbourhoods,"Twitch Drops",true
+decor,15153,Neighbourhoods,"Twitch Drops",true
 decor,15155,Midnight,Quest,true
 decor,15156,Midnight,"Renown: Zul'jarra's Forces",true
 decor,15157,Neighbourhoods,"Amani Troll Endeavors",true
@@ -5563,6 +5585,7 @@ decor,15158,Midnight,"Renown: Amani Tribe",true
 decor,15160,Midnight,"Renown: Amani Tribe",true
 decor,15161,Midnight,"Amani Troll Endeavors",true
 decor,15229,Promotion,Fanta,false
+decor,15254,Midnight,Vendor,true
 decor,15260,Midnight,"Renown: Singularity",true
 decor,15261,Neighbourhoods,"Neighbourhood Vendor",true
 decor,15262,Neighbourhoods,"Neighbourhood Vendor",true
@@ -5575,6 +5598,9 @@ decor,15284,Midnight,"Prey Drop",true
 decor,15285,Neighbourhoods,"Amani Troll Endeavors",true
 decor,15286,Neighbourhoods,"Cursed Keepsake",true
 decor,15290,Neighbourhoods,"Neighbourhood Vendor",true
+decor,15294,Midnight,Vendor,true
+decor,15295,Midnight,Vendor,true
+decor,15296,Midnight,Vendor,true
 decor,15339,Undiscovered,"Undiscovered Sources",true
 decor,15399,Midnight,Vendor,true
 decor,15400,Midnight,Vendor,true
@@ -5686,18 +5712,18 @@ decor,16012,Profession,Blacksmithing,true
 decor,16013,Profession,Leatherworking,true
 decor,16014,Profession,Tailoring,true
 decor,16015,Profession,Inscription,true
-decor,16027,Neighbourhoods,,true
-decor,16028,Neighbourhoods,,true
-decor,16029,Neighbourhoods,,true
-decor,16030,Neighbourhoods,,true
-decor,16031,Neighbourhoods,,true
-decor,16032,Neighbourhoods,,true
-decor,16033,Neighbourhoods,,true
-decor,16034,Neighbourhoods,,true
-decor,16035,Neighbourhoods,,true
-decor,16036,Neighbourhoods,,true
-decor,16037,Neighbourhoods,,true
-decor,16038,Neighbourhoods,,true
+decor,16027,Neighbourhoods,"Twitch Drops",true
+decor,16028,Neighbourhoods,"Twitch Drops",true
+decor,16029,Neighbourhoods,"Twitch Drops",true
+decor,16030,Neighbourhoods,"Twitch Drops",true
+decor,16031,Neighbourhoods,"Twitch Drops",true
+decor,16032,Neighbourhoods,"Twitch Drops",true
+decor,16033,Neighbourhoods,"Twitch Drops",true
+decor,16034,Neighbourhoods,"Twitch Drops",true
+decor,16035,Neighbourhoods,"Twitch Drops",true
+decor,16036,Neighbourhoods,"Twitch Drops",true
+decor,16037,Neighbourhoods,"Twitch Drops",true
+decor,16038,Neighbourhoods,"Twitch Drops",true
 decor,16039,Promotion,"Blizzard Store",true
 decor,16082,Profession,Alchemy,true
 decor,16083,Profession,Alchemy,true
@@ -5738,35 +5764,38 @@ decor,16316,Midnight,Vendor,true
 decor,16691,Midnight,Quest,true
 decor,16754,Undiscovered,"Undiscovered Sources",true
 decor,16808,Midnight,Vendor,true
-decor,16811,Neighbourhoods,,true
-decor,16812,Neighbourhoods,,true
-decor,16813,Promotion,"Twitch Drops",false
-decor,16814,Neighbourhoods,,true
-decor,16815,Neighbourhoods,,true
-decor,16816,Neighbourhoods,,true
-decor,16817,Neighbourhoods,,true
-decor,16818,Promotion,"Twitch Drops",false
-decor,16819,Neighbourhoods,,true
-decor,16820,Neighbourhoods,,true
-decor,16821,Neighbourhoods,,true
-decor,16822,Neighbourhoods,,true
+decor,16811,Neighbourhoods,"Twitch Drops",true
+decor,16812,Neighbourhoods,"Twitch Drops",true
+decor,16813,Neighbourhoods,"Twitch Drops",false
+decor,16814,Neighbourhoods,"Twitch Drops",true
+decor,16815,Neighbourhoods,"Twitch Drops",true
+decor,16816,Neighbourhoods,"Twitch Drops",true
+decor,16817,Neighbourhoods,"Twitch Drops",true
+decor,16818,Neighbourhoods,"Twitch Drops",false
+decor,16819,Neighbourhoods,"Twitch Drops",true
+decor,16820,Neighbourhoods,"Twitch Drops",true
+decor,16821,Neighbourhoods,"Twitch Drops",true
+decor,16822,Neighbourhoods,"Twitch Drops",true
 decor,16962,Neighbourhoods,"Niffen Endeavors",true
-decor,16964,Neighbourhoods,,true
-decor,16965,Promotion,"Twitch Drops",false
-decor,16966,Neighbourhoods,,true
-decor,16967,Neighbourhoods,,true
-decor,16968,Neighbourhoods,,true
-decor,16969,Neighbourhoods,,true
-decor,16970,Neighbourhoods,,true
-decor,16971,Neighbourhoods,,true
-decor,16972,Neighbourhoods,,true
-decor,16973,Neighbourhoods,,true
+decor,16964,Neighbourhoods,"Twitch Drops",true
+decor,16965,Neighbourhoods,"Twitch Drops",false
+decor,16966,Neighbourhoods,"Twitch Drops",true
+decor,16967,Neighbourhoods,"Twitch Drops",true
+decor,16968,Neighbourhoods,"Twitch Drops",true
+decor,16969,Neighbourhoods,"Twitch Drops",true
+decor,16970,Neighbourhoods,"Twitch Drops",true
+decor,16971,Neighbourhoods,"Twitch Drops",true
+decor,16972,Neighbourhoods,"Twitch Drops",true
+decor,16973,Neighbourhoods,"Twitch Drops",true
 decor,16974,Promotion,"Blizzard Store",true
 decor,16975,Promotion,"Blizzard Store",true
 decor,16976,Promotion,"Blizzard Store",true
 decor,16977,Promotion,"Blizzard Store",true
 decor,16978,Promotion,"Blizzard Store",true
 decor,17294,Midnight,Quest,true
+decor,17297,Midnight,Vendor,true
+decor,17298,Midnight,Vendor,true
+decor,17299,Midnight,Vendor,true
 decor,17358,Neighbourhoods,"Neighbourhood Vendor",true
 decor,17359,Neighbourhoods,"Neighbourhood Vendor",true
 decor,17439,Midnight,Prey,true
@@ -5883,15 +5912,21 @@ decor,19691,Neighbourhoods,,true
 decor,19763,Midnight,"Decor Duels",true
 decor,19848,Promotion,"Blizzard Store",true
 decor,20166,Neighbourhoods,,true
+decor,20171,"The War Within",Vendor,true
 decor,20332,Neighbourhoods,"Cursed Keepsake",true
 decor,20632,Midnight,"Raid Drop",true
 decor,20679,Midnight,Vendor,true
+decor,20878,"Battle for Azeroth",Vendor,true
+decor,20879,"Battle for Azeroth",Vendor,true
+decor,20880,"Battle for Azeroth",Vendor,true
+decor,20937,Midnight,Vendor,true
 decor,21060,Neighbourhoods,,true
 decor,21061,Neighbourhoods,,true
 decor,21079,Midnight,"Decor Duels",true
 decor,21080,Midnight,"Decor Duels",true
 decor,21101,Midnight,"Decor Duels",true
 decor,21102,Midnight,Vendor,true
+decor,21103,Midnight,Vendor,true
 decor,21106,Midnight,"Decor Duels",true
 decor,21324,Midnight,"Renown: Zul'jarra's Forces",true
 decor,21325,Midnight,"Renown: Zul'jarra's Forces",true
@@ -5907,6 +5942,7 @@ decor,21832,Midnight,Vendor,true
 decor,21833,Midnight,Vendor,true
 decor,21857,General,Lorewalking,true
 decor,21873,Neighbourhoods,"Cursed Keepsake",true
+decor,21878,Shadowlands,Vendor,true
 decor,21886,Neighbourhoods,"Cursed Keepsake",true
 decor,21945,Neighbourhoods,,true
 decor,21946,Neighbourhoods,,true
@@ -6003,6 +6039,7 @@ decor,25133,Midnight,"Raid Drop",true
 decor,25137,Midnight,Vendor,true
 decor,25138,Midnight,Vendor,true
 decor,25139,Midnight,Vendor,true
+decor,25272,Dragonflight,Vendor,true
 decor,25274,Midnight,Vendor,true
 decor,25279,Midnight,Vendor,true
 decor,25284,Midnight,Vendor,true
@@ -6032,6 +6069,9 @@ decor,25325,"Warlords of Draenor",Vendor,true
 decor,25326,"Warlords of Draenor",Vendor,true
 decor,25336,Midnight,Reputation,true
 decor,25337,Midnight,"Prey Drop",true
+decor,25360,Legion,Vendor,true
+decor,25361,Legion,Vendor,true
+decor,25402,Legion,Vendor,true
 decor,25474,Midnight,Vendor,true
 decor,25546,Neighbourhoods,Pepe,true
 decor,25564,Midnight,Vendor,true
@@ -6070,6 +6110,7 @@ decor,26097,Midnight,"Renown: Zul'jarra's Forces",true
 decor,26196,Midnight,Reputation,true
 decor,26197,Midnight,Reputation,true
 decor,26198,"Battle for Azeroth","Dungeon Drop",true
+decor,26200,Dragonflight,Vendor,true
 decor,26201,Midnight,Quest,true
 decor,26202,Midnight,Vendor,true
 decor,26203,Midnight,Quest,true
@@ -6141,6 +6182,7 @@ decor,26787,Neighbourhoods,"Kobold Endeavors",true
 decor,26788,Neighbourhoods,"Kobold Endeavors",true
 decor,26789,Neighbourhoods,"Kobold Endeavors",true
 decor,26871,Neighbourhoods,"Tortollan Endeavors",true
+decor,26872,,Vendor,true
 decor,26875,Neighbourhoods,"Neighbourhood Vendor",true
 decor,26876,Neighbourhoods,"Neighbourhood Vendor",true
 decor,26877,Neighbourhoods,"Neighbourhood Vendor",true
@@ -6174,20 +6216,31 @@ decor,27077,Neighbourhoods,,true
 decor,27167,Neighbourhoods,"Kobold Endeavors",true
 decor,27216,Midnight,Reputation,true
 decor,27217,Midnight,Vendor,true
+decor,27218,"Burning Crusade",Vendor,true
+decor,27219,Legion,Vendor,true
 decor,27220,Dragonflight,Vendor,true
 decor,27255,"Warlords of Draenor",Vendor,true
 decor,27458,Midnight,"Amani Troll Endeavors",true
 decor,27606,"Warlords of Draenor",Vendor,true
+decor,27607,Legion,Vendor,true
 decor,27608,Legion,Vendor,true
 decor,27609,"Battle for Azeroth",Vendor,true
 decor,27610,"Battle for Azeroth",Vendor,true
+decor,27611,"Battle for Azeroth",Vendor,true
 decor,27612,Shadowlands,Vendor,true
 decor,27613,Shadowlands,Vendor,true
 decor,27614,Shadowlands,Vendor,true
+decor,27615,Dragonflight,Vendor,true
+decor,27616,"The War Within",Vendor,true
 decor,27617,Shadowlands,Vendor,true
+decor,27682,"Battle for Azeroth",Vendor,true
 decor,27683,"Warlords of Draenor",Vendor,true
 decor,27684,Shadowlands,Vendor,true
+decor,27685,Dragonflight,Vendor,true
+decor,27822,Legion,Vendor,true
+decor,27823,Legion,Vendor,true
 decor,27824,Legion,Vendor,true
+decor,27825,,Vendor,true
 decor,27913,Midnight,"Neighbourhood Vendor",true
 decor,27914,Midnight,"Neighbourhood Vendor",true
 decor,27915,Midnight,"Neighbourhood Vendor",true
@@ -6202,6 +6255,10 @@ decor,28108,Legion,Vendor,true
 decor,28109,Legion,Vendor,true
 decor,28110,Shadowlands,Vendor,true
 decor,28111,Dragonflight,Vendor,true
+decor,28113,"Battle for Azeroth",Vendor,true
+decor,28114,"The War Within",Vendor,true
+decor,28115,"The War Within",Vendor,true
+decor,28316,"Wrath of the Lich King",Vendor,true
 decor,28317,"Warlords of Draenor",Vendor,true
 decor,28318,"Warlords of Draenor",Vendor,true
 decor,28319,"Warlords of Draenor",Vendor,true
@@ -6224,7 +6281,10 @@ decor,28335,"Warlords of Draenor",Vendor,true
 decor,28336,"Warlords of Draenor",Vendor,true
 decor,28337,"Warlords of Draenor",Vendor,true
 decor,28338,"Warlords of Draenor",Vendor,true
+decor,28339,"Battle for Azeroth",Vendor,true
+decor,28340,"Battle for Azeroth",Vendor,true
 decor,28341,Shadowlands,Vendor,true
+decor,28342,"Burning Crusade",Vendor,true
 decor,28343,Shadowlands,Vendor,true
 decor,28344,Shadowlands,Vendor,true
 decor,28350,Neighbourhoods,,true
@@ -6254,10 +6314,19 @@ decor,28444,Legion,Vendor,true
 decor,28445,Legion,Vendor,true
 decor,28446,Legion,Vendor,true
 decor,28448,Legion,Vendor,true
+decor,28449,"Battle for Azeroth",Vendor,true
 decor,28450,"Warlords of Draenor",Vendor,true
+decor,28451,Legion,Vendor,true
+decor,28452,Legion,Vendor,true
+decor,28453,Legion,Vendor,true
+decor,28455,"Battle for Azeroth",Vendor,true
 decor,28456,"Battle for Azeroth",Vendor,true
 decor,28457,"Battle for Azeroth",Vendor,true
 decor,28458,"Battle for Azeroth",Vendor,true
+decor,28459,"Battle for Azeroth",Vendor,true
+decor,28460,"Battle for Azeroth",Vendor,true
+decor,28461,"Battle for Azeroth",Vendor,true
+decor,28462,"Battle for Azeroth",Vendor,true
 decor,28463,"Battle for Azeroth",Vendor,true
 decor,28464,"Battle for Azeroth",Vendor,true
 decor,28465,"Battle for Azeroth",Vendor,true
@@ -6291,9 +6360,18 @@ decor,28492,"Battle for Azeroth",Vendor,true
 decor,28493,Shadowlands,Vendor,true
 decor,28494,"Battle for Azeroth",Vendor,true
 decor,28495,"Battle for Azeroth",Vendor,true
+decor,28496,"Battle for Azeroth",Vendor,true
 decor,28497,"Battle for Azeroth",Vendor,true
 decor,28498,"Battle for Azeroth",Vendor,true
 decor,28499,"Battle for Azeroth",Vendor,true
+decor,28500,"Battle for Azeroth",Vendor,true
+decor,28501,"Battle for Azeroth",Vendor,true
+decor,28502,"Battle for Azeroth",Vendor,true
+decor,28503,"Battle for Azeroth",Vendor,true
+decor,28504,"Battle for Azeroth",Vendor,true
+decor,28505,"Battle for Azeroth",Vendor,true
+decor,28506,"Battle for Azeroth",Vendor,true
+decor,28507,"Battle for Azeroth",Vendor,true
 decor,28508,"Battle for Azeroth",Vendor,true
 decor,28509,Shadowlands,Vendor,true
 decor,28510,Shadowlands,Vendor,true
@@ -6366,7 +6444,17 @@ decor,28576,Shadowlands,Vendor,true
 decor,28577,Shadowlands,Vendor,true
 decor,28578,Shadowlands,Vendor,true
 decor,28579,Shadowlands,Vendor,true
+decor,28580,Dragonflight,Vendor,true
+decor,28581,Dragonflight,Vendor,true
+decor,28582,Dragonflight,Vendor,true
+decor,28583,Dragonflight,Vendor,true
+decor,28584,Dragonflight,Vendor,true
+decor,28585,Dragonflight,Vendor,true
+decor,28586,"The War Within",Vendor,true
+decor,28628,"Battle for Azeroth",Vendor,true
 decor,28629,"Warlords of Draenor",Vendor,true
+decor,28630,"Battle for Azeroth",Vendor,true
+decor,28631,Legion,Vendor,true
 decor,28632,Legion,Vendor,true
 decor,28633,"Battle for Azeroth",Vendor,true
 decor,28634,Shadowlands,Vendor,true
@@ -6376,6 +6464,7 @@ decor,28718,Midnight,"Neighbourhood Vendor",true
 decor,29099,Midnight,"Neighbourhood Vendor",true
 decor,29100,Midnight,"Neighbourhood Vendor",true
 decor,29117,Midnight,"Amani Troll Endeavors",true
+decor,29278,Midnight,Vendor,true
 decor,29506,Midnight,"Neighbourhood Vendor",true
 decor,29507,Midnight,"Neighbourhood Vendor",true
 decor,29508,Midnight,"Neighbourhood Vendor",true
@@ -6388,3 +6477,91 @@ decor,29999,Midnight,"Neighbourhood Vendor",true
 decor,30255,"Warlords of Draenor",Vendor,true
 decor,30834,Midnight,"Neighbourhood Vendor",true
 decor,30835,Midnight,"Neighbourhood Vendor",true
+decor,30929,Midnight,Vendor,true
+decor,30930,Midnight,Vendor,true
+decor,30931,Midnight,Vendor,true
+decor,30932,Midnight,Vendor,true
+decor,31353,"Battle for Azeroth",Vendor,true
+decor,31434,Dragonflight,Vendor,true
+decor,31435,Midnight,Vendor,true
+decor,31436,Midnight,Vendor,true
+decor,31437,Midnight,Vendor,true
+decor,31438,Midnight,Vendor,true
+decor,31439,Midnight,Vendor,true
+decor,31511,Midnight,Vendor,true
+decor,31514,Midnight,Vendor,true
+decor,31570,Midnight,Vendor,true
+decor,31574,Midnight,Vendor,true
+decor,31580,Dragonflight,Vendor,true
+decor,31581,Dragonflight,Vendor,true
+decor,31582,Dragonflight,Vendor,true
+decor,31583,Dragonflight,Vendor,true
+decor,31584,Dragonflight,Vendor,true
+decor,31617,"Battle for Azeroth",Vendor,true
+decor,31618,Dragonflight,Vendor,true
+decor,31619,Dragonflight,Vendor,true
+decor,31620,Dragonflight,Vendor,true
+decor,31621,Dragonflight,Vendor,true
+decor,31622,Dragonflight,Vendor,true
+decor,31623,Dragonflight,Vendor,true
+decor,31624,Dragonflight,Vendor,true
+decor,31625,Dragonflight,Vendor,true
+decor,31626,Dragonflight,Vendor,true
+decor,31627,Dragonflight,Vendor,true
+decor,31685,"Burning Crusade",Vendor,true
+decor,31686,"Wrath of the Lich King",Vendor,true
+decor,31687,Classic,Vendor,true
+decor,31688,Classic,Vendor,true
+decor,31689,"Wrath of the Lich King",Vendor,true
+decor,31690,Classic,Vendor,true
+decor,31691,Classic,Vendor,true
+decor,31692,"Wrath of the Lich King",Vendor,true
+decor,31693,"Mists of Pandaria",Vendor,true
+decor,31694,Cataclysm,Vendor,true
+decor,31695,Cataclysm,Vendor,true
+decor,31696,"Battle for Azeroth",Vendor,true
+decor,31697,"Mists of Pandaria",Vendor,true
+decor,31698,"Mists of Pandaria",Vendor,true
+decor,31699,"Mists of Pandaria",Vendor,true
+decor,31700,,Vendor,true
+decor,31701,Shadowlands,Vendor,true
+decor,31702,Dragonflight,Vendor,true
+decor,31703,Dragonflight,Vendor,true
+decor,31704,Dragonflight,Vendor,true
+decor,31705,Dragonflight,Vendor,true
+decor,31706,Dragonflight,Vendor,true
+decor,31707,Dragonflight,Vendor,true
+decor,31708,"Battle for Azeroth",Vendor,true
+decor,31709,"Battle for Azeroth",Vendor,true
+decor,31710,Shadowlands,Vendor,true
+decor,31711,Shadowlands,Vendor,true
+decor,31712,Shadowlands,Vendor,true
+decor,31713,Dragonflight,Vendor,true
+decor,31714,Dragonflight,Vendor,true
+decor,31715,"Burning Crusade",Vendor,true
+decor,31716,"Burning Crusade",Vendor,true
+decor,31717,"Burning Crusade",Vendor,true
+decor,31718,"Wrath of the Lich King",Vendor,true
+decor,31719,,Vendor,true
+decor,31720,"Battle for Azeroth",Vendor,true
+decor,31739,"Battle for Azeroth",Vendor,true
+decor,31824,Midnight,Vendor,true
+decor,31825,Midnight,Vendor,true
+decor,31826,Midnight,Vendor,true
+decor,31936,"Battle for Azeroth",Vendor,true
+decor,31937,"Battle for Azeroth",Vendor,true
+decor,31938,"Battle for Azeroth",Vendor,true
+decor,31939,"Battle for Azeroth",Vendor,true
+decor,31940,"Battle for Azeroth",Vendor,true
+decor,31941,"Battle for Azeroth",Vendor,true
+decor,31942,"Battle for Azeroth",Vendor,true
+decor,31943,Shadowlands,Vendor,true
+decor,31944,Shadowlands,Vendor,true
+decor,31945,"Battle for Azeroth",Vendor,true
+decor,32033,"Battle for Azeroth",Vendor,true
+decor,32489,"Battle for Azeroth",Vendor,true
+decor,32490,Midnight,Vendor,true
+decor,32491,Midnight,Vendor,true
+decor,32492,Midnight,Vendor,true
+decor,32493,Midnight,Vendor,true
+decor,32494,Midnight,Vendor,true
