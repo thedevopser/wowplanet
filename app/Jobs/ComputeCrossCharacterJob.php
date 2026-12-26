@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Chiffré en file comme dans `failed_jobs` : la charge utile porte un jeton Blizzard.
- * L'étiquette publique, recopiée hors de `data`, reste lisible par la page Santé.
+ * Encrypted in the queue as in `failed_jobs`: the payload names the account. No token
+ * travels with it, the application token is taken when the job starts. The public label,
+ * copied outside `data`, stays readable by the health page.
  */
 class ComputeCrossCharacterJob implements DescribedJob, ShouldBeEncrypted, ShouldQueue
 {
@@ -35,7 +36,6 @@ class ComputeCrossCharacterJob implements DescribedJob, ShouldBeEncrypted, Shoul
         public readonly string $jobId,
         public readonly string $bnetUserId,
         public readonly array $characters,
-        public readonly string $accessToken,
         public readonly string $battleTag,
         public readonly string $locale = 'fr',
     ) {
@@ -50,7 +50,7 @@ class ComputeCrossCharacterJob implements DescribedJob, ShouldBeEncrypted, Shoul
 
         $crossCharacterProgress = new CrossCharacterProgress;
 
-        $crossCharacterService->fetchAndMergeCharacters($this->characters, $crossCharacterProgress, $this->accessToken);
+        $crossCharacterService->fetchAndMergeCharacters($this->characters, $crossCharacterProgress);
 
         $result = $crossCharacterProgress->buildResult();
 

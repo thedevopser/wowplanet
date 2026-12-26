@@ -65,7 +65,7 @@ function answerCharacter(MockInterface $client, array $answers): void
 
 function signIn(string $bnetUserId = '42'): void
 {
-    Session::put(['blizzard_user_token' => ACCOUNT_TOKEN, 'bnet_user_id' => $bnetUserId]);
+    Session::put(playerSession($bnetUserId, ['blizzard_token' => ACCOUNT_TOKEN, 'blizzard_token_expires_at' => now()->addDay()]));
 }
 
 beforeEach(function (): void {

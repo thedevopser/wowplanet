@@ -7,6 +7,7 @@ namespace App\Application\Services;
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\DTOs\CrossCharacterProgress;
 use App\Application\DTOs\FetchedCharacterProgress;
+use App\Application\Player\CurrentPlayer;
 use App\Http\Localization\AppLocale;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Responses\Profile\CharacterAchievementsResponse;
@@ -20,7 +21,6 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
@@ -42,6 +42,7 @@ class CrossCharacterService
     public function __construct(
         private readonly BlizzardApiClient $blizzardApiClient,
         private readonly UserCharacterService $userCharacterService,
+        private readonly CurrentPlayer $currentPlayer,
     ) {}
 
     /**
@@ -54,10 +55,6 @@ class CrossCharacterService
      */
     public function compute(string $battleTag): array
     {
-        if (! $this->userCharacterService->isAuthenticated()) {
-            return ['status' => 'unauthenticated'];
-        }
-
         $bnetUserId = $this->getBnetUserId();
         if ($bnetUserId === '') {
             return ['status' => 'unauthenticated'];
@@ -76,7 +73,6 @@ class CrossCharacterService
         throw_if($battleTag === '', MissingBattleTagException::forAccount($bnetUserId));
 
         $jobId = Str::uuid()->toString();
-        $token = $this->blizzardApiClient->getAccessToken();
 
         Cache::put('cross_character:'.$jobId, ['status' => 'pending'], 3600);
         // Seuls le royaume et le nom partent dans la file : c'est tout ce que le calcul lit.
@@ -85,7 +81,7 @@ class CrossCharacterService
             'realmSlug' => $character['realmSlug'],
         ], $characters);
 
-        dispatch(new ComputeCrossCharacterJob($jobId, $bnetUserId, $characterReferences, $token, $battleTag, AppLocale::current()->value));
+        dispatch(new ComputeCrossCharacterJob($jobId, $bnetUserId, $characterReferences, $battleTag, AppLocale::current()->value));
 
         return ['status' => 'computing', 'jobId' => $jobId];
     }
@@ -203,9 +199,9 @@ class CrossCharacterService
      *
      * @param  list<array<string, scalar|null>>  $characters
      */
-    public function fetchAndMergeCharacters(array $characters, CrossCharacterProgress $crossCharacterProgress, ?string $accessToken = null): void
+    public function fetchAndMergeCharacters(array $characters, CrossCharacterProgress $crossCharacterProgress): void
     {
-        $token = $accessToken ?? $this->blizzardApiClient->getAccessToken();
+        $token = $this->blizzardApiClient->getAccessToken();
         /** @var string $region */
         $region = config('services.blizzard.region', 'eu');
         $baseUrl = sprintf('https://%s.api.blizzard.com', $region);
@@ -307,10 +303,7 @@ class CrossCharacterService
 
     private function getBnetUserId(): string
     {
-        /** @var string $userId */
-        $userId = Session::get('bnet_user_id', '');
-
-        return $userId;
+        return $this->currentPlayer->id() ?? '';
     }
 
     private function recordOf(string $bnetUserId): ?CrossCharacterData

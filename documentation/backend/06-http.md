@@ -18,21 +18,19 @@ Les controllers reçoivent la requête, délèguent aux services et rendent soit
 
 ## Authentification
 
-Il n'y a **pas de garde Laravel, pas de modèle d'utilisateur authentifié et pas de middleware `auth`**. C'est délibéré : l'application n'a pas de comptes à elle, seulement l'identité Battle.net de la personne connectée, et tout ce qu'elle lit sur un compte, elle le lit chez Blizzard avec le token de l'utilisateur.
+Il n'y a **pas de garde Laravel, pas de modèle `User` authentifié et pas de middleware `auth`**. L'application n'a pas de comptes à elle : elle connaît des joueurs, identifiés par leur compte Battle.net et enregistrés dans `players` (voir [Joueur connu](12-joueur-connu.md)).
 
-Le flux est entièrement porté par la session :
+1. `AuthController::redirect()` valide l'origine et le chemin de retour du lien, les range en session avec un `state`, puis envoie vers Battle.net.
+2. `AuthController::callback()` vérifie le `state`, échange le code contre un jeton, lit l'identité sur `oauth/userinfo`, puis enregistre le joueur et sa connexion par `PlayerRegistry`. Une réponse sans `sub` fait échouer la connexion.
+3. Le callback régénère la session et y pose le `bnet_user_id` par `CurrentPlayer::open()`, avec `is_admin` si cet identifiant est celui d'`ADMIN_BNET_ID`. C'est la seule façon de devenir administrateur.
 
-1. `AuthController::redirect()` envoie vers Battle.net avec un `state` retenu en session.
-2. `AuthController::callback()` vérifie le `state`, échange le code contre un token et le range sous `blizzard_user_token`. Il lit ensuite l'identité sur `oauth/userinfo` : `bnet_user_id` et `bnet_battletag`.
-3. Si cet identifiant est celui d'`ADMIN_BNET_ID`, le callback pose aussi `is_admin`. C'est la seule façon de devenir administrateur.
+**Une session est authentifiée quand elle nomme un joueur dont la ligne `players` existe**, et `CurrentPlayer` est seul à le dire. Le jeton utilisateur n'est plus en session : il vit chiffré sur `players`. Aucune route n'est protégée par un middleware d'authentification : chaque action qui en a besoin vérifie elle-même, et rend un 401 JSON, ou une page qui invite à se connecter (`AccountSignInPage`).
 
-**La présence du token en session vaut authentification**, et rien d'autre ne la vaut. Aucune route n'est protégée par un middleware d'authentification : chaque action qui en a besoin vérifie elle-même, et rend un 401 JSON, ou une page qui invite à se connecter (`AccountSignInPage`).
-
-Côté contrôleur, le point de passage est le trait `ResolvesBnetUser` : `getAuthenticatedUserId()` rend le `bnet_user_id` de la session, ou `null` si aucun token n'est présent. C'est cet identifiant qui indexe les données applicatives (favoris, tâches, données croisées). `UserCharacterService::isAuthenticated()` fait le même test pour les contrôleurs qui ne manipulent pas l'identifiant.
+Côté contrôleur, le point de passage est le trait `ResolvesBnetUser` : `getAuthenticatedUserId()` rend `CurrentPlayer::id()`, qui indexe les données applicatives (favoris, tâches, données croisées). `UserCharacterService::isAuthenticated()` fait le même test pour les contrôleurs qui ne manipulent pas l'identifiant.
 
 L'administration est la seule exception à l'absence de middleware : l'alias `admin` (`EnsureIsAdmin`) protège les pages et l'API du panneau.
 
-`HandleInertiaRequests` partage l'état de connexion avec toutes les pages (`auth.isAuthenticated`, `auth.isAdmin`, `auth.battletag`), plus les messages flash (`flash.success`, `flash.error`). C'est la seule source de cet état côté front : aucun endpoint ne le redonne. Il lit la session directement, sans passer par `UserCharacterService`, qui est couplé au client Blizzard : l'état d'authentification ne doit coûter aucun appel sortant à chaque requête.
+`HandleInertiaRequests` partage l'état de connexion avec toutes les pages (`auth.isAuthenticated`, `auth.isAdmin`, `auth.battletag`), plus les messages flash (`flash.success`, `flash.error`). C'est la seule source de cet état côté front : aucun endpoint ne le redonne. Il le lit sur `CurrentPlayer`, en base, sans appel sortant à Blizzard.
 
 ---
 
@@ -91,8 +89,8 @@ Le flux OAuth2 Battle.net, décrit plus haut.
 
 | Méthode | Route | Description |
 |---|---|---|
-| `redirect(Request)` | `GET /auth/blizzard/redirect` | Retient en session (`auth.locale`) la langue de la page de départ, passée par le front en `?lang=en`, le français à défaut, puis redirige vers la page d'autorisation Battle.net. |
-| `callback(Request)` | `GET /auth/blizzard/callback` | Reçoit le code, remplit la session et redirige vers la page que le visiteur avait demandée avant de se connecter (`url.intended` en session), ou vers le hub du compte dans la langue de départ à défaut (`/mon-compte` ou `/en/my-account`). Seul un chemin du site est suivi, jamais une URL absolue, pour ne pas servir de redirection ouverte. Un échec redirige vers l'accueil de la langue de départ avec un message flash d'erreur dans cette langue (`auth.login.*`), et garde la page retenue pour la tentative suivante. |
+| `redirect(Request)` | `GET /auth/blizzard/redirect` | Retient en session (`auth.locale`) la langue de la page de départ, passée par le front en `?lang=en`, le français à défaut, et le `PendingLogin` validé depuis `from`, `list`, `trigger` et `return`, puis redirige vers la page d'autorisation Battle.net. |
+| `callback(Request, LocalizedUrls, CurrentPlayer)` | `GET /auth/blizzard/callback` | Reçoit le code, enregistre le joueur et sa connexion, régénère la session et redirige vers le `return` du lien, à défaut vers la page que le visiteur avait demandée avant de se connecter (`url.intended`), à défaut vers le hub du compte dans la langue de départ (`/mon-compte` ou `/en/my-account`). Seul un chemin du site est suivi, jamais une URL absolue, pour ne pas servir de redirection ouverte. Un échec n'écrit rien en base, redirige vers l'accueil de la langue de départ avec un message flash d'erreur dans cette langue (`auth.login.*`), et garde la page retenue pour la tentative suivante. |
 
 La déconnexion et le statut ne sont pas ici mais dans `UserCharacterController`.
 
@@ -300,7 +298,7 @@ Ces routes se déclarent avant la route catch-all de `routes/web.php`, qui avale
 
 ### `EnsureIsAdmin`
 
-Alias `admin`. Vérifie le drapeau `is_admin` que le callback OAuth pose en session. Au refus, la réponse dépend de ce que la requête attend : un 403 JSON pour un appel XHR, une redirection vers l'accueil pour une visite de page, avec le message flash d'erreur `REFUSAL_MESSAGE` que l'accueil affiche en toast. Utilisé sur les routes `/api/admin/*` et sur les sept pages `/admin`.
+Alias `admin`. Demande `CurrentPlayer::isAdmin()` : le drapeau `is_admin` que le callback OAuth pose en session, valable seulement pour un joueur identifié. Au refus, la réponse dépend de ce que la requête attend : un 403 JSON pour un appel XHR, une redirection vers l'accueil pour une visite de page, avec le message flash d'erreur `REFUSAL_MESSAGE` que l'accueil affiche en toast. Utilisé sur les routes `/api/admin/*` et sur les sept pages `/admin`.
 
 ### `HandleInertiaRequests`
 

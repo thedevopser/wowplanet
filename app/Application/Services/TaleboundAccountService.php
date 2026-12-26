@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Application\Player\CurrentPlayer;
 use App\Application\Services\Progress\TaleboundProgressAggregator;
 use App\Http\Localization\AppLocale;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
@@ -16,7 +17,6 @@ use App\Infrastructure\Blizzard\Responses\Profile\CharacterToysResponse;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Contracts\Cache\Repository as Cache;
-use Illuminate\Support\Facades\Session;
 
 /**
  * Where the account stands in the Talebound game mode. Everything the mode rewards is shared
@@ -47,6 +47,7 @@ class TaleboundAccountService
         private readonly BlizzardApiClient $blizzardApiClient,
         private readonly TaleboundProgressAggregator $taleboundProgressAggregator,
         private readonly Cache $cache,
+        private readonly CurrentPlayer $currentPlayer,
     ) {}
 
     /**
@@ -117,8 +118,7 @@ class TaleboundAccountService
 
     private function accountCollection(string $collection): ?ResponsePayload
     {
-        /** @var string $token */
-        $token = Session::get('blizzard_user_token', '');
+        $token = $this->currentPlayer->userToken() ?? '';
 
         return $this->payload(fn (): ResponsePayload => $this->blizzardApiClient->getWithUserToken(sprintf(self::ACCOUNT_COLLECTION, $collection), $token));
     }
@@ -165,9 +165,6 @@ class TaleboundAccountService
 
     private function bnetUserId(): string
     {
-        /** @var string $bnetUserId */
-        $bnetUserId = Session::get('bnet_user_id', '');
-
-        return $bnetUserId;
+        return $this->currentPlayer->id() ?? '';
     }
 }

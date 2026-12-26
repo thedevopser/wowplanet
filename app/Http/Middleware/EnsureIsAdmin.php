@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Application\Player\CurrentPlayer;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-final class EnsureIsAdmin
+final readonly class EnsureIsAdmin
 {
+    public function __construct(private CurrentPlayer $currentPlayer) {}
+
     public const string REFUSAL_MESSAGE = 'Accès réservé à l’administration.';
 
     /**
@@ -17,7 +20,7 @@ final class EnsureIsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->session()->get('is_admin', false)) {
+        if ($this->currentPlayer->isAdmin()) {
             return $next($request);
         }
 

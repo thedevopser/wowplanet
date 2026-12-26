@@ -233,16 +233,16 @@ Aucune propriété non confirmée n'est publiée : ni `logo`, ni `sameAs`, ni `S
 
 ## `UserCharacterService`
 
-Gère l'authentification OAuth2 Battle.net et récupère la liste des personnages du compte.
+Dit si la session est identifiée et récupère la liste des personnages du compte, l'un et l'autre par `CurrentPlayer`.
 
 **Méthodes**
 
 | Méthode | Retour | Description |
 |---|---|---|
-| `isAuthenticated()` | `bool` | Vérifie si l'utilisateur a une session Battle.net active. |
-| `logout()` | `void` | Déconnecte l'utilisateur, et oublie la liste de ses personnages. |
-| `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse. La liste du compte est lue une fois par session, sans les avatars, puis gardée en session : une fiche ne coûte pas un appel à Blizzard par visite. Un visiteur, ou un compte illisible, rend `false`. |
-| `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. |
+| `isAuthenticated()` | `bool` | Vérifie que la session nomme un joueur connu. |
+| `logout()` | `void` | Retire l'identité de la session. |
+| `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse, sur la liste enregistrée au dernier passage par Battle.net : une fiche ne coûte aucun appel à Blizzard. Un visiteur rend `false`. |
+| `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. Vide sans jeton valide. |
 | `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |
 | `getClassIcons()` | `array<int, string>` | Icône de chacune des treize classes, par identifiant. |
 

@@ -104,3 +104,11 @@ app/Application/Seo/ListingFacts.php
 
 # The opening sentence of a listing, never cut short when no source is known.
 app/Application/Seo/ListingIntroduction.php
+
+# Known player: which login parameters are kept and where a login may lead back, which
+# session is identified and which token is still valid, which character the account owns,
+# and which stored roster is refused.
+app/Application/Player/PendingLogin.php
+app/Application/Player/CurrentPlayer.php
+app/Application/Player/AccountRoster.php
+app/Models/Casts/AccountRosterCast.php

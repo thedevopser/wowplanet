@@ -47,7 +47,7 @@ function loaded(string $source, string $build, int $rows, string $at): WowRefere
 }
 
 test('the reference page renders AdminReferencePage for an administrator', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/reference')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AdminReferencePage'));
@@ -58,13 +58,13 @@ test('the reference page is closed to anyone else', function (): void {
 });
 
 test('the page lists every table of the socle', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/reference')
         ->assertInertia(fn (Assert $assert): Assert => $assert->has('tables', count((new ReferenceCatalog)->names()))->etc());
 });
 
 test('the page carries the build wago serves, to situate the socle against it', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/reference')
         ->assertInertia(fn (Assert $assert): Assert => $assert->where('liveBuild', '12.1.0.69875')->etc());
 });
@@ -72,7 +72,7 @@ test('the page carries the build wago serves, to situate the socle against it', 
 test('a socle left behind on an older build reaches the page flagged', function (): void {
     loaded('Faction', '12.1.0.69587', 868, '2026-09-12 16:17:46');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/reference')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('tables.0.source', 'Faction')
@@ -89,7 +89,7 @@ test('the page carries the contents of the store, so the disk stops drifting uns
     Storage::disk(ReferenceStore::DISK)->put($wowReferenceDownload->filename, str_repeat('x', 100));
     Storage::disk(ReferenceStore::DISK)->put($obsolete->filename, str_repeat('x', 90));
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/reference')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->has('store.files', 2)
@@ -101,7 +101,7 @@ test('the page carries the contents of the store, so the disk stops drifting uns
 test('an empty store still renders the page', function (): void {
     Storage::fake(ReferenceStore::DISK);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/reference')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->has('store.files', 0)->etc());
@@ -110,7 +110,7 @@ test('an empty store still renders the page', function (): void {
 test('an unreachable wago still renders the page, without a build to compare to', function (): void {
     fakeLiveBuild(null);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/reference')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->where('liveBuild', null)->etc());

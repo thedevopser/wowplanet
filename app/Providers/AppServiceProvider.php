@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Application\Import\ImportWaitReporter;
+use App\Application\Player\CurrentPlayer;
 use App\Application\Services\Todo\TodoListBuilder;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedRouteTable;
@@ -36,6 +37,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        $this->app->scoped(CurrentPlayer::class);
+
         // Le rapporteur d'attente porte le job suivi : sept importers et le client API
         // doivent voir le même, sans quoi chacun publierait dans le vide.
         $this->app->singleton(ImportWaitReporter::class);

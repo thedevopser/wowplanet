@@ -25,7 +25,7 @@ function dashboardBanner(): Assert
 {
     $assertable = null;
 
-    test()->withSession(['is_admin' => true])
+    test()->withSession(adminSession())
         ->get('/admin', [
             'X-Inertia-Partial-Component' => 'AdminDashboardPage',
             'X-Inertia-Partial-Data' => 'buildStatus',
@@ -38,14 +38,14 @@ function dashboardBanner(): Assert
 }
 
 test('the dashboard renders for an administrator', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AdminDashboardPage'));
 });
 
 test('the banner is deferred, so a slow upstream never holds the panel back', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert

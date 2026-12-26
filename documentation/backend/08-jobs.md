@@ -48,7 +48,7 @@ Moteur d'un import complet : **une passe d'étape par invocation**, puis re-disp
 
 ## `ComputeCrossCharacterJob`
 
-Récupère les données de tous les personnages d'un compte et calcule la progression agrégée.
+Récupère les données de tous les personnages d'un compte et calcule la progression agrégée. Aucun jeton ne part dans la file : le job prend le jeton applicatif au démarrage.
 
 **Propriétés**
 
@@ -57,7 +57,6 @@ Récupère les données de tous les personnages d'un compte et calcule la progre
 | `$jobId` | `readonly string` | UUID identifiant ce job |
 | `$bnetUserId` | `readonly string` | Identifiant Battle.net de l'utilisateur |
 | `$characters` | `readonly list<array<string, mixed>>` | Liste des personnages à traiter |
-| `$accessToken` | `readonly string` | Token OAuth2 utilisateur pour l'API Blizzard |
 | `$battleTag` | `readonly string` | BattleTag du compte, pris en session au lancement : son étiquette dans la page Santé |
 | `$timeout` | `int` | `600` secondes (10 min) |
 

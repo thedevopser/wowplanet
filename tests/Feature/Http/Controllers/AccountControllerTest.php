@@ -15,7 +15,7 @@ dataset('hub views', [
 ]);
 
 test('renders the account hub on the requested view when authenticated', function (string $url, string $view): void {
-    $this->withSession(['blizzard_user_token' => 'fake-token'])
+    $this->withSession(playerSession())
         ->get($url)
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AccountPage')->where('view', $view));
@@ -33,7 +33,7 @@ test('remembers the requested view before asking to sign in', function (string $
 })->with('hub views');
 
 test('renders the not found page for an unknown view', function (): void {
-    $this->withSession(['blizzard_user_token' => 'fake-token'])
+    $this->withSession(playerSession())
         ->get('/mon-compte/inventaire')
         ->assertNotFound()
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('NotFoundPage'));

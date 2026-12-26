@@ -6,6 +6,12 @@ use App\Application\Services\CharacterTaskService;
 use App\Models\CharacterTask;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
+// The account rows belong to a known player by foreign key.
+beforeEach(function (): void {
+    knownPlayer('111');
+    knownPlayer('999');
+});
+
 // ─── getTasksForUser ────────────────────────────────────────
 
 test('getTasksForUser returns all tasks for the given user', function (): void {

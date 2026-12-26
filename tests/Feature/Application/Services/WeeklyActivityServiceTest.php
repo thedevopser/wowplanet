@@ -38,7 +38,7 @@ function accountCharacter(string $name, int $level): array
  */
 function signedInWith(array $characters, string $bnetUserId = '42'): void
 {
-    Session::put('bnet_user_id', $bnetUserId);
+    Session::put(playerSession($bnetUserId));
 
     $userCharacters = Mockery::mock(UserCharacterService::class);
     $userCharacters->allows('isAuthenticated')->andReturnTrue();

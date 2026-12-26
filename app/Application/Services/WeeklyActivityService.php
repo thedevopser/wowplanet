@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Application\Player\CurrentPlayer;
 use App\Application\Services\Progress\RaidProgressAggregator;
 use App\Application\Services\Week\WeeklyActivityBuilder;
 use App\Domain\Services\WeeklyReset;
@@ -17,7 +18,6 @@ use App\Jobs\ComputeWeeklyActivityJob;
 use DateTimeImmutable;
 use GuzzleHttp\Exception\ResponseException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 
 /**
@@ -59,6 +59,7 @@ class WeeklyActivityService
         private readonly RaidJournal $raidJournal,
         private readonly WeeklyActivityBuilder $weeklyActivityBuilder,
         private readonly WeeklyReset $weeklyReset,
+        private readonly CurrentPlayer $currentPlayer,
     ) {}
 
     /**
@@ -253,10 +254,7 @@ class WeeklyActivityService
 
     private function bnetUserId(): string
     {
-        /** @var string $bnetUserId */
-        $bnetUserId = Session::get('bnet_user_id', '');
-
-        return $bnetUserId;
+        return $this->currentPlayer->id() ?? '';
     }
 
     /** The week names raids and dungeons as Blizzard does, in the language of the page. */

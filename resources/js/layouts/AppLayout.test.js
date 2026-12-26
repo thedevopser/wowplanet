@@ -45,6 +45,7 @@ enableAutoUnmount(afterEach);
 
 beforeEach(() => {
     __page.url = '/';
+    __page.component = 'HomePage';
     __page.props = {};
 });
 
@@ -162,6 +163,19 @@ describe('AppLayout', () => {
             action: { label: 'Se reconnecter', href: '/auth/blizzard/redirect' },
         })]);
         expect(store.sessionExpired).toBe(false);
+    });
+
+    it('reconnects an expired session from the page it expired on', async () => {
+        __page.url = '/character/hyjal/thrall';
+        __page.component = 'CharacterPage';
+        const wrapper = await mountLayout({ stubActions: false });
+        const store = useCharacterStore(wrapper.vm.$pinia);
+        const toasts = useToastStore(wrapper.vm.$pinia);
+
+        store.sessionExpired = true;
+        await wrapper.vm.$nextTick();
+
+        expect(toasts.items[0].action.href).toBe('/auth/blizzard/redirect?from=character&return=%2Fcharacter%2Fhyjal%2Fthrall');
     });
 
     it('keeps a single stack of notifications at the bottom of the screen', async () => {

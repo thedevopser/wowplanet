@@ -31,7 +31,7 @@ function ranked(CollectionEntity $collectionEntity, int $entryId, ?string $categ
 }
 
 test('the taxonomy page renders AdminTaxonomyPage for an administrator', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AdminTaxonomyPage'));
@@ -45,7 +45,7 @@ test('it opens on the mounts, and says what each collection has left to arbitrat
     mountNamed(7, 'Loup gris');
     WowPet::query()->create(['id' => 69, 'name_fr' => 'Chouette blanche', 'is_active' => true]);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('entity', 'mount')
@@ -58,7 +58,7 @@ test('it opens on the mounts, and says what each collection has left to arbitrat
 test('it lists the pending entries of the collection asked for', function (): void {
     mountNamed(7, 'Loup gris', 'Trading Post');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?entity=mount')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('entries.0.id', 7)
@@ -68,7 +68,7 @@ test('it lists the pending entries of the collection asked for', function (): vo
 });
 
 test('an entity the server does not know falls back to the mounts rather than failing', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?entity=wow_mounts;DROP')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->where('entity', 'mount')->etc());
@@ -78,7 +78,7 @@ test('a search narrows the list and says how many it matched', function (): void
     mountNamed(7, 'Loup gris');
     mountNamed(12, 'Étalon blanc');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?search=loup')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('search', 'loup')
@@ -96,7 +96,7 @@ test('a long list is served one page at a time, and the total is still told', fu
         mountNamed($id, 'Monture '.$id);
     }
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->has('entries', 50)
@@ -109,7 +109,7 @@ test('the page offers the vocabulary the collection really uses', function (): v
     ranked(CollectionEntity::Mount, 1, 'Racial', 'Human');
     ranked(CollectionEntity::Pet, 2, 'Classic', 'Vendor');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('vocabulary.categories', ['Racial'])
@@ -120,7 +120,7 @@ test('the page offers the vocabulary the collection really uses', function (): v
 test('the page carries the state of the versioned snapshot, since an arbitration makes it drift', function (): void {
     ranked(CollectionEntity::Mount, 1, 'Racial', 'Human');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->has('snapshot.path')
@@ -132,7 +132,7 @@ test('the page carries the state of the versioned snapshot, since an arbitration
 test('the dashboard carries the count, which is the only way not to forget it', function (): void {
     mountNamed(7, 'Loup gris');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('pendingTaxonomy.mount.pending', 1)
@@ -144,7 +144,7 @@ test('the page opens on the pending entries, and tells how many entries each col
     mountNamed(8, 'Étalon blanc');
     ranked(CollectionEntity::Mount, 8, 'Racial', 'Human');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('mode', 'pending')
@@ -160,7 +160,7 @@ test('in curated mode, it lists the ranked entries with their current ranking', 
     mountNamed(8, 'Étalon blanc');
     ranked(CollectionEntity::Mount, 8, 'Racial', 'Human');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?mode=curated')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('mode', 'curated')
@@ -179,7 +179,7 @@ test('in curated mode, a category filter opens what sits under it', function ():
     ranked(CollectionEntity::Mount, 7, 'Other', null);
     ranked(CollectionEntity::Mount, 8, 'Legion', null);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?mode=curated&category=Other')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('category', 'Other')
@@ -194,7 +194,7 @@ test('in curated mode, the uncategorised filter opens the entries ranked nowhere
     ranked(CollectionEntity::Mount, 7, null, null);
     ranked(CollectionEntity::Mount, 8, 'Legion', null);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?mode=curated&category=__none__')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('category', '__none__')
@@ -209,7 +209,7 @@ test('in curated mode, the search works as it does on the pending entries', func
     ranked(CollectionEntity::Mount, 7, 'Other', null);
     ranked(CollectionEntity::Mount, 8, 'Other', null);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?mode=curated&search=loup')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('search', 'loup')
@@ -224,7 +224,7 @@ test('in curated mode, a long list is served one page at a time', function (): v
         ranked(CollectionEntity::Mount, $id, 'Other', null);
     }
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?mode=curated')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->has('entries', 50)
@@ -233,7 +233,7 @@ test('in curated mode, a long list is served one page at a time', function (): v
 });
 
 test('a mode the server does not know falls back to the pending entries', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?mode=everything')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->where('mode', 'pending')->etc());
@@ -243,7 +243,7 @@ test('a blank category filter is no filter at all', function (): void {
     mountNamed(7, 'Loup gris');
     ranked(CollectionEntity::Mount, 7, 'Other', null);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?mode=curated&category=%20')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('category', null)
@@ -254,7 +254,7 @@ test('a blank category filter is no filter at all', function (): void {
 test('the pending decors come with the suggestions they carry, counted per category', function (): void {
     WowDecor::query()->create(['id' => 9242, 'name_fr' => 'Caisse de stockage terrestre', 'is_active' => true, 'suggested_category' => 'Shadowlands']);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/taxonomy?entity=decor')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('suggestions', [['category' => 'Shadowlands', 'entries' => 1]])

@@ -7,6 +7,8 @@ use App\Domain\Exceptions\FavoriteLimitReachedException;
 use App\Models\CharacterFavorite;
 
 beforeEach(function (): void {
+    knownPlayer('111');
+    knownPlayer('999');
     $this->service = new CharacterFavoriteService;
 });
 

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Player\CurrentPlayer;
 use App\Application\Services\WeeklyActivityService;
 use App\Http\Controllers\Concerns\ResolvesBnetUser;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 /**
  * L'API de la page « Semaine » du compte : ce qu'il reste à faire avant la remise à zéro, ou le calcul en cours.
@@ -20,10 +20,10 @@ class AccountWeekController extends Controller
         private readonly WeeklyActivityService $weeklyActivityService,
     ) {}
 
-    public function show(Request $request): JsonResponse
+    public function show(CurrentPlayer $currentPlayer): JsonResponse
     {
-        $battleTag = $request->session()->get('bnet_battletag');
-        $result = $this->weeklyActivityService->getOrCompute(is_string($battleTag) ? $battleTag : '');
+        $battleTag = $currentPlayer->battleTag() ?? '';
+        $result = $this->weeklyActivityService->getOrCompute($battleTag);
 
         return match ($result['status']) {
             'unauthenticated' => response()->json(['error' => 'Not authenticated'], 401),

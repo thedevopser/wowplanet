@@ -5,6 +5,12 @@ declare(strict_types=1);
 use App\Models\CharacterFavorite;
 use Illuminate\Database\QueryException;
 
+// The account rows belong to a known player by foreign key.
+beforeEach(function (): void {
+    knownPlayer('111');
+    knownPlayer('12345');
+});
+
 // ─── CharacterFavorite Model ────────────────────────────────
 
 test('CharacterFavorite can be created with required fields', function (): void {

@@ -31,3 +31,7 @@ app/Jobs/DescribeQueuedJob.php
 
 # Overrides Inertia's `share()`, whose default shared props are untyped.
 app/Http/Middleware/HandleInertiaRequests.php
+
+# Stored rosters come back from the jsonb column as untyped JSON: each entry is narrowed to a
+# character, or the roster is refused.
+app/Models/Casts/AccountRosterCast.php

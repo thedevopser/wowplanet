@@ -6,10 +6,34 @@ Tous les modèles utilisent PostgreSQL. Les modèles WoW ont `$incrementing = fa
 
 ## `User`
 
-Modèle d'authentification standard Laravel. Non utilisé directement pour l'authentification Battle.net (qui passe par la session), mais présent pour les guards Laravel.
+Modèle d'authentification standard Laravel, ni alimenté ni utilisé : les comptes du site sont des joueurs Battle.net, dans `Player`.
 
 **Attributs** : `name`, `email`, `password`  
 **Cachés** : `password`, `remember_token`
+
+---
+
+## `Player`
+
+Un compte Battle.net connu du site, voir [Joueur connu](12-joueur-connu.md). Clé primaire `bnet_user_id`, pas de timestamps : `first_seen_at` et `last_seen_at` portent le sens. Toute table qui porte un `bnet_user_id` y est rattachée en `ON DELETE CASCADE`.
+
+| Colonne | Type | Description |
+|---|---|---|
+| `bnet_user_id` | `string` (PK) | Le `sub` Battle.net |
+| `battletag` | `?string` | Nul pour un joueur repris et pas encore revenu |
+| `blizzard_token` | `?string`, cast `encrypted` | Jeton utilisateur, seule copie ; caché à la sérialisation |
+| `blizzard_token_expires_at` | `?CarbonImmutable` | Heure de la connexion augmentée de `expires_in` |
+| `characters` | `AccountRoster`, cast `AccountRosterCast` (`jsonb`) | Liste des personnages du compte |
+| `characters_synced_at` | `?CarbonImmutable` | Dernière relecture réussie de la liste |
+| `first_seen_at`, `last_seen_at` | `CarbonImmutable` | Première et dernière connexion |
+
+`AccountRosterCast` est une frontière de `mixed-boundaries.txt` : il décode la colonne et refuse une entrée de forme inattendue.
+
+---
+
+## `PlayerLogin`
+
+Un passage réussi par Battle.net (table `player_logins`), avec `logged_in_at`, `origin` (`LoginOrigin`), `database_list` (`?ListingCollection`) et `trigger` (`LoginTrigger`). C'est la donnée des connexions venues de la base.
 
 ---
 

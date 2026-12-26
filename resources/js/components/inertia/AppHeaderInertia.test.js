@@ -65,6 +65,7 @@ const drawer = () => document.querySelector('[role="dialog"]');
 
 beforeEach(() => {
     __page.url = '/';
+    __page.component = 'HomePage';
     __page.props = {};
     theme.effective.value = 'dark';
     theme.choice.value = 'system';
@@ -284,6 +285,17 @@ describe('AppHeaderInertia', () => {
 
         expect(database.className).toContain('border-transparent');
         expect(pvp.className).toContain('border-accent');
+    });
+
+    it('starts the login of a database list from that list and comes back to it', async () => {
+        __page.url = '/base-de-donnees/montures?expansion=11';
+        __page.component = 'DatabaseMountsPage';
+        await mountHeader();
+        await openDrawer();
+
+        const href = '/auth/blizzard/redirect?from=database&list=mounts&return=%2Fbase-de-donnees%2Fmontures%3Fexpansion%3D11';
+        expect(wrapper.find(`header > div > div a[href="${href}"]`).exists()).toBe(true);
+        expect(drawer().querySelector(`a[href="${href}"]`)).not.toBeNull();
     });
 
     it('offers the login and the theme in the drawer of a visitor', async () => {

@@ -37,7 +37,7 @@ import TaskSidebarInertia from '../components/inertia/TaskSidebarInertia.vue';
 import ToastStack from '../components/ui/ToastStack.vue';
 import { useToastStore } from '../stores/toasts';
 import { watchFlashMessages } from '../composables/useFlashToasts';
-import { loginUrl } from '../utils/auth';
+import { loginOrigin, loginUrl } from '../utils/auth';
 import { useActiveLocale } from '../composables/useActiveLocale';
 import { useTranslate } from '../composables/useTranslate';
 
@@ -63,7 +63,7 @@ watch(() => store.sessionExpired, (expired) => {
         return;
     }
 
-    toasts.show({ title: t('flash.session_expired.title'), tone: 'warning', action: { label: t('flash.session_expired.action'), href: loginUrl(locale.value) } });
+    toasts.show({ title: t('flash.session_expired.title'), tone: 'warning', action: { label: t('flash.session_expired.action'), href: loginUrl(locale.value, loginOrigin(page.component, page.url)) } });
     store.clearSessionExpired();
 });
 

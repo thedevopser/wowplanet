@@ -16,7 +16,7 @@ beforeEach(function (): void {
 });
 
 test('the health page renders AdminHealthPage for an administrator', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/health')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AdminHealthPage'));
@@ -26,7 +26,7 @@ test('the health page carries every section of the diagnosis', function (): void
     ApplicationError::factory()->create(['message' => 'Failed to fetch talents']);
     recordFailedJob();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/health')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('health.services.0.service', 'postgresql')
@@ -40,7 +40,7 @@ test('the health page carries every section of the diagnosis', function (): void
 test('a section that cannot be measured does not keep the page from rendering', function (): void {
     Schema::drop('wow_mounts');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/health')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
@@ -50,11 +50,11 @@ test('a section that cannot be measured does not keep the page from rendering', 
 
 test('the queue section is measured alone, with the jobs taken and waiting', function (): void {
     $this->travelTo(now()->setTimestamp(1_700_000_000));
-    dispatch(new ComputeCrossCharacterJob('job-1', '42', [], 'secret-token', 'Thrall#1234'));
+    dispatch(new ComputeCrossCharacterJob('job-1', '42', [], 'Thrall#1234'));
     Queue::connection('redis')->pop('imports');
-    dispatch(new ComputeCrossCharacterJob('job-2', '43', [], 'secret-token', 'Jaina#5678'));
+    dispatch(new ComputeCrossCharacterJob('job-2', '43', [], 'Jaina#5678'));
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/health/queue')
         ->assertOk()
         ->assertJsonPath('status', 'ok')
@@ -67,11 +67,11 @@ test('the queue section is measured alone, with the jobs taken and waiting', fun
 });
 
 test('the queue section never hands out what the job carries', function (): void {
-    dispatch(new ComputeCrossCharacterJob('job-1', '42', [['name' => 'Thrall', 'realmSlug' => 'hyjal']], 'secret-token', 'Thrall#1234'));
+    dispatch(new ComputeCrossCharacterJob('job-1', '42', [['name' => 'Thrall', 'realmSlug' => 'hyjal']], 'Thrall#1234'));
     Queue::connection('redis')->pop('imports');
-    dispatch(new ComputeCrossCharacterJob('job-2', '42', [['name' => 'Thrall', 'realmSlug' => 'hyjal']], 'secret-token', 'Thrall#1234'));
+    dispatch(new ComputeCrossCharacterJob('job-2', '42', [['name' => 'Thrall', 'realmSlug' => 'hyjal']], 'Thrall#1234'));
 
-    $content = (string) $this->withSession(['is_admin' => true])->getJson('/api/admin/health/queue')->assertOk()->getContent();
+    $content = (string) $this->withSession(adminSession())->getJson('/api/admin/health/queue')->assertOk()->getContent();
 
     expect($content)->not->toContain('secret-token')->not->toContain('hyjal')->not->toContain('job-1');
 });
@@ -82,7 +82,7 @@ test('an unreachable queue is reported as the page reports it, not as a server e
     app()->forgetInstance('redis');
     Redis::clearResolvedInstance('redis');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/health/queue')
         ->assertOk()
         ->assertJsonPath('status', 'unavailable')
@@ -91,7 +91,7 @@ test('an unreachable queue is reported as the page reports it, not as a server e
 });
 
 test('the queue section is refused to a visitor who is not an administrator', function (): void {
-    $this->withSession(['blizzard_user_token' => 'fake-token'])
+    $this->withSession(playerSession())
         ->getJson('/api/admin/health/queue')
         ->assertForbidden()
         ->assertExactJson(['error' => 'Forbidden']);

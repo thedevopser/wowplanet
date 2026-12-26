@@ -4,25 +4,24 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Application\Player\CurrentPlayer;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Session;
 
 /**
  * @phpstan-type AccountCharacter array{name: string, realm: string, realmSlug: string, level: int, classId: int, className: string, raceId: int, raceName: string, faction: string, avatarUrl: string}
  */
 class UserCharacterService
 {
-    public const string OWNED_CHARACTERS_SESSION_KEY = 'owned_characters';
-
     private readonly string $region;
 
     public function __construct(
         private readonly BlizzardApiClient $blizzardApiClient,
+        private readonly CurrentPlayer $currentPlayer,
     ) {
         /** @var string $region */
         $region = config('services.blizzard.region', 'eu');
@@ -31,57 +30,21 @@ class UserCharacterService
 
     public function isAuthenticated(): bool
     {
-        return Session::has('blizzard_user_token');
+        return $this->currentPlayer->isIdentified();
     }
 
     public function logout(): void
     {
-        Session::forget(['blizzard_user_token', 'bnet_user_id', 'bnet_battletag', 'is_admin', self::OWNED_CHARACTERS_SESSION_KEY]);
+        $this->currentPlayer->forget();
     }
 
     /**
-     * The account list is read once per session: a character page must not cost a
-     * Blizzard call per visit to know whether it can offer the owner's actions.
+     * Decided on the characters stored at the last login: a character page costs no
+     * Blizzard call to know whether it can offer the owner's actions.
      */
     public function ownsCharacter(string $realmSlug, string $name): bool
     {
-        if (! $this->isAuthenticated()) {
-            return false;
-        }
-
-        return in_array($this->characterKey($realmSlug, $name), $this->ownedCharacterKeys(), true);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function ownedCharacterKeys(): array
-    {
-        /** @var list<string>|null $cached */
-        $cached = Session::get(self::OWNED_CHARACTERS_SESSION_KEY);
-
-        if ($cached !== null) {
-            return $cached;
-        }
-
-        /** @var string $token */
-        $token = Session::get('blizzard_user_token', '');
-
-        try {
-            $characters = $this->parseCharacters($this->blizzardApiClient->getWithUserToken('profile/user/wow', $token));
-        } catch (\Throwable) {
-            return [];
-        }
-
-        $keys = array_map(fn (array $character): string => $this->characterKey($character['realmSlug'], $character['name']), $characters);
-        Session::put(self::OWNED_CHARACTERS_SESSION_KEY, $keys);
-
-        return $keys;
-    }
-
-    private function characterKey(string $realmSlug, string $name): string
-    {
-        return mb_strtolower($realmSlug).'/'.mb_strtolower($name);
+        return $this->currentPlayer->roster()->owns($realmSlug, $name);
     }
 
     /**
@@ -89,10 +52,9 @@ class UserCharacterService
      */
     public function getUserCharacters(): array
     {
-        /** @var string $token */
-        $token = Session::get('blizzard_user_token', '');
+        $token = $this->currentPlayer->userToken();
 
-        return $this->fetchAvatars($this->getUserCharactersWithoutAvatars(), $token);
+        return $token === null ? [] : $this->fetchAvatars($this->getUserCharactersWithoutAvatars(), $token);
     }
 
     /**
@@ -102,10 +64,9 @@ class UserCharacterService
      */
     public function getUserCharactersWithoutAvatars(): array
     {
-        /** @var string $token */
-        $token = Session::get('blizzard_user_token', '');
+        $token = $this->currentPlayer->userToken();
 
-        if ($token === '') {
+        if ($token === null) {
             return [];
         }
 

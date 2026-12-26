@@ -2,50 +2,59 @@
 
 declare(strict_types=1);
 
+use App\Application\Player\AccountRoster;
+use App\Application\Player\RosterCharacter;
 use App\Application\Services\UserCharacterService;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Session;
-use Mockery\Expectation;
 
 beforeEach(function (): void {
     config(['services.blizzard.region' => 'eu']);
     Cache::flush();
 });
 
+function signInWithToken(): void
+{
+    Session::put(playerSession('42', ['blizzard_token' => 'user-token', 'blizzard_token_expires_at' => now()->addDay()]));
+}
+
 // ─── isAuthenticated ────────────────────────────────────────
 
-test('isAuthenticated returns true when session has token', function (): void {
-    Session::put('blizzard_user_token', 'some-token');
+test('a session naming a known player is authenticated', function (): void {
+    Session::put(playerSession());
 
-    $userCharacterService = resolve(UserCharacterService::class);
-
-    expect($userCharacterService->isAuthenticated())->toBeTrue();
+    expect(resolve(UserCharacterService::class)->isAuthenticated())->toBeTrue();
 });
 
-test('isAuthenticated returns false when no token', function (): void {
-    $userCharacterService = resolve(UserCharacterService::class);
+test('a session without a known player is not authenticated', function (array $session): void {
+    Session::put($session);
 
-    expect($userCharacterService->isAuthenticated())->toBeFalse();
-});
+    expect(resolve(UserCharacterService::class)->isAuthenticated())->toBeFalse();
+})->with([
+    'empty' => [[]],
+    'former token alone' => [['blizzard_user_token' => 'some-token']],
+    'unknown account' => [['bnet_user_id' => '404']],
+]);
 
 // ─── logout ─────────────────────────────────────────────────
 
-test('logout forgets token from session', function (): void {
-    Session::put('blizzard_user_token', 'some-token');
+test('logout forgets the identity of the session', function (): void {
+    Session::put([...playerSession(), 'is_admin' => true]);
 
-    $userCharacterService = resolve(UserCharacterService::class);
-    $userCharacterService->logout();
+    resolve(UserCharacterService::class)->logout();
 
-    expect(Session::has('blizzard_user_token'))->toBeFalse();
+    expect(resolve(UserCharacterService::class)->isAuthenticated())->toBeFalse()
+        ->and(Session::has('bnet_user_id'))->toBeFalse()
+        ->and(Session::has('is_admin'))->toBeFalse();
 });
 
 // ─── getUserCharacters ──────────────────────────────────────
 
 test('the characters of the account can be listed without their avatars, in a single call', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
+    signInWithToken();
 
     $mock = $this->mock(BlizzardApiClient::class);
     $mock->shouldReceive('getWithUserToken')
@@ -63,18 +72,23 @@ test('the characters of the account can be listed without their avatars, in a si
     Http::assertNothingSent();
 });
 
-test('without a token in session the account lists no character', function (): void {
-    expect(resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars())->toBe([]);
-});
+test('without a valid token the account lists no character, without calling Blizzard', function (array $player): void {
+    Session::put(playerSession('42', $player));
+    $this->mock(BlizzardApiClient::class)->shouldNotReceive('getWithUserToken');
 
-test('getUserCharacters returns empty when no token in session', function (): void {
-    $userCharacterService = resolve(UserCharacterService::class);
+    expect(resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars())->toBe([])
+        ->and(resolve(UserCharacterService::class)->getUserCharacters())->toBe([]);
+})->with([
+    'expired token' => [['blizzard_token' => 'user-token', 'blizzard_token_expires_at' => '2020-01-01 00:00:00']],
+    'no token' => [['blizzard_token' => null]],
+]);
 
-    expect($userCharacterService->getUserCharacters())->toBe([]);
+test('an anonymous visitor lists no character', function (): void {
+    expect(resolve(UserCharacterService::class)->getUserCharacters())->toBe([]);
 });
 
 test('getUserCharacters parses multi-account response', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
+    signInWithToken();
 
     $mock = $this->mock(BlizzardApiClient::class);
     $mock->shouldReceive('getWithUserToken')
@@ -126,7 +140,7 @@ test('getUserCharacters parses multi-account response', function (): void {
 });
 
 test('getUserCharacters handles missing avatar gracefully', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
+    signInWithToken();
 
     $mock = $this->mock(BlizzardApiClient::class);
     $mock->shouldReceive('getWithUserToken')
@@ -208,63 +222,20 @@ test('getClassIcons skips failed responses', function (): void {
 
 // ─── ownsCharacter ──────────────────────────────────────────
 
-function mockAccountCharacters(int $times = 1): void
-{
-    $mock = test()->mock(BlizzardApiClient::class);
-    /** @var Expectation $exp */
-    $exp = $mock->shouldReceive('getWithUserToken');
-    $exp->times($times)->with('profile/user/wow', 'user-token')->andReturn(ResponsePayload::forEndpoint('profile/user/wow', [
-        'wow_accounts' => [
-            ['characters' => [['name' => 'Thrall', 'realm' => ['name' => 'Hyjal', 'slug' => 'hyjal']]]],
-            ['characters' => [['name' => 'Jaina', 'realm' => ['name' => 'Kirin Tor', 'slug' => 'kirin-tor']]]],
-        ],
-    ]));
-}
-
-test('ownsCharacter is false for a visitor without calling Blizzard', function (): void {
-    $mock = $this->mock(BlizzardApiClient::class);
-    $mock->shouldNotReceive('getWithUserToken');
-
+test('ownsCharacter is false for a visitor', function (): void {
     expect(resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall'))->toBeFalse();
 });
 
-test('ownsCharacter recognises a character of any account, whatever its case', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    mockAccountCharacters();
+test('ownsCharacter recognises a character stored for the account, whatever its case, without calling Blizzard', function (): void {
+    Session::put(playerSession('42', ['characters' => new AccountRoster([
+        new RosterCharacter(1, 'Thrall', 'Hyjal', 'hyjal', 80, 7, 2, 'HORDE'),
+        new RosterCharacter(2, 'Jaina', 'Kirin Tor', 'kirin-tor', 80, 8, 1, 'ALLIANCE'),
+    ])]));
+    $this->mock(BlizzardApiClient::class)->shouldNotReceive('getWithUserToken');
 
     $userCharacterService = resolve(UserCharacterService::class);
 
     expect($userCharacterService->ownsCharacter('hyjal', 'thrall'))->toBeTrue()
         ->and($userCharacterService->ownsCharacter('Kirin-Tor', 'JAINA'))->toBeTrue()
         ->and($userCharacterService->ownsCharacter('hyjal', 'arthas'))->toBeFalse();
-});
-
-test('ownsCharacter asks Blizzard for the account once per session', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    mockAccountCharacters(1);
-
-    resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall');
-
-    expect(resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall'))->toBeTrue();
-});
-
-test('ownsCharacter is false when the account cannot be read', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    $mock = $this->mock(BlizzardApiClient::class);
-    /** @var Expectation $exp */
-    $exp = $mock->shouldReceive('getWithUserToken');
-    $exp->andThrow(new RuntimeException('Blizzard down'));
-
-    expect(resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall'))->toBeFalse();
-});
-
-test('logout forgets the owned characters', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    mockAccountCharacters();
-
-    $userCharacterService = resolve(UserCharacterService::class);
-    $userCharacterService->ownsCharacter('hyjal', 'thrall');
-    $userCharacterService->logout();
-
-    expect(Session::has(UserCharacterService::OWNED_CHARACTERS_SESSION_KEY))->toBeFalse();
 });

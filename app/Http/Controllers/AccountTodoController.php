@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Player\CurrentPlayer;
 use App\Application\Services\AccountTodoService;
 use App\Http\Controllers\Concerns\ResolvesBnetUser;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 /**
  * L'API de la page « À faire » du compte : la liste, ou l'avancement des calculs qui la préparent.
@@ -20,10 +20,10 @@ class AccountTodoController extends Controller
         private readonly AccountTodoService $accountTodoService,
     ) {}
 
-    public function show(Request $request): JsonResponse
+    public function show(CurrentPlayer $currentPlayer): JsonResponse
     {
-        $battleTag = $request->session()->get('bnet_battletag');
-        $result = $this->accountTodoService->getOrCompute(is_string($battleTag) ? $battleTag : '');
+        $battleTag = $currentPlayer->battleTag() ?? '';
+        $result = $this->accountTodoService->getOrCompute($battleTag);
 
         return match ($result['status']) {
             'unauthenticated' => response()->json(['error' => 'Not authenticated'], 401),

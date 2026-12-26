@@ -77,7 +77,7 @@ test('the account computation is queued under the BattleTag of the session', fun
     $mock = $this->mock(CrossCharacterService::class);
     $mock->shouldReceive('compute')->once()->with('Thrall#1234')->andReturn(['status' => 'computing', 'jobId' => 'job-1']);
 
-    $this->withSession(['bnet_battletag' => 'Thrall#1234'])
+    $this->withSession(playerSession('42', ['battletag' => 'Thrall#1234']))
         ->getJson('/api/account/cross-character')
         ->assertOk()
         ->assertExactJson(['status' => 'computing', 'jobId' => 'job-1']);
