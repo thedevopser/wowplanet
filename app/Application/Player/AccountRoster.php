@@ -25,6 +25,17 @@ final readonly class AccountRoster
         return $this->characters;
     }
 
+    /**
+     * @return list<RosterCharacter>
+     */
+    public function highestLevels(int $limit): array
+    {
+        $characters = $this->characters;
+        usort($characters, static fn (RosterCharacter $a, RosterCharacter $b): int => [$b->level, mb_strtolower($a->name)] <=> [$a->level, mb_strtolower($b->name)]);
+
+        return array_slice($characters, 0, $limit);
+    }
+
     public function isEmpty(): bool
     {
         return $this->characters === [];

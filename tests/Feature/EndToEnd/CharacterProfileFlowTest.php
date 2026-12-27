@@ -43,9 +43,7 @@ test('full character profile flow', function (): void {
 
     $this->mock(UserCharacterService::class)
         ->shouldReceive('getClassIcons')
-        ->andReturn([7 => 'https://render.com/icon.jpg'])
-        ->shouldReceive('isAuthenticated')
-        ->andReturn(false);
+        ->andReturn([7 => 'https://render.com/icon.jpg']);
 
     $mock = $this->partialMock(BlizzardApiClient::class);
 
@@ -95,7 +93,7 @@ test('full character profile flow', function (): void {
         return new FulfilledPromise(new Response(200, [], json_encode([], JSON_THROW_ON_ERROR)));
     });
 
-    $testResponse = $this->getJson('/api/character/hyjal/thrall');
+    $testResponse = $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall');
 
     $testResponse->assertOk();
 
@@ -126,9 +124,7 @@ test('full character profile flow', function (): void {
 test('the character endpoint serves the resilience with the mythic plus data', function (): void {
     $this->mock(UserCharacterService::class)
         ->shouldReceive('getClassIcons')
-        ->andReturn([])
-        ->shouldReceive('isAuthenticated')
-        ->andReturn(false);
+        ->andReturn([]);
 
     $mock = $this->partialMock(BlizzardApiClient::class);
     $mock->shouldReceive('get')->andReturnUsing(fn (string $endpoint): array => str_contains($endpoint, 'mythic-keystone-profile/season/18')
@@ -151,7 +147,7 @@ test('the character endpoint serves the resilience with the mythic plus data', f
         JSON_THROW_ON_ERROR,
     ))));
 
-    $testResponse = $this->getJson('/api/character/hyjal/thrall');
+    $testResponse = $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall');
 
     $testResponse->assertOk()
         ->assertJsonPath('mythicKeystone.resilience.level', 12)
@@ -166,7 +162,7 @@ test('character not found returns 404', function (): void {
     $exp = $mock->shouldReceive('get');
     $exp->andThrow(new Exception('Character not found'));
 
-    $this->getJson('/api/character/hyjal/unknown')
+    $this->withSession(ownerSession(name: 'Unknown'))->getJson('/api/character/hyjal/unknown')
         ->assertNotFound()
         ->assertJsonStructure(['error']);
 });

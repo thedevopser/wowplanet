@@ -1,14 +1,14 @@
 import { computed, onMounted, ref } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { hasExpiredAccess, loginOrigin, loginUrl } from '../utils/auth';
-import { useActiveLocale } from './useActiveLocale';
+import { hasExpiredAccess } from '../utils/auth';
+import { useAccountRefreshUrl } from './useAccountRefreshUrl';
 
 const DISMISSED_KEY = 'wowplanet-account-notice-dismissed';
 
 const DISMISSED = '1';
 
 // The pages that show the data of the account: the notice has nothing to say elsewhere.
-const ACCOUNT_DATA_PAGES = new Set(['AccountPage']);
+const ACCOUNT_DATA_PAGES = new Set(['AccountPage', 'CharacterPage']);
 
 // A browser may refuse its storage: the notice then comes back on the next page load.
 function readDismissed() {
@@ -32,7 +32,7 @@ function writeDismissed() {
  */
 export function useAccountDataNotice() {
     const page = usePage();
-    const locale = useActiveLocale();
+    const refreshUrl = useAccountRefreshUrl();
     const dismissed = ref(false);
 
     // Read once mounted, so that the hydration starts from what the server rendered.
@@ -45,11 +45,7 @@ export function useAccountDataNotice() {
             && hasExpiredAccess(page.props.auth)
             && ACCOUNT_DATA_PAGES.has(page.component)),
         accountDataAt: computed(() => page.props.auth?.accountDataAt ?? null),
-        refreshUrl: computed(() => loginUrl(locale.value, {
-            ...loginOrigin(page.component, page.url),
-            trigger: 'refresh',
-            remember: page.props.auth?.rememberedDevice === true,
-        })),
+        refreshUrl,
         dismiss: () => {
             dismissed.value = true;
             writeDismissed();

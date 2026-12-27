@@ -44,6 +44,15 @@ describe('useAccountDataNotice', () => {
         expect(notice.accountDataAt.value).toBe('2026-12-16T20:00:00+00:00');
     });
 
+    it('shows on the sheet of a character, which reads the account too', async () => {
+        Object.assign(__page, { url: '/character/hyjal/thrall', component: 'CharacterPage' });
+
+        const notice = await mountNotice();
+
+        expect(notice.visible.value).toBe(true);
+        expect(notice.refreshUrl.value).toBe('/auth/blizzard/redirect?from=character&trigger=refresh&return=%2Fcharacter%2Fhyjal%2Fthrall');
+    });
+
     it('has no date when the server knows none', async () => {
         __page.props.auth.accountDataAt = null;
 
@@ -56,7 +65,7 @@ describe('useAccountDataNotice', () => {
         expect((await mountNotice()).visible.value).toBe(false);
     });
 
-    it.each(['HomePage', 'FaqPage', 'AccountSignInPage', 'CharacterPage', 'DatabaseMountsPage'])('stays away from %s', async (component) => {
+    it.each(['HomePage', 'FaqPage', 'AccountSignInPage', 'CharacterGatePage', 'DatabaseMountsPage'])('stays away from %s', async (component) => {
         __page.component = component;
 
         expect((await mountNotice()).visible.value).toBe(false);

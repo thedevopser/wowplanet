@@ -70,13 +70,10 @@
             <li>
                 The <a href="/en/pvp-leaderboards">PvP leaderboards</a> of the current season
             </li>
-            <li>
-                The public profile of a character, from its link or from the PvP leaderboards
-            </li>
         </ul>
         <p>
-            A Battle.net login is only needed to import your own characters,
-            see your account score and manage your tasks.
+            A Battle.net login is needed to import your characters, open their sheets,
+            see your account score and manage your tasks. A character sheet is only visible to its owner.
         </p>
     </section>
 

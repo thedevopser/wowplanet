@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Seo\ListingIndexability;
 use App\Application\Services\CharacterProfileService;
-use App\Application\Services\UserCharacterService;
 use App\Models\WowAchievement;
 use App\Models\WowAppearance;
 use App\Models\WowDecor;
@@ -20,13 +19,8 @@ const INDEXABLE_ROBOTS_META = '<meta name="robots" content="max-image-preview:la
 
 const NOINDEX_ROBOTS_META = '<meta name="robots" content="noindex">';
 
-function stubAnonymousVisitorWithProfile(): void
+function stubCharacterProfile(): void
 {
-    $auth = test()->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
     $profiles = test()->mock(CharacterProfileService::class);
     /** @var Expectation $profileExp */
     $profileExp = $profiles->shouldReceive('getProfile');
@@ -48,9 +42,9 @@ function stubAnonymousVisitorWithProfile(): void
 }
 
 test('a character sheet is kept out of the index in both languages', function (string $url): void {
-    stubAnonymousVisitorWithProfile();
+    stubCharacterProfile();
 
-    $content = (string) $this->get($url)->assertOk()->getContent();
+    $content = (string) $this->withSession(ownerSession())->get($url)->assertOk()->getContent();
 
     expect($content)->toContain(NOINDEX_ROBOTS_META)
         ->not->toContain(INDEXABLE_ROBOTS_META)

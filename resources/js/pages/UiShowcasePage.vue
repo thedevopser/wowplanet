@@ -173,6 +173,12 @@
         </section>
 
         <section class="space-y-4">
+            <SectionHeader title="Accès à une fiche" description="À la place de la fiche : invitation pour le visiteur, refus pour le joueur dont le compte ne porte pas ce personnage." />
+            <AccessGate variant="anonymous" :level="3" />
+            <AccessGate variant="refused" :level="3" :character="{ name: 'Thrall', realm: 'Hyjal' }" :own-characters="OWN_CHARACTERS" />
+        </section>
+
+        <section class="space-y-4">
             <SectionHeader title="Barres de progression" />
             <div class="grid gap-4 sm:grid-cols-2">
                 <ProgressBar
@@ -200,6 +206,7 @@ export default {
 import { onBeforeUnmount, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { LogOut, Search, Settings, Star, Trash2, User } from 'lucide-vue-next';
+import AccessGate from '../components/AccessGate.vue';
 import AccountDataNotice from '../components/AccountDataNotice.vue';
 import RememberMeLogin from '../components/RememberMeLogin.vue';
 import Badge from '../components/ui/Badge.vue';
@@ -232,6 +239,12 @@ const SECTIONS = [
 
 const SUB_TABS = ['Quêtes', 'Hauts-faits', 'Réputations', 'Métiers', 'Montures', 'Mascottes', 'Décorations', 'Garde-robe']
     .map((label, index) => ({ value: `sub-${index}`, label }));
+
+const OWN_CHARACTERS = [
+    { name: 'Arthas', realm: 'Hyjal', realmSlug: 'hyjal', level: 90, classId: 6 },
+    { name: 'Jaina', realm: 'Kirin Tor', realmSlug: 'kirin-tor', level: 85, classId: 8 },
+    { name: 'Zuljin', realm: 'Dalaran', realmSlug: 'dalaran', level: 80, classId: 3 },
+];
 
 const MENU_ITEMS = [
     { key: 'account', label: 'Mon compte', icon: User },

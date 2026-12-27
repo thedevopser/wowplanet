@@ -32,6 +32,7 @@
                 <p class="truncate text-sm text-muted">{{ character.realm }}</p>
             </div>
             <IconButton
+                v-if="!compact"
                 :icon="Star"
                 :label="ariaLabel"
                 :aria-pressed="String(isFavorite)"
@@ -43,12 +44,14 @@
         </div>
         <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             <span class="tabular-nums">{{ $t('sheet.card.level', { level: character.level }) }}</span>
-            <span aria-hidden="true">·</span>
-            <span>{{ character.raceName }}</span>
-            <span aria-hidden="true">·</span>
-            <span class="font-medium" :style="nameStyle">{{ character.className }}</span>
+            <template v-if="!compact">
+                <span aria-hidden="true">·</span>
+                <span>{{ character.raceName }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="font-medium" :style="nameStyle">{{ character.className }}</span>
+            </template>
         </p>
-        <div>
+        <div v-if="!compact">
             <Badge v-if="hasFactionColor" data-faction tone="faction" :value="character.faction">{{ character.faction }}</Badge>
             <Badge v-else data-faction>{{ character.faction }}</Badge>
         </div>
@@ -72,6 +75,8 @@ const props = defineProps({
     character: { type: Object, required: true },
     isFavorite: { type: Boolean, default: false },
     favoriteDisabled: { type: Boolean, default: false },
+    // Name, realm and level only: the character then needs no race, class or faction label.
+    compact: { type: Boolean, default: false },
 });
 
 defineEmits(['toggle-favorite']);

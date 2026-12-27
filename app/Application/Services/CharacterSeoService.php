@@ -6,6 +6,7 @@ namespace App\Application\Services;
 
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Import\LastSuccessfulImport;
+use App\Application\Player\SheetAccess;
 use App\Application\Seo\RobotsDirective;
 use App\Application\Seo\StructuredData;
 use App\Domain\ValueObjects\ScoreWeights;
@@ -204,6 +205,34 @@ class CharacterSeoService
             'ogImage' => $appUrl.'/images/og-default.png',
             'ogUrl' => $canonicalUrl,
             'ogType' => 'profile',
+            'canonicalUrl' => $canonicalUrl,
+            'jsonLd' => null,
+            'robots' => RobotsDirective::NoIndex->value,
+        ];
+    }
+
+    /**
+     * Metadata of the page shown in place of a sheet to whoever does not own it. Nothing in it
+     * tells the character apart from another, the address aside.
+     *
+     * @return array<string, string|null>
+     */
+    public function buildCharacterGateMeta(SheetAccess $sheetAccess, string $realm, string $name): array
+    {
+        /** @var string $configUrl */
+        $configUrl = config('app.url', '');
+        $canonicalUrl = $this->localizedUrls->current('/character/'.mb_strtolower($realm).'/'.mb_strtolower($name));
+        $title = __('seo.character.'.$sheetAccess->value.'.title');
+        $description = __('seo.character.'.$sheetAccess->value.'.description');
+
+        return [
+            'title' => $title,
+            'description' => $description,
+            'ogTitle' => $title,
+            'ogDescription' => $description,
+            'ogImage' => rtrim($configUrl, '/').'/images/og-default.png',
+            'ogUrl' => $canonicalUrl,
+            'ogType' => 'website',
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => null,
             'robots' => RobotsDirective::NoIndex->value,

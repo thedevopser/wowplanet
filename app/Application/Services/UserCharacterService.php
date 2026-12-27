@@ -36,15 +36,6 @@ class UserCharacterService
     }
 
     /**
-     * Decided on the characters stored at the last login: a character page costs no
-     * Blizzard call to know whether it can offer the owner's actions.
-     */
-    public function ownsCharacter(string $realmSlug, string $name): bool
-    {
-        return $this->currentPlayer->roster()->owns($realmSlug, $name);
-    }
-
-    /**
      * Without a valid token, the characters stored at the last login stand for the account,
      * without the avatars, which are not stored.
      *

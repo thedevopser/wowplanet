@@ -106,11 +106,12 @@ app/Application/Seo/ListingFacts.php
 app/Application/Seo/ListingIntroduction.php
 
 # Known player: which login parameters are kept and where a login may lead back, which
-# session is identified and which token is still valid, which character the account owns,
-# and which stored roster is refused.
+# session is identified and which token is still valid, which character the account owns, who
+# opens a character sheet, and which stored roster is refused.
 app/Application/Player/PendingLogin.php
 app/Application/Player/CurrentPlayer.php
 app/Application/Player/AccountRoster.php
+app/Application/Player/CharacterSheetGate.php
 app/Models/Casts/AccountRosterCast.php
 
 # Visit days: a single line and a single event per player and per day of Paris.

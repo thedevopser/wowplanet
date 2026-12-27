@@ -24,11 +24,11 @@ Il n'y a **pas de garde Laravel, pas de modèle `User` authentifié et pas de mi
 2. `AuthController::callback()` vérifie le `state`, échange le code contre un jeton, lit l'identité sur `oauth/userinfo`, puis enregistre le joueur et sa connexion par `PlayerRegistry`. Une réponse sans `sub` fait échouer la connexion.
 3. Le callback régénère la session et y pose le `bnet_user_id` par `CurrentPlayer::open()`, avec `is_admin` si cet identifiant est celui d'`ADMIN_BNET_ID`. C'est la seule façon de devenir administrateur.
 
-**Une session est authentifiée quand elle nomme un joueur dont la ligne `players` existe**, et `CurrentPlayer` est seul à le dire. Le jeton utilisateur n'est plus en session : il vit chiffré sur `players`. Aucune route n'est protégée par un middleware d'authentification : chaque action qui en a besoin vérifie elle-même, et rend un 401 JSON, ou une page qui invite à se connecter (`AccountSignInPage`).
+**Une session est authentifiée quand elle nomme un joueur dont la ligne `players` existe**, et `CurrentPlayer` est seul à le dire. Le jeton utilisateur n'est plus en session : il vit chiffré sur `players`. En dehors des endpoints de la fiche personnage, gardés par `character.owner`, et de l'administration, aucune route n'est protégée par un middleware : chaque action qui en a besoin vérifie elle-même, et rend un 401 JSON, ou une page qui invite à se connecter (`AccountSignInPage`).
 
 Côté contrôleur, le point de passage est le trait `ResolvesBnetUser` : `getAuthenticatedUserId()` rend `CurrentPlayer::id()`, qui indexe les données applicatives (favoris, tâches, données croisées). `UserCharacterService::isAuthenticated()` fait le même test pour les contrôleurs qui ne manipulent pas l'identifiant.
 
-L'administration est la seule exception à l'absence de middleware : l'alias `admin` (`EnsureIsAdmin`) protège les pages et l'API du panneau.
+L'alias `admin` (`EnsureIsAdmin`) protège les pages et l'API du panneau.
 
 `HandleInertiaRequests` partage l'état de connexion avec toutes les pages (`auth.isAuthenticated`, `auth.isAdmin`, `auth.battletag`), l'état du jeton Battle.net (`auth.blizzardAccess`, `auth.accountDataAt`, voir [Jeton expiré](12-joueur-connu.md#jeton-expiré-et-actualisation)) et la mémorisation de l'appareil (`auth.rememberedDevice`, voir [Connexion mémorisée](12-joueur-connu.md#connexion-mémorisée)), plus les messages flash (`flash.success`, `flash.error`). C'est la seule source de cet état côté front : aucun endpoint ne le redonne. Il le lit sur `CurrentPlayer`, en base, sans appel sortant à Blizzard.
 
@@ -40,8 +40,8 @@ Quatre limiteurs, définis dans `AppServiceProvider` :
 
 | Limiteur | Quota | Clé | Porté par |
 |---|---|---|---|
-| `api` | 60 par minute | Adresse IP | La fiche personnage et ses onglets en JSON, accessibles sans connexion. |
-| `character-page` | 20 par minute (`CHARACTER_PAGES_PER_MINUTE`) | Adresse IP | La page de la fiche personnage, en français comme en anglais, sur un même compteur. Une fiche hors cache coûte une vingtaine d'appels Blizzard : le plafond laisse un lecteur naviguer et empêche un robot de vider le quota horaire. |
+| `api` | 60 par minute | Adresse IP | La fiche personnage et ses onglets en JSON, réservés au propriétaire du personnage. |
+| `character-page` | 20 par minute (`CHARACTER_PAGES_PER_MINUTE`) | Adresse IP | La page de la fiche personnage, en français comme en anglais, sur un même compteur. Une fiche coûte une vingtaine d'appels Blizzard : le plafond laisse un lecteur naviguer et empêche un robot de vider le quota horaire. |
 | `authenticated` | 30 par minute | Session | Les endpoints liés au compte : auth, personnages, score, favoris, tâches. |
 | `admin` | 180 par minute | Session | Pages et API du panneau d'administration, voir plus bas. |
 
@@ -160,14 +160,14 @@ La suppression des données du joueur par lui-même, sous le limiteur `authentic
 
 La fiche personnage, sous ses deux formes.
 
-**Dépendances** : `CharacterProfileLookup`, `UserCharacterService`, `CrossCharacterService`, `CharacterSeoService`, `CharacterNamingRules`
+**Dépendances** : `CharacterSheetGate`, `CurrentPlayer`, `CharacterProfileLookup`, `CrossCharacterService`, `CharacterSeoService`, `CharacterNamingRules`
 
 | Méthode | Route | Description |
 |---|---|---|
-| `page(Request, string $realm, string $name, ?string $section, ?string $sub)` | `GET /character/{realm}/{name}/{section?}/{sub?}` | Page Inertia `CharacterPage`, avec le profil en prop `character`, ses métadonnées, `section` et `sub` (la vue demandée, voir `CharacterSheetView`), et `isOwner`, vrai quand le personnage appartient au compte connecté. Toutes les vues d'une fiche partagent la même URL canonique, celle de base, et seule celle-ci figure au sitemap. Une URL qui n'est pas en minuscules, segments de section compris, est redirigée en 301 vers sa forme en minuscules. Un segment inconnu, ou un royaume et un nom qui ne peuvent pas exister (`CharacterNamingRules`), rendent la page introuvable, en 404, sans rien journaliser ni interroger Blizzard. Un personnage introuvable rend la même page avec `character` à `null` et un statut 404 ; s'il l'est pour Blizzard (`CharacterNotFoundException`), il n'est journalisé qu'au niveau information, toute autre erreur l'est en erreur. Quand Blizzard est saturé (`BlizzardUnavailableException`), la même page vide porte `unavailable` à vrai, avec un statut 503 et l'en-tête `Retry-After`, et le cas est journalisé en avertissement. Chacun de ces journaux porte le royaume, le nom, l'adresse du visiteur (`ip`), telle que Laravel la voit derrière Traefik, et son `User-Agent` (`user_agent`) : ensemble, ils distinguent un robot d'un lecteur quand le quota s'épuise. |
-| `show(Request, string $realm, string $name)` | `GET /api/character/{realm}/{name}` | Le même `CharacterProfileDTO` en JSON. 404 pour un royaume ou un nom qui ne peut pas exister, sans appel Blizzard, comme lorsque l'API échoue ; 503 avec `Retry-After` quand Blizzard est saturé. |
+| `page(Request, string $realm, string $name, ?string $section, ?string $sub)` | `GET /character/{realm}/{name}/{section?}/{sub?}` | Page Inertia `CharacterPage`, avec le profil en prop `character`, ses métadonnées, `section` et `sub` (la vue demandée, voir `CharacterSheetView`), et `isOwner`, vrai dès que la fiche est servie. La fiche ne s'ouvre qu'à son propriétaire (`CharacterSheetGate`, voir [Accès à une fiche](12-joueur-connu.md#accès-à-une-fiche--charactersheetgate)) : tout autre visiteur reçoit la page `CharacterGatePage`, en 200 avec `variant` à `anonymous` pour un visiteur, sans rien du personnage, ou en 403 avec `variant` à `refused` pour un autre joueur, avec le nom et le royaume demandés, tels que l'adresse les écrit, et trois personnages au plus de son compte (`ownCharacters`). Toutes les vues d'une fiche partagent la même URL canonique, celle de base, et seule celle-ci figure au sitemap. Une URL qui n'est pas en minuscules, segments de section compris, est redirigée en 301 vers sa forme en minuscules. Un segment inconnu, ou un royaume et un nom qui ne peuvent pas exister (`CharacterNamingRules`), rendent la page introuvable, en 404, sans rien journaliser ni interroger Blizzard. Un personnage introuvable rend la même page avec `character` à `null` et un statut 404 ; s'il l'est pour Blizzard (`CharacterNotFoundException`), il n'est journalisé qu'au niveau information, toute autre erreur l'est en erreur. Quand Blizzard est saturé (`BlizzardUnavailableException`), la même page vide porte `unavailable` à vrai, avec un statut 503 et l'en-tête `Retry-After`, et le cas est journalisé en avertissement. Chacun de ces journaux porte le royaume, le nom, l'adresse du visiteur (`ip`), telle que Laravel la voit derrière Traefik, et son `User-Agent` (`user_agent`) : ensemble, ils distinguent un robot d'un lecteur quand le quota s'épuise. |
+| `show(Request, string $realm, string $name)` | `GET /api/character/{realm}/{name}` | Le même `CharacterProfileDTO` en JSON, pour le seul propriétaire (`character.owner`). 404 quand l'API échoue ; 503 avec `Retry-After` quand Blizzard est saturé. |
 
-Les deux servent le profil en cache de `CharacterProfileLookup::find()`, partagé entre la page et le JSON, sauf au propriétaire connecté, qui le relit chez Blizzard par `refresh()`. Quand le personnage consulté appartient au compte connecté (`UserCharacterService::ownsCharacter()`), les deux le fusionnent au passage dans les données croisées du compte (`CrossCharacterService::mergeCurrentCharacter()`). La fiche d'un autre joueur n'y entre jamais : elle créditerait le compte d'une progression qu'il n'a pas faite. Un échec de cette fusion n'est que journalisé : il ne doit jamais empêcher d'afficher la fiche.
+Les deux lisent le profil chez Blizzard par `CharacterProfileLookup::find()` et le fusionnent au passage dans les données croisées du compte (`CrossCharacterService::mergeCurrentCharacter()`). La règle de propriété passe avant : la fiche d'un autre joueur créditerait le compte d'une progression qu'il n'a pas faite. Un échec de cette fusion n'est que journalisé : il ne doit jamais empêcher d'afficher la fiche.
 
 ---
 
@@ -307,6 +307,10 @@ Ces routes se déclarent avant la route catch-all de `routes/web.php`, qui avale
 ### `EnsureIsAdmin`
 
 Alias `admin`. Demande `CurrentPlayer::isAdmin()` : le drapeau `is_admin` que le callback OAuth pose en session, valable seulement pour un joueur identifié. Au refus, la réponse dépend de ce que la requête attend : un 403 JSON pour un appel XHR, une redirection vers l'accueil pour une visite de page, avec le message flash d'erreur `REFUSAL_MESSAGE` que l'accueil affiche en toast. Utilisé sur les routes `/api/admin/*` et sur les sept pages `/admin`.
+
+### `EnsureOwnsCharacter`
+
+Alias `character.owner`, sur les trois endpoints JSON de la fiche personnage (`/api/character/{realm}/{name}`, `/talents` et `/pvp`). Il lit `realm` et `name` dans la route et demande `CharacterSheetGate` : 401 pour un visiteur, 403 pour un joueur dont le compte ne porte pas ce personnage, sans appel à Blizzard.
 
 ### `RestoreRememberedLogin`
 

@@ -49,7 +49,7 @@ test('show returns the normalised pvp payload', function (): void {
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->with('hyjal', 'thrall')->andReturn($payload);
 
-    $this->getJson('/api/character/hyjal/thrall/pvp')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')
         ->assertOk()
         ->assertJson(['pvp' => $payload]);
 });
@@ -60,7 +60,7 @@ test('show returns a null payload for a character without pvp data', function ()
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->andReturn(null);
 
-    $this->getJson('/api/character/hyjal/thrall/pvp')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')
         ->assertOk()
         ->assertExactJson(['pvp' => null]);
 });
@@ -71,7 +71,7 @@ test('show degrades to a null payload when the api fails', function (): void {
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->andThrow(new RuntimeException('Blizzard is down'));
 
-    $this->getJson('/api/character/hyjal/thrall/pvp')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')
         ->assertOk()
         ->assertExactJson(['pvp' => null]);
 });
@@ -82,7 +82,7 @@ test('show lowercases realm and name', function (): void {
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->with('hyjal', 'thrall')->andReturn(null);
 
-    $this->getJson('/api/character/Hyjal/Thrall/pvp')->assertOk();
+    $this->withSession(ownerSession())->getJson('/api/character/Hyjal/Thrall/pvp')->assertOk();
 });
 
 test('leaderboard renders the page with entries and bracket groups', function (): void {

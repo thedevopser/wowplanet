@@ -71,7 +71,13 @@ describe('FaqPage', () => {
         const wrapper = await mountFaqPage();
 
         expect(wrapper.text()).not.toContain('barre de recherche');
-        expect(wrapper.text()).toContain('lien de sa fiche');
+    });
+
+    it('says a character sheet is only visible to its owner', async () => {
+        const wrapper = await mountFaqPage();
+
+        expect(wrapper.text()).toContain('La fiche d’un personnage n’est visible que de son propriétaire.');
+        expect(wrapper.text()).not.toContain('fiche publique');
     });
 
     it('lists the daily, weekly and monthly task frequencies', async () => {

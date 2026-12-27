@@ -138,7 +138,7 @@ Un jeton échu ou absent ne déconnecte pas le joueur et ne le renvoie jamais de
 - la liste des personnages est celle de `players.characters`, nommée dans la langue de la page par `PlayableNameService` et sans avatars, qui ne sont pas stockés ; le score, « À faire » et « Semaine » se calculent à partir d'elle, avec le jeton applicatif ;
 - la vue Talebound garde ses hauts faits et ses titres, et rend indisponibles les montures, mascottes et jouets, que seul le jeton du joueur ouvre. Elle invite alors à actualiser le compte plutôt qu'à réessayer. Cette vue partielle n'est pas mise en cache, pour ne pas survivre à une actualisation.
 
-`HandleInertiaRequests` partage `auth.blizzardAccess` (l'énumération `BlizzardAccess`, `valid` ou `expired`, et `null` pour l'anonyme) et `auth.accountDataAt` (date ISO 8601 de `characters_synced_at`, ou `null`). Quand l'accès est `expired`, la page du compte affiche `AccountDataNotice`, avec la date quand elle est connue. « Actualiser » part vers `/auth/blizzard/redirect` avec `trigger=refresh` et la page en `return`. Au retour, `player_logins.trigger` vaut `refresh`, ce qui tient ces passages hors du compte des connexions, et le message flash `auth.notice.refreshed` s'affiche en toast.
+`HandleInertiaRequests` partage `auth.blizzardAccess` (l'énumération `BlizzardAccess`, `valid` ou `expired`, et `null` pour l'anonyme) et `auth.accountDataAt` (date ISO 8601 de `characters_synced_at`, ou `null`). Quand l'accès est `expired`, la page du compte et la fiche d'un de ses personnages affichent `AccountDataNotice`, avec la date quand elle est connue. « Actualiser » part vers `/auth/blizzard/redirect` avec `trigger=refresh` et la page en `return`. Au retour, `player_logins.trigger` vaut `refresh`, ce qui tient ces passages hors du compte des connexions, et le message flash `auth.notice.refreshed` s'affiche en toast.
 
 ---
 
@@ -146,7 +146,19 @@ Un jeton échu ou absent ne déconnecte pas le joueur et ne le renvoie jamais de
 
 `players.characters` est une colonne `jsonb` lue et écrite par le cast `AccountRosterCast`, qui rend un `AccountRoster` immuable. Une entrée porte `id`, `name`, `realm`, `realmSlug`, `level`, `classId`, `raceId` et `faction` (`ALLIANCE` ou `HORDE`) ; les libellés de classe, de race et de faction dépendent de la langue et ne sont pas stockés. Une entrée de forme inattendue lève `UnexpectedValueException` plutôt que de rendre un personnage aux champs vides.
 
-`AccountRoster::owns(realmSlug, name)` décide la propriété d'un personnage, sans tenir compte de la casse et sans appel à Blizzard : c'est ce que lit `UserCharacterService::ownsCharacter()`.
+`AccountRoster::owns(realmSlug, name)` décide la propriété d'un personnage, sans tenir compte de la casse et sans appel à Blizzard : c'est ce que lit `CharacterSheetGate`. `highestLevels(limit)` rend les personnages de plus haut niveau, à niveau égal par nom.
+
+### Accès à une fiche : `CharacterSheetGate`
+
+`CharacterSheetGate::accessTo(realmSlug, name)` est la seule règle d'accès à une fiche personnage, pour sa page comme pour ses endpoints JSON. Elle rend un `SheetAccess` :
+
+| Valeur | Quand | Page | JSON |
+|---|---|---|---|
+| `Granted` | le personnage est dans la liste du joueur | la fiche | les données |
+| `Anonymous` | la session n'est pas identifiée | invitation à se connecter, 200 | 401 |
+| `Refused` | le personnage n'est pas dans la liste | refus, 403 | 403 |
+
+Aucune des trois décisions n'appelle Blizzard. Un personnage créé ou transféré depuis le dernier passage par Battle.net est donc refusé jusqu'à l'actualisation que propose le refus. Une nouvelle route qui nomme un personnage par `realm` et `name` porte le middleware `character.owner` : `CharacterSheetAccessTest` échoue sinon.
 
 ---
 

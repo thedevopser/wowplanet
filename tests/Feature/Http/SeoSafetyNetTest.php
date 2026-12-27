@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Application\DTOs\CharacterProfileDTO;
-use App\Application\Services\CharacterProfileService;
 use App\Application\Services\PvpLeaderboardService;
-use App\Application\Services\UserCharacterService;
 use App\Models\WowMount;
 use Mockery\Expectation;
 
@@ -20,30 +17,6 @@ function seoBaseUrl(): string
 function stubSeoDependencies(): void
 {
     WowMount::factory()->count(3)->create(['category' => 'PVP', 'is_active' => true]);
-
-    $auth = test()->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
-    $profiles = test()->mock(CharacterProfileService::class);
-    /** @var Expectation $profileExp */
-    $profileExp = $profiles->shouldReceive('getProfile');
-    $profileExp->andReturn(new CharacterProfileDTO(
-        name: 'Thrall',
-        realm: 'Hyjal',
-        race: 'Orc',
-        class: 'Chaman',
-        classId: 7,
-        level: 80,
-        ilvl: 620,
-        faction: 'Horde',
-        avatarUrl: 'https://example.com/avatar.jpg',
-        classIconUrl: 'https://example.com/class-icon.jpg',
-        collections: [],
-        mountsCount: 150,
-        petsCount: 80,
-    ));
 
     $leaderboard = test()->mock(PvpLeaderboardService::class);
     /** @var Expectation $bracketsExp */
@@ -65,7 +38,7 @@ function stubSeoDependencies(): void
 
 dataset('indexed pages', [
     'home' => ['/', 'WowPlanet - Suivi de progression WoW en français', 'Suivez gratuitement votre personnage World of Warcraft en français : quêtes, hauts-faits, montures, mascottes, décorations et métiers face à la base du jeu.', '', true],
-    'character sheet' => ['/character/hyjal/thrall', 'Thrall - Chaman 80 | Hyjal | WowPlanet', 'Thrall, Orc Chaman niveau 80 (ilvl 620) sur Hyjal (Horde). Consultez sa progression : quêtes, hauts-faits, montures et mascottes.', '/character/hyjal/thrall', true],
+    'character sheet, closed to visitors' => ['/character/hyjal/thrall', 'Fiche réservée à son propriétaire | WowPlanet', 'Connectez-vous avec Battle.net pour ouvrir la fiche de vos personnages World of Warcraft, tous royaumes confondus.', '/character/hyjal/thrall', false],
     'database index' => ['/base-de-donnees', 'Base de données WoW en français | WowPlanet', 'Base de données World of Warcraft gratuite et en français : montures, mascottes, hauts-faits, quêtes, décorations, garde-robe et métiers, avec lien Wowhead.', '/base-de-donnees', true],
     'database section' => ['/base-de-donnees/montures', 'Montures WoW — 3 montures | WowPlanet', "Les 3 montures de World of Warcraft en français, classées par catégorie avec source d'obtention et lien Wowhead pour chacune. Base de données gratuite.", '/base-de-donnees/montures', true],
     'database category' => ['/base-de-donnees/montures/pvp', 'Montures JcJ WoW — 3 montures | WowPlanet', "3 montures JcJ WoW en français. Source d'obtention, icône et lien Wowhead pour chaque monture.", '/base-de-donnees/montures/pvp', true],
