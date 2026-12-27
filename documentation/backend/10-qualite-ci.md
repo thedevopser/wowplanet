@@ -182,6 +182,8 @@ Ce sont les tests qui protègent ces valeurs, pas la mutation : `ScoreCalculator
 
 **La base.** Laravel crée une base par processus, `wowplanet_test_test_<n>`, à partir de `wowplanet_test`, et la migre. Elle hérite de la collation `fr-FR` du serveur. Un test de `DatabaseConfigTest` le vérifie sur l'ordre des noms accentués.
 
+**Les verrous.** Avec un processus par cœur, les migrations simultanées peuvent épuiser la table de verrous (`out of shared memory`) : sur 24 cœurs, PostgreSQL doit tourner avec `max_locks_per_transaction=256`.
+
 **Redis.** Les quatre index de test (budget, journal d'import, queue, cache) sont partagés par tous les processus. Chacun travaille donc sous son propre préfixe de clé, `wowplanet-test-<n>:`, posé par `Tests\TestCase` avant toute connexion, `n` étant le `TEST_TOKEN` de paratest. Avant chaque test, `clearTestRedis()` ne supprime que les clés de ce préfixe. Un `FLUSHDB`, ou un `Cache::flush()` sur le store Redis, effacerait celles des processus voisins : c'est pourquoi les tests n'en font plus. `RedisIsolationTest` vérifie le préfixe de chaque connexion et le vidage ciblé.
 
 **Le réseau.** Aucun test ne sort de la machine. `Http::preventStrayRequests()` fait échouer toute requête HTTP sans doublure, en nommant l'URL.

@@ -8,7 +8,7 @@ If you are unsure, open an issue first. A ten-line discussion costs less than a 
 
 ## Before you start
 
-The [README](README.en.md) covers the full setup: Docker for the application, PHP 8.4 and Node 26 on your machine for the tooling. The stack must be running for anything that touches the database, tests included.
+The [README](README.en.md) covers the full setup: Docker for the application, PHP 8.5 and Node 26 on your machine for the tooling. The stack must be running for anything that touches the database, tests included.
 
 Check that everything passes before you change anything:
 
@@ -26,7 +26,7 @@ Development is done with TDD, without exception and whatever part of the code yo
 
 Unit tests (`tests/Unit`) cover logic in isolation — no database, no network, no filesystem. Feature tests (`tests/Feature`) check the assembled parts through their real entry points: controller, command, job. End-to-end tests are not systematic; we add one when a critical path warrants it.
 
-Minimum coverage is **80 %, measured file by file**. A global average hiding a file at 20 % is worthless. Anything genuinely untestable is excluded explicitly in the coverage configuration, with a justification; we never lower a threshold to let through a file nobody felt like testing.
+Three thresholds block the CI: no method above a CRAP of 30, at least 80 % of mutants killed for every class of `mutation-perimeter.txt` you touch, and a 70 % line floor, which only exists to notice a test suite gone missing. A test is justified by the rule it protects, never by a percentage.
 
 ## What the CI demands
 
@@ -42,8 +42,10 @@ The pipeline runs on every branch and every pull request. **A red pull request d
 | Documentation | `make docs-coverage` | A class created and left undocumented |
 | Typing | `make mixed-check` | A `mixed` outside its declared boundaries |
 | Parallel tests | `make temp-paths-check` | A `uniqid()` under `tests/`: temporary paths go through `testTempPath()` |
+| Mutation | `make mutate-changed` | A class of the perimeter under 80 % of mutants killed |
+| Design system | `make tokens-check` | A colour or a size outside the tokens |
 
-`make quality` chains all of it locally. Run it before pushing — it is exactly what the CI will replay.
+`make quality` chains these checks locally, except coverage and mutation, which the CI adds. Run it before pushing.
 
 No tool modifies a file in CI: Rector runs with `--dry-run`, Pint with `--test`. If a step reports something, the code gets fixed.
 
