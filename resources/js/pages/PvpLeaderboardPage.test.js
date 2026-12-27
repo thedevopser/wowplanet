@@ -5,7 +5,6 @@ const { routerGet, routerReload } = vi.hoisted(() => ({ routerGet: vi.fn(), rout
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { name: 'Head', render: () => null },
-    Link: { name: 'Link', props: ['href'], template: '<a :href="href"><slot /></a>' },
     usePage: () => ({ url: '/classements-pvp/3v3', props: {} }),
     router: { get: routerGet, reload: routerReload, visit: vi.fn(), on: vi.fn() },
 }));
@@ -54,8 +53,9 @@ const entries = [
     { rank: 2, name: 'Jaina', realm: 'Dalaran', realm_slug: 'dalaran', faction: 'ALLIANCE', rating: 2950, won: 60, lost: 40 },
 ];
 
-function mountPage(props = {}) {
+function mountPage(props = {}, locale = 'fr') {
     return mountWithPlugins(PvpLeaderboardPage, {
+        locale,
         props: {
             meta,
             groups,
@@ -74,14 +74,6 @@ function mountPage(props = {}) {
 }
 
 describe('PvpLeaderboardPage', () => {
-    it('opens the sheet of a player from anywhere on its row', async () => {
-        const wrapper = await mountPage();
-        const link = wrapper.find('tbody tr a');
-
-        expect(link.attributes('href')).toMatch(/^\/character\//);
-        expect(link.classes()).toEqual(expect.arrayContaining(['after:absolute', 'after:inset-0']));
-    });
-
     beforeEach(() => {
         routerGet.mockClear();
         routerReload.mockClear();
@@ -98,11 +90,12 @@ describe('PvpLeaderboardPage', () => {
         expect(rows[0].text()).toContain('70');
     });
 
-    it('links each entry to its character page', async () => {
-        const wrapper = await mountPage();
+    it.each(['fr', 'en'])('names the players without leading to their sheet, on the %s site', async (locale) => {
+        const wrapper = await mountPage({}, locale);
 
-        expect(wrapper.find('[data-testid="pvp-rank-1"] a').attributes('href'))
-            .toBe('/character/hyjal/thrall');
+        expect(wrapper.get('[data-testid="pvp-rank-1"]').text()).toContain('Thrall');
+        expect(wrapper.find('tbody a').exists()).toBe(false);
+        expect(wrapper.html()).not.toContain('/character/');
     });
 
     it('shows one tab per mode and only the active mode brackets', async () => {
@@ -228,8 +221,8 @@ describe('PvpLeaderboardPage', () => {
     it('writes each player in the colour of their faction, unknown ones plainly', async () => {
         const wrapper = await mountPage({ entries: [...entries, { ...entries[0], rank: 3, name: 'Neutre', faction: 'NEUTRAL' }] });
 
-        expect(wrapper.find('[data-testid="pvp-rank-1"] a').attributes('style')).toContain('color');
-        expect(wrapper.find('[data-testid="pvp-rank-3"] a').attributes('style')).toBeUndefined();
+        expect(wrapper.get('[data-testid="pvp-rank-1"] [data-player]').attributes('style')).toContain('color');
+        expect(wrapper.get('[data-testid="pvp-rank-3"] [data-player]').attributes('style')).toBeUndefined();
     });
 
     it('spells out wins and losses instead of relying on colour', async () => {
@@ -260,7 +253,7 @@ describe('PvpLeaderboardPage', () => {
 describe('PvpLeaderboardPage in english', () => {
     const englishProps = { meta, groups, entries, bracket: '3v3', label: 'Arène 3c3', seasonId: 40, total: 1234, currentPage: 1, lastPage: 1, unavailable: false, search: null };
 
-    it('speaks english and links to the english character sheets', async () => {
+    it('speaks english', async () => {
         const wrapper = await mountWithPlugins(PvpLeaderboardPage, { locale: 'en', props: englishProps });
 
         expect(wrapper.get('h1').text()).toBe('PvP leaderboards');
@@ -269,7 +262,6 @@ describe('PvpLeaderboardPage in english', () => {
         expect(wrapper.text()).toContain('ranked players');
         expect(wrapper.get('[data-testid="pvp-mode-shuffle"]').text()).toBe('Solo Shuffle');
         expect(wrapper.get('[data-testid="pvp-bracket-option-2v2"]').text()).toBe('Arena 2v2');
-        expect(wrapper.find('a[href="/en/character/hyjal/thrall"]').exists()).toBe(true);
         expect(wrapper.text()).not.toMatch(/Classements|Arène|joueurs classés/);
     });
 

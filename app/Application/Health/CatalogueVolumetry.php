@@ -7,7 +7,6 @@ namespace App\Application\Health;
 use App\Application\Import\ImportStage;
 use App\Models\CharacterFavorite;
 use App\Models\CharacterTask;
-use App\Models\CharacterVisit;
 use App\Models\CrossCharacterData;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +31,6 @@ final readonly class CatalogueVolumetry
         User::class,
         CharacterTask::class,
         CharacterFavorite::class,
-        CharacterVisit::class,
         CrossCharacterData::class,
     ];
 

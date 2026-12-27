@@ -9,8 +9,10 @@ use App\Application\Services\CharacterProfileService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\PvpProfileService;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\Expectation;
@@ -134,6 +136,27 @@ test('a player opens the sheet of every character of the account, across realms 
     ['/character/hyjal/thrall', 'Thrall'],
     ['/character/kirin-tor/malfurion', 'Malfurion'],
 ]);
+
+test('opening a sheet leaves no trace of the character read', function (): void {
+    $this->mock(CrossCharacterService::class)->shouldIgnoreMissing();
+    /** @var Expectation $profileExp */
+    $profileExp = $this->mock(CharacterProfileService::class)->shouldReceive('getProfile');
+    $profileExp->andReturn(sheetProfile());
+
+    $session = ownerSession();
+
+    $writes = [];
+    DB::listen(function (QueryExecuted $queryExecuted) use (&$writes): void {
+        if (preg_match('/^(?:insert into|update|delete from) "(\w+)"/', $queryExecuted->sql, $matches) === 1) {
+            $writes[] = $matches[1];
+        }
+    });
+
+    $this->withSession($session)->get('/character/hyjal/thrall')->assertOk();
+
+    // The day of the visit is the player's: neither table names a character opened.
+    expect($writes)->toBe(['player_visit_days', 'players']);
+});
 
 test('ownership is decided on the stored characters, without reading the account on Blizzard', function (): void {
     $this->mock(CrossCharacterService::class)->shouldIgnoreMissing();

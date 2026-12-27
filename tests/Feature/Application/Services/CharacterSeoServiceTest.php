@@ -142,14 +142,3 @@ test('the structured faq counts and names the dimensions of the score from its w
     expect(faqAnswers()[2])->toContain(count(ScoreWeights::WEIGHTS).' dimensions')
         ->toContain('quests, achievements, reputations, raids, mounts, appearances, pets, decor, professions');
 });
-
-test('build character meta tracks visit', function (): void {
-    $characterSeoService = resolve(CharacterSeoService::class);
-
-    $characterSeoService->buildCharacterMeta(makeProfileDTO(), 'hyjal', 'thrall');
-
-    $this->assertDatabaseHas('character_visits', [
-        'realm_slug' => 'hyjal',
-        'character_name' => 'thrall',
-    ]);
-});

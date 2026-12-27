@@ -7,7 +7,6 @@ use Tests\TestCase;
 
 uses(TestCase::class, LazilyRefreshDatabase::class);
 
-use App\Models\CharacterVisit;
 use App\Models\User;
 use App\Models\WowAchievement;
 use App\Models\WowDecor;
@@ -16,7 +15,6 @@ use App\Models\WowPet;
 use App\Models\WowProfession;
 use App\Models\WowQuest;
 use App\Models\WowRecipe;
-use Carbon\Carbon;
 
 // ─── WowMount ────────────────────────────────────────────────
 
@@ -104,19 +102,4 @@ test('User factory creates valid instance', function (): void {
         ->and($user->incrementing)->toBeTrue()
         ->and($user->name)->toBeString()
         ->and($user->email)->toBeString();
-});
-
-// ─── CharacterVisit ──────────────────────────────────────────
-
-test('CharacterVisit factory creates valid instance', function (): void {
-    $visit = CharacterVisit::factory()->create();
-
-    expect($visit)->toBeInstanceOf(CharacterVisit::class)
-        ->and($visit->realm_slug)->toBeString()
-        ->and($visit->character_name)->toBeString()
-        ->and($visit->display_name)->toBeString()
-        ->and($visit->display_realm)->toBeString()
-        ->and($visit->class_name)->toBeString()
-        ->and($visit->level)->toBe(80)
-        ->and($visit->last_visited_at)->toBeInstanceOf(Carbon::class);
 });

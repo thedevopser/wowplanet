@@ -85,7 +85,7 @@ test('show lowercases realm and name', function (): void {
     $this->withSession(ownerSession())->getJson('/api/character/Hyjal/Thrall/pvp')->assertOk();
 });
 
-test('leaderboard renders the page with entries and bracket groups', function (): void {
+test('leaderboard renders the page to a visitor, with entries and bracket groups', function (string $url): void {
     mockLeaderboard(
         [
             'entries' => [[
@@ -103,7 +103,7 @@ test('leaderboard renders the page with entries and bracket groups', function ()
         [['key' => 'arena', 'label' => 'Arène', 'brackets' => [['slug' => '3v3', 'label' => 'Arène 3c3']]]],
     );
 
-    $this->get('/classements-pvp')
+    $this->get($url)
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->component('PvpLeaderboardPage')
@@ -116,7 +116,7 @@ test('leaderboard renders the page with entries and bracket groups', function ()
             ->where('search', null)
             ->has('meta.title')
         );
-});
+})->with(['/classements-pvp', '/en/pvp-leaderboards']);
 
 test('leaderboard passes the requested bracket, page and search to the service', function (): void {
     $mock = $this->mock(PvpLeaderboardService::class);

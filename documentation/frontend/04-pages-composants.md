@@ -32,7 +32,7 @@ Chaque page est rendue par un contrôleur, sous le nom de son fichier, pour une 
 | `DatabaseDecorsPage.vue` | `/base-de-donnees/decorations/{category?}` | Décorations filtrées par catégorie. |
 | `DatabaseTransmogPage.vue` | `/base-de-donnees/garde-robe/{slot?}` | Apparences de la garde-robe filtrées par emplacement. |
 | `DatabaseProfessionsPage.vue` | `/base-de-donnees/professions/{profession?}` | Professions et recettes. |
-| `PvpLeaderboardPage.vue` | `/classements-pvp/{bracket?}` | Classements PvP par bracket. |
+| `PvpLeaderboardPage.vue` | `/classements-pvp/{bracket?}` | Classements PvP par bracket, publics. Aucune ligne ne mène à une fiche : elle ne s'ouvre qu'à son propriétaire. |
 | `FaqPage.vue` | `/faq` | Questions fréquentes. Le texte vit dans `content/FaqContentFr.vue` et `FaqContentEn.vue`, qui reçoivent les props `counts` et `scoreDimensions` : les nombres de montures, mascottes, hauts-faits et quêtes sont ceux de la base, le nombre et la liste des dimensions du score ceux de `ScoreWeights`. |
 | `PrivacyPage.vue` | `/privacy` | Politique de confidentialité. La section des droits renvoie à l'onglet « Données » du compte. |
 | `CguPage.vue` | `/cgu` | Conditions générales d'utilisation. |
