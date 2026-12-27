@@ -33,7 +33,30 @@ final class CurrentPlayer
 
     private ?Player $player = null;
 
-    public function __construct(private readonly Session $session) {}
+    private ?RememberedCredential $device = null;
+
+    public function __construct(
+        private readonly Session $session,
+        private readonly RememberedLoginRegistry $rememberedLoginRegistry,
+    ) {}
+
+    /**
+     * The credential the browser of this request carries, null for a browser without one.
+     */
+    public function comeFrom(?RememberedCredential $rememberedCredential): void
+    {
+        $this->device = $rememberedCredential;
+    }
+
+    /**
+     * Whether the browser would bring this very player back without Battle.net.
+     */
+    public function hasRememberedDevice(): bool
+    {
+        return $this->device instanceof RememberedCredential
+            && $this->isIdentified()
+            && $this->rememberedLoginRegistry->ownerOf($this->device) === $this->id();
+    }
 
     public function open(string $bnetUserId, bool $isAdmin): void
     {
@@ -50,6 +73,15 @@ final class CurrentPlayer
         $this->session->forget([self::PLAYER_KEY, self::ADMIN_KEY, self::VISIT_DAY_KEY, ...self::LEGACY_KEYS]);
         $this->loadedFor = null;
         $this->player = null;
+    }
+
+    /**
+     * Ends the session itself: nothing it held outlives the logout.
+     */
+    public function close(): void
+    {
+        $this->device = null;
+        $this->session->invalidate();
     }
 
     public function id(): ?string

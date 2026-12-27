@@ -151,6 +151,59 @@ describe('DropdownMenu', () => {
         expect(item.getAttribute('rel')).toBe('noopener noreferrer');
     });
 
+    it('opens a full load item in the same tab, outside the Inertia router', async () => {
+        await mountMenu([{ key: 'login', label: 'Continuer', href: '/auth/blizzard/redirect', fullLoad: true }]);
+        await openWithKeyboard();
+
+        const item = menuItems()[0];
+
+        expect(item.tagName).toBe('A');
+        expect(item.getAttribute('href')).toBe('/auth/blizzard/redirect');
+        expect(item.hasAttribute('target')).toBe(false);
+        expect(wrapper.findAllComponents({ name: 'Link' })).toHaveLength(0);
+    });
+
+    it('says when it opens and when it closes', async () => {
+        await mountMenu();
+        await openWithKeyboard();
+        await press('Escape');
+
+        expect(wrapper.emitted('update:open')).toEqual([[true], [false]]);
+    });
+
+    describe('with a toggle', () => {
+        const toggle = { label: 'Se souvenir de moi', hint: 'Pendant 30 jours.' };
+        const box = () => document.querySelector('[role="menuitemcheckbox"]');
+
+        it('puts it first, named by its label, described by its hint and set apart', async () => {
+            await mountMenu(ITEMS.slice(0, 1), { toggle, checked: true });
+            await openWithKeyboard();
+
+            expect(document.getElementById(box().getAttribute('aria-labelledby')).textContent.trim()).toBe('Se souvenir de moi');
+            expect(document.getElementById(box().getAttribute('aria-describedby')).textContent.trim()).toBe('Pendant 30 jours.');
+            expect(box().getAttribute('aria-checked')).toBe('true');
+            expect(box().nextElementSibling.getAttribute('role')).toBe('separator');
+        });
+
+        it.each([' ', 'Enter'])('toggles with %j and stays open', async (key) => {
+            await mountMenu(ITEMS, { toggle, checked: true });
+            await openWithKeyboard();
+            box().focus();
+
+            await press(key);
+
+            expect(wrapper.emitted('update:checked')).toEqual([[false]]);
+            expect(menu()).not.toBeNull();
+        });
+
+        it('shows no box when nothing can be toggled', async () => {
+            await mountMenu();
+            await openWithKeyboard();
+
+            expect(box()).toBeNull();
+        });
+    });
+
     describe('with an exclusive choice', () => {
         const choices = {
             label: 'Thème',

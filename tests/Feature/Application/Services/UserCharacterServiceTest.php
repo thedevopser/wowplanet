@@ -39,18 +39,6 @@ test('a session without a known player is not authenticated', function (array $s
     'unknown account' => [['bnet_user_id' => '404']],
 ]);
 
-// ─── logout ─────────────────────────────────────────────────
-
-test('logout forgets the identity of the session', function (): void {
-    Session::put([...playerSession(), 'is_admin' => true]);
-
-    resolve(UserCharacterService::class)->logout();
-
-    expect(resolve(UserCharacterService::class)->isAuthenticated())->toBeFalse()
-        ->and(Session::has('bnet_user_id'))->toBeFalse()
-        ->and(Session::has('is_admin'))->toBeFalse();
-});
-
 // ─── getUserCharacters ──────────────────────────────────────
 
 test('the characters of the account can be listed without their avatars, in a single call', function (): void {

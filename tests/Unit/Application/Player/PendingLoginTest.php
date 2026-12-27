@@ -9,9 +9,9 @@ use App\Application\Seo\ListingCollection;
 
 const ACCOUNT_HOME = '/en/my-account';
 
-function pendingLogin(?string $from = null, ?string $list = null, ?string $trigger = null, ?string $return = null): PendingLogin
+function pendingLogin(?string $from = null, ?string $list = null, ?string $trigger = null, ?string $return = null, ?string $remember = null): PendingLogin
 {
-    return PendingLogin::fromQuery($from, $list, $trigger, $return, ACCOUNT_HOME);
+    return PendingLogin::fromQuery($from, $list, $trigger, $return, $remember, ACCOUNT_HOME);
 }
 
 test('a login without parameters comes from elsewhere, is a plain login and names no return', function (): void {
@@ -61,3 +61,14 @@ test('a relative path of the site is kept as the return', function (string $retu
 test('a return outside the site leads back to the account home', function (string $return): void {
     expect(pendingLogin(return: $return)->returnPath)->toBe(ACCOUNT_HOME);
 })->with(['//evil.example', '/\\evil.example', 'https://evil.example/phish', 'mon-compte', '']);
+
+test('a login is remembered only when its link says so', function (?string $remember, bool $expected): void {
+    expect(pendingLogin(remember: $remember)->remember)->toBe($expected);
+})->with([
+    'checked' => ['1', true],
+    'absent' => [null, false],
+    'zero' => ['0', false],
+    'empty' => ['', false],
+    'padded' => ['01', false],
+    'text' => ['true', false],
+]);

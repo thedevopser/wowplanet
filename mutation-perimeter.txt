@@ -115,3 +115,8 @@ app/Models/Casts/AccountRosterCast.php
 
 # Visit days: a single line and a single event per player and per day of Paris.
 app/Application/Player/VisitDayRecorder.php
+
+# Remembered login: which cookie is well formed, which device brings its player back, and
+# until when.
+app/Application/Player/RememberedCredential.php
+app/Application/Player/RememberedLoginRegistry.php

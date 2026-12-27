@@ -18,14 +18,17 @@ final readonly class PendingLogin
      */
     public const string SITE_PATH_PATTERN = '#^/(?![/\\\\])#';
 
+    private const string REMEMBERED = '1';
+
     private function __construct(
         public LoginOrigin $origin,
         public ?ListingCollection $databaseList,
         public LoginTrigger $trigger,
         public ?string $returnPath,
+        public bool $remember,
     ) {}
 
-    public static function fromQuery(?string $from, ?string $list, ?string $trigger, ?string $return, string $accountHomePath): self
+    public static function fromQuery(?string $from, ?string $list, ?string $trigger, ?string $return, ?string $remember, string $accountHomePath): self
     {
         $origin = LoginOrigin::fromQuery($from);
 
@@ -34,6 +37,7 @@ final readonly class PendingLogin
             $origin === LoginOrigin::Database ? ListingCollection::tryFrom((string) $list) : null,
             LoginTrigger::fromQuery($trigger),
             self::returnPath($return, $accountHomePath),
+            $remember === self::REMEMBERED,
         );
     }
 

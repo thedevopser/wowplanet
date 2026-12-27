@@ -6,6 +6,8 @@ use App\Application\Player\AccountRoster;
 use App\Application\Player\BlizzardAccess;
 use App\Application\Player\CurrentPlayer;
 use App\Application\Player\PlayerNotIdentifiedException;
+use App\Application\Player\RememberedCredential;
+use App\Application\Player\RememberedLoginRegistry;
 use App\Application\Player\RosterCharacter;
 use App\Models\Player;
 use Carbon\CarbonImmutable;
@@ -175,4 +177,44 @@ test('the visit day is remembered for the session until the identity changes', f
 
     currentPlayer()->open('42', isAdmin: false);
     expect(currentPlayer()->lastVisitDay())->toBeNull();
+});
+
+test('closing the session empties it and changes its identifier', function (): void {
+    Session::put([...adminSession('42'), 'url.intended' => '/mon-compte']);
+    $before = Session::getId();
+    $currentPlayer = currentPlayer();
+    $currentPlayer->id();
+
+    $currentPlayer->close();
+
+    expect($currentPlayer->isIdentified())->toBeFalse()
+        ->and(Session::getId())->not->toBe($before)
+        ->and(Session::has('is_admin'))->toBeFalse()
+        ->and(Session::has('url.intended'))->toBeFalse();
+});
+
+test('a browser is a remembered device only for the player it would bring back', function (): void {
+    $registry = resolve(RememberedLoginRegistry::class);
+    Session::put(playerSession('42'));
+    knownPlayer('43');
+    $currentPlayer = currentPlayer();
+
+    expect($currentPlayer->hasRememberedDevice())->toBeFalse();
+
+    $currentPlayer->comeFrom($registry->remember('42', null));
+    expect($currentPlayer->hasRememberedDevice())->toBeTrue();
+
+    $currentPlayer->comeFrom($registry->remember('43', null));
+    expect($currentPlayer->hasRememberedDevice())->toBeFalse();
+
+    $currentPlayer->comeFrom(null);
+    expect($currentPlayer->hasRememberedDevice())->toBeFalse();
+});
+
+test('an anonymous browser is no remembered device, even with an unknown credential', function (): void {
+    $currentPlayer = currentPlayer();
+
+    $currentPlayer->comeFrom(RememberedCredential::generate());
+
+    expect($currentPlayer->hasRememberedDevice())->toBeFalse();
 });

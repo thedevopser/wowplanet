@@ -25,7 +25,7 @@ describe('UiShowcasePage', () => {
         expect(wrapper.find('[data-head] meta[name="robots"]').attributes('content')).toBe('noindex, nofollow');
     });
 
-    it.each(['Button', 'IconButton', 'Card', 'StatTile', 'Badge', 'SectionHeader', 'ProgressBar', 'Tabs', 'Dialog', 'DropdownMenu', 'Skeleton', 'Spinner', 'EmptyState', 'ErrorState', 'Drawer'])('shows the %s primitive', async (name) => {
+    it.each(['Button', 'IconButton', 'Card', 'StatTile', 'Badge', 'SectionHeader', 'ProgressBar', 'Tabs', 'Dialog', 'DropdownMenu', 'Checkbox', 'RememberMeLogin', 'Skeleton', 'Spinner', 'EmptyState', 'ErrorState', 'Drawer'])('shows the %s primitive', async (name) => {
         const wrapper = await mountPage();
 
         expect(wrapper.findComponent({ name }).exists()).toBe(true);

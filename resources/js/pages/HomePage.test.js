@@ -76,10 +76,11 @@ describe('HomePage', () => {
 
     it('asks a visitor to log in with Battle.net, with a full page load', async () => {
         const wrapper = await mountHomePage();
-        const login = wrapper.find('[data-hero-actions] a[href="/auth/blizzard/redirect"]');
+        const login = wrapper.find('[data-hero-actions] a[href="/auth/blizzard/redirect?remember=1"]');
 
         expect(login.text()).toContain('Se connecter avec Battle.net');
-        expect(wrapper.findAllComponents({ name: 'Link' }).some((link) => link.props('href') === '/auth/blizzard/redirect')).toBe(false);
+        expect(wrapper.get('[data-hero-actions] input[type="checkbox"]').element.checked).toBe(true);
+        expect(wrapper.findAllComponents({ name: 'Link' }).some((link) => link.props('href').startsWith('/auth/blizzard/redirect'))).toBe(false);
     });
 
     it('opens the account to a member instead', async () => {
@@ -87,7 +88,7 @@ describe('HomePage', () => {
         const wrapper = await mountHomePage();
 
         expect(wrapper.find('[data-hero-actions] a[href="/mon-compte"]').text()).toContain('Mon compte');
-        expect(wrapper.find('a[href="/auth/blizzard/redirect"]').exists()).toBe(false);
+        expect(wrapper.find('a[href^="/auth/blizzard/redirect"]').exists()).toBe(false);
     });
 
     it('offers the database next to the main action', async () => {
@@ -153,7 +154,7 @@ describe('HomePage in english', () => {
         expect(wrapper.get('h1').text()).toBe('Track your World of Warcraft progress');
         expect(wrapper.find('a[href="/en/database/mounts"]').text()).toBe('Mounts');
         expect(wrapper.find('a[href="/en/pvp-leaderboards"]').exists()).toBe(true);
-        expect(wrapper.find('[data-hero-actions] a[href="/auth/blizzard/redirect?lang=en"]').exists()).toBe(true);
+        expect(wrapper.find('[data-hero-actions] a[href="/auth/blizzard/redirect?lang=en&remember=1"]').exists()).toBe(true);
     });
 });
 

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 use App\Application\Player\LoginOrigin;
 use App\Application\Player\LoginTrigger;
+use App\Application\Player\RememberedCredential;
+use App\Application\Player\RememberedLoginRegistry;
 use App\Application\Seo\ListingCollection;
+use App\Http\Auth\RememberedLoginCookie;
 use App\Http\Controllers\AuthController;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use App\Models\Player;
 use App\Models\PlayerLogin;
+use App\Models\RememberedLogin;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -514,4 +518,78 @@ test('a failed login started in english tells it in english on the english home 
     finishLogin($this, 'invalid')
         ->assertRedirect('/en')
         ->assertSessionHas('error', 'The Battle.net login was interrupted. Start it again from the “Log in” button.');
+});
+
+test('a login asked to be remembered leaves a thirty day cookie on the device', function (): void {
+    fakeBattleNet();
+    accountProfileAnswers(ACCOUNT_PROFILE);
+
+    $response = logIn($this, 'remember=1')->assertRedirect('/mon-compte');
+
+    $cookie = $response->getCookie(RememberedLoginCookie::NAME);
+    $remembered = RememberedLogin::query()->sole();
+    $credential = RememberedCredential::tryFromCookie((string) $cookie?->getValue());
+    expect($remembered->bnet_user_id)->toBe('12345')
+        ->and($remembered->expires_at->toDateTimeString())->toBe('2027-01-25 20:00:00')
+        ->and($credential?->selector)->toBe($remembered->selector)
+        ->and($credential?->matches($remembered->validator_hash))->toBeTrue()
+        ->and($cookie?->isHttpOnly())->toBeTrue()
+        ->and($cookie?->isSecure())->toBeTrue()
+        ->and($cookie?->getSameSite())->toBe('lax')
+        ->and($cookie?->getExpiresTime())->toBe(CarbonImmutable::parse('2027-01-25 20:00:00')->getTimestamp());
+});
+
+test('a login that does not ask to be remembered leaves nothing', function (string $query): void {
+    fakeBattleNet();
+    accountProfileAnswers(ACCOUNT_PROFILE);
+
+    logIn($this, $query)->assertRedirect('/mon-compte')->assertCookieMissing(RememberedLoginCookie::NAME);
+
+    expect(RememberedLogin::query()->count())->toBe(0);
+})->with(['absent' => '', 'zero' => 'remember=0', 'text' => 'remember=true', 'list' => 'remember[]=1']);
+
+test('a failed login remembers nobody', function (): void {
+    fakeBattleNet(token: ['error' => 'invalid_grant']);
+
+    logIn($this, 'remember=1')->assertCookieMissing(RememberedLoginCookie::NAME);
+
+    expect(RememberedLogin::query()->count())->toBe(0);
+});
+
+test('a device that logs in again replaces its remembered login and leaves the other devices', function (): void {
+    knownPlayer('12345');
+    $registry = resolve(RememberedLoginRegistry::class);
+    $former = $registry->remember('12345', null);
+    $elsewhere = $registry->remember('12345', null);
+    fakeBattleNet();
+    accountProfileAnswers(ACCOUNT_PROFILE);
+
+    $response = $this->withCookie(RememberedLoginCookie::NAME, $former->toCookie());
+    $renewed = RememberedCredential::tryFromCookie((string) logIn($response, 'trigger=refresh&remember=1')->getCookie(RememberedLoginCookie::NAME)?->getValue());
+
+    expect(RememberedLogin::query()->pluck('selector')->sort()->values()->all())
+        ->toBe(collect([$elsewhere->selector, $renewed?->selector])->sort()->values()->all())
+        ->and($renewed?->selector)->not->toBe($former->selector);
+});
+
+test('a cookie that no longer identifies anybody does not take the place of the new one', function (): void {
+    fakeBattleNet();
+    accountProfileAnswers(ACCOUNT_PROFILE);
+
+    $state = startLogin($this, 'remember=1');
+    $response = finishLogin($this->withCookie(RememberedLoginCookie::NAME, RememberedCredential::generate()->toCookie()), $state);
+
+    expect(RememberedCredential::tryFromCookie((string) $response->getCookie(RememberedLoginCookie::NAME)?->getValue())?->selector)
+        ->toBe(RememberedLogin::query()->sole()->selector);
+});
+
+test('a login that does not ask to be remembered forgets the device', function (): void {
+    knownPlayer('777');
+    $former = resolve(RememberedLoginRegistry::class)->remember('777', null);
+    fakeBattleNet();
+    accountProfileAnswers(ACCOUNT_PROFILE);
+
+    logIn($this->withCookie(RememberedLoginCookie::NAME, $former->toCookie()))->assertCookieExpired(RememberedLoginCookie::NAME);
+
+    expect(RememberedLogin::query()->count())->toBe(0);
 });

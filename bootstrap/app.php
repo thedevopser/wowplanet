@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordVisitDay;
 use App\Http\Middleware\RedirectTrailingSlash;
+use App\Http\Middleware\RestoreRememberedLogin;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Theme\ThemeChoice;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [
             SetLocale::class,
         ], append: [
+            RestoreRememberedLogin::class,
             RecordVisitDay::class,
             HandleInertiaRequests::class,
         ]);
@@ -46,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             EncryptCookies::class,
             StartSession::class,
+            RestoreRememberedLogin::class,
         ]);
         $middleware->alias([
             'admin' => EnsureIsAdmin::class,

@@ -35,6 +35,16 @@ Un compte Battle.net connu du site, voir [Joueur connu](12-joueur-connu.md). Cl�
 
 Un passage réussi par Battle.net (table `player_logins`), avec `logged_in_at`, `origin` (`LoginOrigin`), `database_list` (`?ListingCollection`) et `trigger` (`LoginTrigger`). C'est la donnée des connexions venues de la base.
 
+---
+
+## `RememberedLogin`
+
+Un appareil mémorisé (table `remembered_logins`), avec `selector`, `validator_hash` (caché à la sérialisation), `bnet_user_id`, `expires_at`, `last_used_at` et `created_at`. Écrit par `RememberedLoginRegistry` seul, voir [Connexion mémorisée](12-joueur-connu.md#connexion-mémorisée).
+
+---
+
+## Jours de visite
+
 La table `player_visit_days` (`bnet_user_id`, `visited_on`) n'a pas de modèle : `VisitDayRecorder` y écrit une ligne par joueur et par jour de Paris.
 
 ---

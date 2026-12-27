@@ -27,15 +27,12 @@
                 <p class="max-w-prose text-lg leading-relaxed text-muted">
                     {{ $t('home.intro') }}
                 </p>
-                <div data-hero-actions class="flex flex-wrap gap-3">
+                <div data-hero-actions class="flex flex-wrap items-start gap-3">
                     <Button v-if="isAuthenticated" :href="localizedUrl('/mon-compte')" variant="primary">
                         <Icon :icon="UserRound" size="sm" />
                         {{ $t('nav.account') }}
                     </Button>
-                    <Button v-else :href="loginUrl(locale)" external variant="primary">
-                        <Icon :icon="LogIn" size="sm" />
-                        {{ $t('nav.login') }}
-                    </Button>
+                    <RememberMeLogin v-else />
                     <Button :href="localizedUrl('/base-de-donnees')">
                         <Icon :icon="Library" size="sm" />
                         {{ $t('home.explore_database') }}
@@ -113,15 +110,15 @@ export default {
 <script setup>
 import { computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { Library, LogIn, Swords, UserRound } from 'lucide-vue-next';
+import { Library, Swords, UserRound } from 'lucide-vue-next';
 import CategoryIcon from '../components/CategoryIcon.vue';
 import DiscordInvite from '../components/DiscordInvite.vue';
+import RememberMeLogin from '../components/RememberMeLogin.vue';
 import SynchronisationDate from '../components/SynchronisationDate.vue';
 import Button from '../components/ui/Button.vue';
 import Card from '../components/ui/Card.vue';
 import Icon from '../components/ui/Icon.vue';
 import { useWowColor } from '../composables/useWowColor';
-import { loginUrl } from '../utils/auth';
 import { dimensionColor } from '../utils/wowColors';
 import { useActiveLocale } from '../composables/useActiveLocale';
 import { useLocalizedUrl } from '../composables/useLocalizedUrl';

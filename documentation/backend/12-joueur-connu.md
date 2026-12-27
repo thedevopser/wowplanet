@@ -12,8 +12,11 @@ Une session est identifiée quand elle porte un `bnet_user_id` dont la ligne `pl
 
 | Méthode | Retour | Description |
 |---|---|---|
-| `open(string $bnetUserId, bool $isAdmin)` | `void` | Pose l'identité, appelée par le callback seul. Elle efface d'abord l'identité précédente et les clés écrites avant l'existence de `players`. |
+| `open(string $bnetUserId, bool $isAdmin)` | `void` | Pose l'identité, appelée par le callback, et par `RestoreRememberedLogin` avec `isAdmin` toujours faux. Elle efface d'abord l'identité précédente et les clés écrites avant l'existence de `players`. |
 | `forget()` | `void` | Retire l'identité, le drapeau d'administration et les anciennes clés. |
+| `close()` | `void` | La déconnexion : retire l'identité et invalide la session entière, qui change d'identifiant. |
+| `comeFrom(?RememberedCredential $rememberedCredential)` | `void` | Reçoit de `RestoreRememberedLogin` ce que porte le navigateur de la requête. |
+| `hasRememberedDevice()` | `bool` | Vrai quand ce navigateur ramènerait ce même joueur sans Battle.net. |
 | `id()`, `requireId()`, `isIdentified()` | | `requireId()` lève `PlayerNotIdentifiedException` pour un anonyme. |
 | `player()` | `?Player` | Le modèle, chargé une fois pour la valeur de session en cours. |
 | `battleTag()` | `?string` | Nul pour un joueur repris par la migration et pas encore revenu. |
@@ -39,6 +42,7 @@ Le lien vers `GET /auth/blizzard/redirect` dit d'où part la connexion et où re
 | `from` | `LoginOrigin` : `database`, `character`, `account`, `other` | `other` |
 | `list` | une clé de `ListingCollection`, retenue seulement avec `from=database` | aucune liste |
 | `trigger` | `LoginTrigger` : `login`, `refresh` | `login` |
+| `remember` | `1` | la connexion n'est pas mémorisée |
 | `return` | un chemin relatif du site (`PendingLogin::SITE_PATH_PATTERN`) | absent : la page retenue par le compte (`url.intended`), puis l'accueil du compte ; refusé : l'accueil du compte de la langue |
 
 Les valeurs se comparent telles quelles : `DATABASE` ou `Mounts` sont inconnues. Un chemin absolu, protocol-relative (`//`) ou commençant par `/\` est refusé, pour ne pas servir de redirection ouverte.
@@ -58,6 +62,37 @@ Le callback régénère ensuite l'identifiant de session, ouvre l'identité par 
 ### Le jeton à un seul endroit
 
 Le jeton utilisateur ne vit que dans `players.blizzard_token`, chiffré par le cast `encrypted` et caché à la sérialisation du modèle. Il n'est ni en session, ni dans une charge de job, ni dans les props Inertia, ni dans les réponses JSON, ni dans les logs. `ComputeCrossCharacterJob` ne transporte plus de jeton : il prend le jeton applicatif au démarrage.
+
+---
+
+## Connexion mémorisée
+
+Un joueur qui part se connecter avec `remember=1` est mémorisé 30 jours sur cet appareil. Sa session dure toujours `SESSION_LIFETIME` : c'est le cookie qui le ramène à la suivante, sans repasser par Battle.net.
+
+### Le cookie et sa ligne
+
+Le cookie `wowplanet_remember` porte `sélecteur:vérificateur`, deux valeurs aléatoires (`RememberedCredential`). Il est chiffré comme les autres cookies du site, et toujours `HttpOnly`, `Secure` et `SameSite=Lax` (`RememberedLoginCookie`, `app/Http/Auth/`). La table `remembered_logins` (modèle `RememberedLogin`) ne garde que le SHA-256 du vérificateur : une lecture de la base ne permet pas de reconstruire un cookie. La comparaison se fait en temps constant, par `hash_equals`.
+
+`RememberedLoginRegistry` tient les règles :
+
+| Méthode | Retour | Description |
+|---|---|---|
+| `remember(string $bnetUserId, ?RememberedCredential $replaced)` | `RememberedCredential` | Écrit une ligne valable 30 jours, retire celle que l'appareil portait et les lignes échues du joueur. Aucune tâche planifiée ne tourne en production : c'est ici que la table se vide. |
+| `restore(RememberedCredential $rememberedCredential)` | `?string` | Le joueur de l'appareil, avec `last_used_at` mis à jour. Un sélecteur connu avec un mauvais vérificateur trahit un cookie volé ou rejoué : la ligne est supprimée. |
+| `ownerOf(RememberedCredential $rememberedCredential)` | `?string` | La même réponse sans rien écrire. |
+| `forget(RememberedCredential $rememberedCredential)` | `void` | Retire la ligne de cet appareil, et elle seule. |
+
+L'échéance est fixée au passage par Battle.net et ne glisse pas avec les visites. Une nouvelle connexion ou une actualisation avec `remember=1` repart pour 30 jours. Une connexion sans `remember=1` retire la mémorisation que portait l'appareil : le dernier choix du joueur l'emporte.
+
+### Le retour du joueur
+
+Le middleware `RestoreRememberedLogin` est dans les groupes `web` et `api`, après l'ouverture de la session, et n'agit que si elle n'a pas d'identité. Avec un cookie valide, il régénère la session et y pose le joueur, avant que la page ou l'appel ne soit traité. Rien ne le signale au joueur. Le drapeau d'administration n'est jamais posé : l'administrateur repasse par Battle.net pour ouvrir le panneau. Un cookie inconnu, échu, illisible ou au mauvais vérificateur est oublié, et le visiteur reste anonyme.
+
+`HandleInertiaRequests` partage `auth.rememberedDevice`. La notice du compte s'en sert pour ajouter `remember=1` à « Actualiser », et l'appareil reste ainsi mémorisé.
+
+### La déconnexion
+
+`POST /api/auth/logout` supprime la ligne de l'appareil, oublie le cookie et invalide la session. Les autres appareils du joueur restent mémorisés.
 
 ---
 

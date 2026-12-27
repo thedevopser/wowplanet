@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Application\Player\CurrentPlayer;
+use App\Application\Player\RememberedCredential;
+use App\Application\Player\RememberedLoginRegistry;
 use App\Application\Services\AccountScoreService;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Http\Auth\RememberedLoginCookie;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class UserCharacterController extends Controller
@@ -47,11 +51,17 @@ class UserCharacterController extends Controller
         }
     }
 
-    public function logout(): JsonResponse
+    public function logout(Request $request, CurrentPlayer $currentPlayer, RememberedLoginRegistry $rememberedLoginRegistry): JsonResponse
     {
-        $this->userCharacterService->logout();
+        $device = RememberedLoginCookie::read($request);
 
-        return response()->json(['success' => true]);
+        if ($device instanceof RememberedCredential) {
+            $rememberedLoginRegistry->forget($device);
+        }
+
+        $currentPlayer->close();
+
+        return response()->json(['success' => true])->withCookie(RememberedLoginCookie::forgotten());
     }
 
     public function accountScore(): JsonResponse

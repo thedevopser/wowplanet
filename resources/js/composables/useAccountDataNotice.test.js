@@ -78,6 +78,18 @@ describe('useAccountDataNotice', () => {
         expect((await mountNotice('en')).refreshUrl.value).toBe('/auth/blizzard/redirect?lang=en&from=account&trigger=refresh&return=%2Fen%2Fmy-account');
     });
 
+    it('keeps the device remembered when it already is', async () => {
+        __page.props.auth.rememberedDevice = true;
+
+        expect((await mountNotice()).refreshUrl.value).toBe('/auth/blizzard/redirect?from=account&trigger=refresh&remember=1&return=%2Fmon-compte%2Fscore');
+    });
+
+    it('does not remember a device that was not', async () => {
+        __page.props.auth.rememberedDevice = false;
+
+        expect((await mountNotice()).refreshUrl.value).not.toContain('remember');
+    });
+
     it('stays hidden for the browser session once dismissed', async () => {
         const notice = await mountNotice();
 

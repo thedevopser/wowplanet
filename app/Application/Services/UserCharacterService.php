@@ -35,11 +35,6 @@ class UserCharacterService
         return $this->currentPlayer->isIdentified();
     }
 
-    public function logout(): void
-    {
-        $this->currentPlayer->forget();
-    }
-
     /**
      * Decided on the characters stored at the last login: a character page costs no
      * Blizzard call to know whether it can offer the owner's actions.

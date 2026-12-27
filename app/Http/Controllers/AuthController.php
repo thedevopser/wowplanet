@@ -9,6 +9,9 @@ use App\Application\Player\CurrentPlayer;
 use App\Application\Player\LoginTrigger;
 use App\Application\Player\PendingLogin;
 use App\Application\Player\PlayerRegistry;
+use App\Application\Player\RememberedCredential;
+use App\Application\Player\RememberedLoginRegistry;
+use App\Http\Auth\RememberedLoginCookie;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedRouteTable;
 use App\Http\Localization\LocalizedUrls;
@@ -20,6 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Cookie;
 
 class AuthController extends Controller
 {
@@ -54,6 +58,7 @@ class AuthController extends Controller
 
     public function __construct(
         private readonly PlayerRegistry $playerRegistry,
+        private readonly RememberedLoginRegistry $rememberedLoginRegistry,
         private readonly LocalizedRouteTable $localizedRouteTable,
     ) {
         /** @var string $clientId */
@@ -84,6 +89,7 @@ class AuthController extends Controller
             $this->queryString($request, 'list'),
             $this->queryString($request, 'trigger'),
             $this->queryString($request, 'return'),
+            $this->queryString($request, 'remember'),
             $this->localizedRouteTable->alternate(self::DEFAULT_LANDING_PATH, $locale) ?? self::DEFAULT_LANDING_PATH,
         ));
 
@@ -156,13 +162,16 @@ class AuthController extends Controller
             $expiresIn = $tokenData['expires_in'] ?? null;
             $battleNetLogin = $this->identify($accessToken, $this->tokenExpiresAt(is_int($expiresIn) ? $expiresIn : null, array_key_exists('expires_in', $tokenData)));
             $this->playerRegistry->recordLogin($battleNetLogin, $pendingLogin);
+            $deviceCookie = $pendingLogin->remember ? $this->rememberDevice($request, $battleNetLogin->bnetUserId) : $this->forgetDevice($request);
             $this->openPlayerSession($currentPlayer, $battleNetLogin->bnetUserId);
 
             Log::info('Bnet user logged in', ['sub' => $battleNetLogin->bnetUserId]);
 
             $landingPath = $this->pullLandingPath();
 
-            return $this->comeBack($pendingLogin->returnPath ?? $landingPath ?? $localizedUrls->absolute(self::DEFAULT_LANDING_PATH, $locale), $pendingLogin->trigger);
+            $redirect = $this->comeBack($pendingLogin->returnPath ?? $landingPath ?? $localizedUrls->absolute(self::DEFAULT_LANDING_PATH, $locale), $pendingLogin->trigger);
+
+            return $deviceCookie instanceof Cookie ? $redirect->withCookie($deviceCookie) : $redirect;
         } catch (\Throwable $throwable) {
             // No trace: with exception arguments kept, a frame would copy the start of the user token.
             Log::error('Blizzard OAuth: unexpected error during callback', [
@@ -172,6 +181,28 @@ class AuthController extends Controller
 
             return redirect($home)->with('error', __(self::FAILED_LOGIN));
         }
+    }
+
+    private function rememberDevice(Request $request, string $bnetUserId): Cookie
+    {
+        return RememberedLoginCookie::carrying($this->rememberedLoginRegistry->remember($bnetUserId, RememberedLoginCookie::read($request)));
+    }
+
+    /**
+     * The choice made at this login replaces the former one: the device must not bring back
+     * a player who logged in for one session.
+     */
+    private function forgetDevice(Request $request): ?Cookie
+    {
+        $former = RememberedLoginCookie::read($request);
+
+        if (! $former instanceof RememberedCredential) {
+            return null;
+        }
+
+        $this->rememberedLoginRegistry->forget($former);
+
+        return RememberedLoginCookie::forgotten();
     }
 
     private function comeBack(string $url, LoginTrigger $loginTrigger): RedirectResponse
@@ -205,7 +236,7 @@ class AuthController extends Controller
 
         return $pendingLogin instanceof PendingLogin
             ? $pendingLogin
-            : PendingLogin::fromQuery(null, null, null, null, self::DEFAULT_LANDING_PATH);
+            : PendingLogin::fromQuery(null, null, null, null, null, self::DEFAULT_LANDING_PATH);
     }
 
     private function queryString(Request $request, string $key): ?string

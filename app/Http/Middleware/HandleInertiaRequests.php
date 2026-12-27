@@ -44,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                 'battletag' => fn (): string => $currentPlayer->battleTag() ?? '',
                 'blizzardAccess' => fn (): ?string => $currentPlayer->blizzardAccess()?->value,
                 'accountDataAt' => fn (): ?string => $currentPlayer->accountDataSyncedAt()?->toIso8601String(),
+                'rememberedDevice' => $currentPlayer->hasRememberedDevice(...),
             ],
             'theme' => ThemeChoice::fromRequest($request)->value,
             'locale' => fn (): string => app()->getLocale(),

@@ -45,7 +45,11 @@ export function useAccountDataNotice() {
             && hasExpiredAccess(page.props.auth)
             && ACCOUNT_DATA_PAGES.has(page.component)),
         accountDataAt: computed(() => page.props.auth?.accountDataAt ?? null),
-        refreshUrl: computed(() => loginUrl(locale.value, { ...loginOrigin(page.component, page.url), trigger: 'refresh' })),
+        refreshUrl: computed(() => loginUrl(locale.value, {
+            ...loginOrigin(page.component, page.url),
+            trigger: 'refresh',
+            remember: page.props.auth?.rememberedDevice === true,
+        })),
         dismiss: () => {
             dismissed.value = true;
             writeDismissed();

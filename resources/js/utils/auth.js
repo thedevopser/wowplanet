@@ -37,6 +37,9 @@ export function loginOrigin(component, url) {
     return component in ORIGINS ? { from: ORIGINS[component], return: url } : { return: url };
 }
 
+// The only value the server reads as a login to remember.
+const REMEMBERED = '1';
+
 // The server brings the player back to the language the login started from.
 export function loginUrl(locale, origin = {}) {
     const query = new URLSearchParams(Object.entries({
@@ -44,6 +47,7 @@ export function loginUrl(locale, origin = {}) {
         from: origin.from,
         list: origin.list,
         trigger: origin.trigger,
+        remember: origin.remember ? REMEMBERED : undefined,
         return: origin.return,
     }).filter(([, value]) => value !== undefined));
 

@@ -30,6 +30,6 @@ test('every bnet_user_id column outside players cascades from players', function
     sort($tables);
     sort($cascading);
 
-    expect($tables)->toContain('character_tasks', 'character_favorites', 'cross_character_data', 'player_logins')
+    expect($tables)->toContain('character_tasks', 'character_favorites', 'cross_character_data', 'player_logins', 'remembered_logins')
         ->and($cascading)->toBe($tables);
 });

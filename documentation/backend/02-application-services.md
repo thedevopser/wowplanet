@@ -240,7 +240,6 @@ Dit si la session est identifiée et récupère la liste des personnages du comp
 | Méthode | Retour | Description |
 |---|---|---|
 | `isAuthenticated()` | `bool` | Vérifie que la session nomme un joueur connu. |
-| `logout()` | `void` | Retire l'identité de la session. |
 | `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse, sur la liste enregistrée au dernier passage par Battle.net : une fiche ne coûte aucun appel à Blizzard. Un visiteur rend `false`. |
 | `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. Sans jeton valide, rend la liste enregistrée au dernier passage par Battle.net, sans avatars (`avatarUrl` vide), les classes et les races nommées par `PlayableNameService`. |
 | `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, ou aucun sans jeton valide, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |

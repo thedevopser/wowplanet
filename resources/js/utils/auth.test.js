@@ -20,6 +20,11 @@ describe('loginUrl', () => {
             .toBe('/auth/blizzard/redirect?from=account&trigger=refresh&return=%2Fmon-compte');
     });
 
+    it('asks to be remembered only when told to', () => {
+        expect(loginUrl('fr', { trigger: 'refresh', remember: true, return: '/faq' })).toBe('/auth/blizzard/redirect?trigger=refresh&remember=1&return=%2Ffaq');
+        expect(loginUrl('fr', { remember: false })).toBe('/auth/blizzard/redirect');
+    });
+
     it('leaves out what the origin does not name', () => {
         expect(loginUrl('fr', { from: 'character', return: '/character/hyjal/thrall' }))
             .toBe('/auth/blizzard/redirect?from=character&return=%2Fcharacter%2Fhyjal%2Fthrall');
