@@ -133,7 +133,7 @@ test-js: ## Run Vitest (Vue component tests)
 tokens-check: ## Fail on any raw Tailwind palette class, arbitrary size or arbitrary colour in the front end
 	node scripts/check-design-tokens.mjs
 
-quality: lint static refactor docs-coverage mixed-check temp-paths-check tokens-check test test-js ## Run all quality checks
+quality: refactor lint static docs-coverage mixed-check temp-paths-check tokens-check test test-js ## Run all quality checks
 
 # Pest running in the container writes storage/framework/testing/disks as root,
 # which the local user can then neither read nor clear: every later local test run

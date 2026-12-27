@@ -8,7 +8,7 @@ Si tu hésites, ouvre une issue d'abord. Une discussion de dix lignes coûte moi
 
 ## Avant de commencer
 
-Le [README](README.md) décrit l'installation complète : Docker pour l'application, PHP 8.4 et Node 26 sur la machine pour l'outillage. La stack doit tourner pour tout ce qui touche la base, tests compris.
+Le [README](README.md) décrit l'installation complète : Docker pour l'application, PHP 8.5 et Node 26 sur la machine pour l'outillage. La stack doit tourner pour tout ce qui touche la base, tests compris.
 
 Vérifie que tout passe avant de toucher quoi que ce soit :
 
@@ -26,7 +26,7 @@ Le développement se fait en TDD, sans exception et quelle que soit la partie du
 
 Les tests unitaires (`tests/Unit`) couvrent la logique en isolation, sans base, sans réseau, sans système de fichiers. Les tests fonctionnels (`tests/Feature`) vérifient les briques assemblées par leurs points d'entrée réels : contrôleur, commande, job. Les tests end-to-end ne sont pas systématiques, on en ajoute quand un parcours critique le justifie.
 
-La couverture minimale est de **80 %, mesurée fichier par fichier**. Une moyenne globale qui cache un fichier à 20 % ne vaut rien. Ce qui n'est réellement pas testable s'exclut explicitement dans la configuration de couverture, avec une justification ; on n'abaisse jamais un seuil pour faire passer un fichier qu'on n'a pas eu envie de tester.
+Trois seuils bloquent la CI : aucune méthode au-dessus d'un CRAP de 30, au moins 80 % de mutants tués pour chaque classe de `mutation-perimeter.txt` que tu touches, et un plancher de 70 % de lignes, qui ne sert qu'à détecter une suite disparue. Un test se justifie par la règle qu'il protège, jamais par un pourcentage.
 
 ## Ce que la CI exige
 
@@ -42,8 +42,10 @@ Le pipeline tourne sur chaque branche et chaque pull request. **Une pull request
 | Documentation | `make docs-coverage` | Une classe créée et non documentée |
 | Typage | `make mixed-check` | Un `mixed` hors des frontières déclarées |
 | Tests parallèles | `make temp-paths-check` | Un `uniqid()` dans `tests/` : un chemin temporaire passe par `testTempPath()` |
+| Mutation | `make mutate-changed` | Une classe du périmètre sous 80 % de mutants tués |
+| Design system | `make tokens-check` | Une couleur ou une taille hors des tokens |
 
-`make quality` enchaîne tout en local. Lance-la avant de pousser, c'est exactement ce que la CI rejouera.
+`make quality` enchaîne ces contrôles en local, sauf la couverture et la mutation, que la CI ajoute. Lance-la avant de pousser.
 
 Aucun outil ne modifie de fichier en CI : Rector tourne en `--dry-run`, Pint en `--test`. Si une étape signale quelque chose, on corrige le code.
 
