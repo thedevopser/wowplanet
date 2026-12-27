@@ -15,16 +15,25 @@
     <section id="donnees-collectees">
         <h2>2. Donn&eacute;es collect&eacute;es</h2>
         <p>
-            WowPlanet collecte les donn&eacute;es suivantes lorsque vous vous connectez via Battle.net&nbsp;:
+            Lorsque vous vous connectez via Battle.net, WowPlanet r&eacute;cup&egrave;re et conserve&nbsp;:
         </p>
         <ul>
-            <li>Votre identifiant Battle.net (BattleTag)</li>
-            <li>Votre identifiant num&eacute;rique Battle.net</li>
+            <li>Votre identifiant num&eacute;rique Battle.net et votre BattleTag</li>
+            <li>Le jeton d'acc&egrave;s remis par Battle.net, conserv&eacute; chiffr&eacute;, qui permet de lire les collections de votre compte</li>
             <li>La liste de vos personnages World of Warcraft et leurs donn&eacute;es de progression (qu&ecirc;tes, hauts-faits, montures, mascottes, m&eacute;tiers)</li>
         </ul>
         <p>
-            Ces donn&eacute;es sont r&eacute;cup&eacute;r&eacute;es exclusivement via l'API officielle de Blizzard Entertainment.
-            Aucune donn&eacute;e suppl&eacute;mentaire (adresse e-mail, mot de passe, informations de paiement) n'est collect&eacute;e par WowPlanet.
+            WowPlanet enregistre &eacute;galement, au fil de votre utilisation&nbsp;:
+        </p>
+        <ul>
+            <li>Les jours o&ugrave; vous visitez le site en &eacute;tant connect&eacute;</li>
+            <li>Vos connexions&nbsp;: leur date, la partie du site d'o&ugrave; elles partent et s'il s'agit d'une actualisation</li>
+            <li>Les appareils sur lesquels vous avez choisi de rester connect&eacute;, avec la date de leur derni&egrave;re utilisation</li>
+            <li>Vos personnages favoris et les t&acirc;ches que vous cr&eacute;ez</li>
+        </ul>
+        <p>
+            Les donn&eacute;es de jeu proviennent exclusivement de l'API officielle de Blizzard Entertainment.
+            WowPlanet ne collecte ni adresse e-mail, ni mot de passe, ni information de paiement.
         </p>
     </section>
 
@@ -38,15 +47,23 @@
             <li>Afficher votre progression dans World of Warcraft</li>
             <li>Comparer vos accomplissements avec la base de donn&eacute;es compl&egrave;te du jeu</li>
             <li>Permettre la recherche de personnages</li>
+            <li>Vous reconna&icirc;tre d'une visite &agrave; l'autre et garder vos favoris et vos t&acirc;ches</li>
+            <li>Mesurer combien de joueurs connect&eacute;s utilisent le site et y reviennent</li>
         </ul>
     </section>
 
     <section id="duree-de-conservation">
         <h2>4. Dur&eacute;e de conservation</h2>
         <p>
-            Vos donn&eacute;es de session sont conserv&eacute;es pendant la dur&eacute;e de votre session de navigation.
-            Les donn&eacute;es de personnages sont mises en cache temporairement pour am&eacute;liorer les performances du service.
-            Vous pouvez &agrave; tout moment demander la suppression de vos donn&eacute;es.
+            Les donn&eacute;es li&eacute;es &agrave; votre compte sont conserv&eacute;es tant que vous ne les supprimez pas&nbsp;: aucune purge automatique n'est appliqu&eacute;e.
+            Une connexion m&eacute;moris&eacute;e cesse de fonctionner au bout de 30 jours.
+            Votre session prend fin apr&egrave;s une p&eacute;riode d'inactivit&eacute;, et les donn&eacute;es de personnages sont mises en cache temporairement
+            pour am&eacute;liorer les performances du service.
+        </p>
+        <p>
+            Les journaux techniques et le relev&eacute; des erreurs de l'application suivent leur propre dur&eacute;e de conservation.
+            Ils servent au fonctionnement et &agrave; la s&eacute;curit&eacute; du site, peuvent mentionner votre identifiant num&eacute;rique Battle.net,
+            et ne sont pas concern&eacute;s par la suppression de vos donn&eacute;es.
         </p>
     </section>
 
@@ -58,13 +75,17 @@
         <ul>
             <li><strong>Droit d'acc&egrave;s</strong>&nbsp;: obtenir une copie de vos donn&eacute;es personnelles</li>
             <li><strong>Droit de rectification</strong>&nbsp;: corriger des donn&eacute;es inexactes</li>
-            <li><strong>Droit de suppression</strong>&nbsp;: demander l'effacement de vos donn&eacute;es</li>
+            <li><strong>Droit de suppression</strong>&nbsp;: effacer vos donn&eacute;es, &agrave; tout moment et par vous-m&ecirc;me</li>
             <li><strong>Droit &agrave; la portabilit&eacute;</strong>&nbsp;: recevoir vos donn&eacute;es dans un format structur&eacute;</li>
             <li><strong>Droit d'opposition</strong>&nbsp;: vous opposer au traitement de vos donn&eacute;es</li>
             <li><strong>Droit de retrait du consentement</strong>&nbsp;: retirer votre consentement &agrave; tout moment</li>
         </ul>
         <p>
-            Pour exercer ces droits, contactez-nous via notre
+            Pour supprimer vos donn&eacute;es, ouvrez l'onglet <Link href="/mon-compte/donnees">Donn&eacute;es de votre compte</Link>&nbsp;:
+            la suppression est imm&eacute;diate et d&eacute;finitive.
+        </p>
+        <p>
+            Pour exercer les autres droits, contactez-nous via notre
             <a href="https://discord.gg/wa49gGF8cr" target="_blank" rel="noopener noreferrer">serveur Discord</a>.
             Vous disposez &eacute;galement du droit d'introduire une r&eacute;clamation aupr&egrave;s de la
             <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">CNIL</a>.
@@ -77,7 +98,9 @@
             WowPlanet utilise uniquement des cookies strictement n&eacute;cessaires au fonctionnement du service
             (cookie de session, jeton CSRF), ainsi qu'un cookie de pr&eacute;f&eacute;rence de th&egrave;me, <code>wowplanet-theme</code>,
             qui retient pendant un an votre choix entre th&egrave;me clair, sombre ou celui de votre syst&egrave;me, afin d'afficher
-            chaque page directement dans ce th&egrave;me. Un cookie <code>wowplanet-locale</code> retient de la m&ecirc;me fa&ccedil;on la langue que vous avez choisie, fran&ccedil;ais ou anglais. Aucun cookie publicitaire ou de tra&ccedil;age n'est utilis&eacute;.
+            chaque page directement dans ce th&egrave;me. Un cookie <code>wowplanet-locale</code> retient de la m&ecirc;me fa&ccedil;on la langue que vous avez choisie, fran&ccedil;ais ou anglais.
+            Si vous laissez coch&eacute;e la case «&nbsp;Se souvenir de moi&nbsp;» en vous connectant, un cookie <code>wowplanet_remember</code> vous garde connect&eacute;
+            pendant 30 jours sur cet appareil&nbsp;; vous d&eacute;connecter le supprime. Aucun cookie publicitaire ou de tra&ccedil;age n'est utilis&eacute;.
             Ces cookies ne n&eacute;cessitent pas votre consentement pr&eacute;alable conform&eacute;ment &agrave; la l&eacute;gislation en vigueur.
         </p>
     </section>
@@ -123,5 +146,6 @@
 </template>
 
 <script setup>
+import { Link } from '@inertiajs/vue3';
 import EditorialNotice from '../../components/EditorialNotice.vue';
 </script>

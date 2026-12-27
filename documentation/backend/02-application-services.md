@@ -17,7 +17,9 @@ Calcule et met en cache le score de compte multi-personnages d'un utilisateur co
 | `PROGRESS_TTL` | `3600` | Durée de cache de la progression en cours (1 h) |
 | `RESULT_SHAPE` | `r2` | Forme du résultat en cache, dans la clé avec la version de la formule : un résultat d'une forme antérieure n'est jamais relu |
 
-**Dépendances injectées** : `CharacterProfileService`, `UserCharacterService`
+**Dépendances injectées** : `CharacterProfileService`, `UserCharacterService`, `ScoreCalculator`, `CurrentPlayer`
+
+Le résultat et la progression sont rangés par joueur, pas par session : un second appareil retrouve le score déjà calculé, et la suppression des données sait où les effacer. Les clés viennent de [`PlayerCacheKeys`](12-joueur-connu.md#les-clés-de-cache--playercachekeys).
 
 **Méthodes**
 
@@ -233,17 +235,16 @@ Aucune propriété non confirmée n'est publiée : ni `logo`, ni `sameAs`, ni `S
 
 ## `UserCharacterService`
 
-Gère l'authentification OAuth2 Battle.net et récupère la liste des personnages du compte.
+Dit si la session est identifiée et récupère la liste des personnages du compte, l'un et l'autre par `CurrentPlayer`.
 
 **Méthodes**
 
 | Méthode | Retour | Description |
 |---|---|---|
-| `isAuthenticated()` | `bool` | Vérifie si l'utilisateur a une session Battle.net active. |
-| `logout()` | `void` | Déconnecte l'utilisateur, et oublie la liste de ses personnages. |
-| `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse. La liste du compte est lue une fois par session, sans les avatars, puis gardée en session : une fiche ne coûte pas un appel à Blizzard par visite. Un visiteur, ou un compte illisible, rend `false`. |
-| `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. |
-| `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |
+| `isAuthenticated()` | `bool` | Vérifie que la session nomme un joueur connu. |
+| `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse, sur la liste enregistrée au dernier passage par Battle.net : une fiche ne coûte aucun appel à Blizzard. Un visiteur rend `false`. |
+| `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. Sans jeton valide, rend la liste enregistrée au dernier passage par Battle.net, sans avatars (`avatarUrl` vide), les classes et les races nommées par `PlayableNameService`. |
+| `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, ou aucun sans jeton valide, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |
 | `getClassIcons()` | `array<int, string>` | Icône de chacune des treize classes, par identifiant. |
 
 ---
@@ -255,6 +256,8 @@ Traduit en français une classe et une spécialisation désignées par leur nom 
 Le besoin vient des classements JcJ. Blizzard y nomme les brackets par spécialisation avec un slug anglais (`shuffle-deathknight-blood`) et n'expose aucun identifiant, donc rien qui se localise directement. Le service lit les index des classes et des spécialisations jouables en anglais et en français, les rapproche par identifiant, et indexe le résultat sur le nom anglais mis sous la forme exacte des slugs de Blizzard. Cela fait quatre appels, mis en cache trente jours par région sous `wow_playable_names:{region}`, et aucune table de correspondance à maintenir dans le dépôt.
 
 Il rend `null` pour un nom qu'il ne sait pas résoudre. `PvpBracketClassifier` retombe alors sur le slug mis en forme. Un index injoignable donne une carte vide plutôt qu'une erreur : l'onglet JcJ et les classements restent affichables, en anglais.
+
+`classNames()` et `raceNames()` rendent les noms des classes et des races par identifiant, dans la langue de la page, pour la liste de personnages enregistrée sur le joueur. Chacune coûte un appel, gardé trente jours par langue et par région ; un index injoignable donne une carte vide, qui n'est pas gardée.
 
 ---
 
@@ -298,7 +301,7 @@ Le calcul inter-personnages n'est lancé qu'une fois : son `jobId` est retenu un
 
 ## `TaleboundAccountService`
 
-La vue « Talebound » du compte : ce que le compte possède des récompenses du mode. Tout ce que le mode récompense est commun au compte. Montures, mascottes et jouets viennent donc des endpoints de compte `profile/user/wow/collections/{mounts,pets,toys}`, lus avec le jeton de session. Les hauts faits, partagés par le compte, et les titres qu'ils donnent sont lus sur le personnage le plus haut niveau, listé sans avatars par `UserCharacterService::getUserCharactersWithoutAvatars()`. Cela fait cinq appels, sans job, gardés quinze minutes par compte et par langue, les noms suivant la page. Un appel qui échoue (`GuzzleException`, réponse hors contrat) rend son type ou les hauts faits indisponibles, jamais la vue entière. Un compte sans personnage n'a ni hauts faits ni titres.
+La vue « Talebound » du compte : ce que le compte possède des récompenses du mode. Tout ce que le mode récompense est commun au compte. Montures, mascottes et jouets viennent donc des endpoints de compte `profile/user/wow/collections/{mounts,pets,toys}`, lus avec le jeton du joueur. Sans jeton valide, ces trois types sont indisponibles et la vue n'est pas gardée en cache. Les hauts faits, partagés par le compte, et les titres qu'ils donnent sont lus sur le personnage le plus haut niveau, listé sans avatars par `UserCharacterService::getUserCharactersWithoutAvatars()`. Cela fait cinq appels, sans job, gardés quinze minutes par compte et par langue, les noms suivant la page. Un appel qui échoue (`GuzzleException`, réponse hors contrat) rend son type ou les hauts faits indisponibles, jamais la vue entière. Un compte sans personnage n'a ni hauts faits ni titres.
 
 | Méthode | Retour | Description |
 |---|---|---|
@@ -317,7 +320,7 @@ La page « Semaine » du compte : ce qu'il reste à chaque personnage avant la r
 |---|---|---|
 | `getOrCompute(string $battleTag)` | `AccountWeekStatus` | `unauthenticated` ; `ready` avec `{characters, belowMaxLevel, maxLevel, updatedAt}` quand la semaine est en cache, ou vide pour un compte sans personnage ; `computing` avec le `jobId` du calcul ; `failed` quand ce job a échoué. Un compte sans BattleTag en session lève `MissingBattleTagException`. |
 | `refresh()` | `void` | Oublie la semaine calculée et le job attendu : le prochain appel relance un calcul. |
-| `computeAndStore(string $bnetUserId, array $characters, DateTimeImmutable $now)` | `void` | Le travail du job. |
+| `computeAndStore(string $bnetUserId, array $characters, DateTimeImmutable $now)` | `void` | Le travail du job. La semaine n'est pas gardée si le joueur a supprimé ses données pendant le calcul. |
 | `markJob(string $jobId, string $status)` | `void` | L'état du job, gardé une heure sous `weekly_activity_job:{jobId}`. |
 
 - **Un seul job** : son `jobId` est retenu une heure sous `weekly_activity:pending:{bnet_user_id}`, et les appels suivants le suivent. Un job en échec est oublié, et l'appel suivant en relance un.

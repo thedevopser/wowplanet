@@ -64,7 +64,7 @@ test('a character that cannot be found is kept out of the index in both language
 })->with(['/character/hyjal/x', '/en/character/hyjal/x']);
 
 test('the account hub is kept out of the index in both languages', function (string $url): void {
-    $content = (string) $this->withSession(['blizzard_user_token' => 'fake-token'])
+    $content = (string) $this->withSession(playerSession())
         ->get($url)
         ->assertOk()
         ->getContent();

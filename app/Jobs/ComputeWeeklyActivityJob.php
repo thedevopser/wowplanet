@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Application\Services\WeeklyActivityService;
 use App\Jobs\Contracts\DescribedJob;
+use App\Models\Player;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -42,6 +43,10 @@ class ComputeWeeklyActivityJob implements DescribedJob, ShouldBeEncrypted, Shoul
 
     public function handle(WeeklyActivityService $weeklyActivityService): void
     {
+        if (! Player::isKnown($this->bnetUserId)) {
+            return;
+        }
+
         app()->setLocale($this->locale);
         $weeklyActivityService->markJob($this->jobId, 'running');
         $weeklyActivityService->computeAndStore($this->bnetUserId, $this->characters, now()->toDateTimeImmutable());
@@ -67,5 +72,10 @@ class ComputeWeeklyActivityJob implements DescribedJob, ShouldBeEncrypted, Shoul
     public function account(): string
     {
         return $this->battleTag;
+    }
+
+    public function owner(): string
+    {
+        return $this->bnetUserId;
     }
 }

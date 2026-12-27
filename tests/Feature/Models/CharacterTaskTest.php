@@ -5,6 +5,13 @@ declare(strict_types=1);
 use App\Models\CharacterTask;
 use Carbon\Carbon;
 
+// The account rows belong to a known player by foreign key.
+beforeEach(function (): void {
+    knownPlayer('111');
+    knownPlayer('999');
+    knownPlayer('12345');
+});
+
 // ─── CharacterTask Model ────────────────────────────────────
 
 test('CharacterTask can be created with required fields', function (): void {

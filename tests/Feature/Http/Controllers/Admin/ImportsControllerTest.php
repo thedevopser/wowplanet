@@ -8,14 +8,14 @@ use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the imports page renders AdminImportsPage for an administrator', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/imports')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert->component('AdminImportsPage'));
 });
 
 test('the page lists the eight catalogue entities', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/imports')
         ->assertInertia(fn (Assert $assert): Assert => $assert->has('entities', 8));
 });
@@ -28,7 +28,7 @@ test('the page carries what each entity weighs and when it was last imported', f
         'imported_at' => now()->subDay(),
     ]);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/imports')
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->where('entities.3.stage', 'mounts')
@@ -38,7 +38,7 @@ test('the page carries what each entity weighs and when it was last imported', f
 });
 
 test('the reference socle is not offered among the entities of this page', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/imports')
         ->assertInertia(fn (Assert $assert): Assert => $assert->where(
             'entities',

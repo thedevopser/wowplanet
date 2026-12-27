@@ -39,7 +39,7 @@ test('it counts pending and delayed jobs on the imports queue', function (): voi
 
 test('a job taken by the worker is listed as running since it was taken', function (): void {
     $this->travelTo(now()->setTimestamp(1_700_000_000));
-    dispatch(new ComputeCrossCharacterJob('job-1', '42', [], 'secret-token', 'Thrall#1234'));
+    dispatch(new ComputeCrossCharacterJob('job-1', '42', [], 'Thrall#1234'));
     $this->travel(30)->seconds();
     Queue::connection('redis')->pop('imports');
 
@@ -53,7 +53,7 @@ test('jobs waiting for the worker are listed in queue order since they were queu
     $this->travelTo(now()->setTimestamp(1_700_000_000));
     dispatch(new RunImportJob('job-1', 'app:wow-data-import'));
     $this->travel(5)->seconds();
-    dispatch(new ComputeCrossCharacterJob('job-2', '42', [], 'secret-token', 'Jaina#5678'));
+    dispatch(new ComputeCrossCharacterJob('job-2', '42', [], 'Jaina#5678'));
 
     expect(resolve(QueueState::class)->snapshot()['waiting'])->toBe([
         ['label' => 'Import du catalogue', 'account' => null, 'since' => 1_700_000_000],
@@ -93,7 +93,7 @@ test('an unreadable job is left out of the list with a warning, without failing 
 
 test('the job data, where a player token may sit, is never read for the listing', function (): void {
     Queue::connection('redis')->pushRaw('{"displayName":"App\\\\Jobs\\\\PruneHistoryJob","createdAt":1700000000,"data":{"commandName":"Leaky","accessToken":"secret-token"}}', 'imports');
-    dispatch(new ComputeCrossCharacterJob('job-1', '42', [], 'secret-token', 'Thrall#1234'));
+    dispatch(new ComputeCrossCharacterJob('job-1', '42', [], 'Thrall#1234'));
     Queue::connection('redis')->pop('imports');
 
     expect(json_encode(resolve(QueueState::class)->snapshot()))->not->toContain('secret-token')->not->toContain('Leaky');

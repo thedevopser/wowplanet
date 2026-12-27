@@ -22,7 +22,7 @@ test('an admin page sends an anonymous visitor back to the home page', function 
 })->with('admin pages');
 
 test('an admin page sends an authenticated non-administrator back to the home page', function (string $uri): void {
-    $this->withSession(['blizzard_user_token' => 'fake-token'])
+    $this->withSession(playerSession())
         ->get($uri)
         ->assertRedirect('/');
 })->with('admin pages');
@@ -70,7 +70,7 @@ test('the panel is still throttled beyond its own ceiling', function (): void {
 function browseAsAdministrator(TestCase $testCase): void
 {
     $session = resolve(SessionManager::class)->driver();
-    $session->put('is_admin', true);
+    $session->put(adminSession());
     $session->save();
 
     $testCase->withCredentials()->withCookie((string) config('session.cookie'), $session->getId());

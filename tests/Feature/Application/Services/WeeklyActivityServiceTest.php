@@ -38,7 +38,7 @@ function accountCharacter(string $name, int $level): array
  */
 function signedInWith(array $characters, string $bnetUserId = '42'): void
 {
-    Session::put('bnet_user_id', $bnetUserId);
+    Session::put(playerSession($bnetUserId));
 
     $userCharacters = Mockery::mock(UserCharacterService::class);
     $userCharacters->allows('isAuthenticated')->andReturnTrue();
@@ -299,4 +299,13 @@ test('the week is computed and kept in the language of the page that asked for i
     expect(resolve(WeeklyActivityService::class)->getOrCompute('Gothdroid#2855')['status'])->toBe('computing');
     app()->setLocale('en');
     expect(resolve(WeeklyActivityService::class)->getOrCompute('Gothdroid#2855')['status'])->toBe('ready');
+});
+
+test('the week of a player deleted during the computation is not kept', function (): void {
+    blizzardWeek();
+    Cache::spy();
+
+    resolve(WeeklyActivityService::class)->computeAndStore('404', [], now()->toDateTimeImmutable());
+
+    Cache::shouldNotHaveReceived('put');
 });

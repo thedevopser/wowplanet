@@ -4,25 +4,26 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Application\Player\CurrentPlayer;
+use App\Application\Player\RosterCharacter;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Session;
 
 /**
  * @phpstan-type AccountCharacter array{name: string, realm: string, realmSlug: string, level: int, classId: int, className: string, raceId: int, raceName: string, faction: string, avatarUrl: string}
  */
 class UserCharacterService
 {
-    public const string OWNED_CHARACTERS_SESSION_KEY = 'owned_characters';
-
     private readonly string $region;
 
     public function __construct(
         private readonly BlizzardApiClient $blizzardApiClient,
+        private readonly CurrentPlayer $currentPlayer,
+        private readonly PlayableNameService $playableNameService,
     ) {
         /** @var string $region */
         $region = config('services.blizzard.region', 'eu');
@@ -31,68 +32,29 @@ class UserCharacterService
 
     public function isAuthenticated(): bool
     {
-        return Session::has('blizzard_user_token');
-    }
-
-    public function logout(): void
-    {
-        Session::forget(['blizzard_user_token', 'bnet_user_id', 'bnet_battletag', 'is_admin', self::OWNED_CHARACTERS_SESSION_KEY]);
+        return $this->currentPlayer->isIdentified();
     }
 
     /**
-     * The account list is read once per session: a character page must not cost a
-     * Blizzard call per visit to know whether it can offer the owner's actions.
+     * Decided on the characters stored at the last login: a character page costs no
+     * Blizzard call to know whether it can offer the owner's actions.
      */
     public function ownsCharacter(string $realmSlug, string $name): bool
     {
-        if (! $this->isAuthenticated()) {
-            return false;
-        }
-
-        return in_array($this->characterKey($realmSlug, $name), $this->ownedCharacterKeys(), true);
+        return $this->currentPlayer->roster()->owns($realmSlug, $name);
     }
 
     /**
-     * @return list<string>
-     */
-    private function ownedCharacterKeys(): array
-    {
-        /** @var list<string>|null $cached */
-        $cached = Session::get(self::OWNED_CHARACTERS_SESSION_KEY);
-
-        if ($cached !== null) {
-            return $cached;
-        }
-
-        /** @var string $token */
-        $token = Session::get('blizzard_user_token', '');
-
-        try {
-            $characters = $this->parseCharacters($this->blizzardApiClient->getWithUserToken('profile/user/wow', $token));
-        } catch (\Throwable) {
-            return [];
-        }
-
-        $keys = array_map(fn (array $character): string => $this->characterKey($character['realmSlug'], $character['name']), $characters);
-        Session::put(self::OWNED_CHARACTERS_SESSION_KEY, $keys);
-
-        return $keys;
-    }
-
-    private function characterKey(string $realmSlug, string $name): string
-    {
-        return mb_strtolower($realmSlug).'/'.mb_strtolower($name);
-    }
-
-    /**
+     * Without a valid token, the characters stored at the last login stand for the account,
+     * without the avatars, which are not stored.
+     *
      * @return list<AccountCharacter>
      */
     public function getUserCharacters(): array
     {
-        /** @var string $token */
-        $token = Session::get('blizzard_user_token', '');
+        $token = $this->currentPlayer->userToken();
 
-        return $this->fetchAvatars($this->getUserCharactersWithoutAvatars(), $token);
+        return $token === null ? $this->storedCharacters() : $this->fetchAvatars($this->getUserCharactersWithoutAvatars(), $token);
     }
 
     /**
@@ -102,11 +64,10 @@ class UserCharacterService
      */
     public function getUserCharactersWithoutAvatars(): array
     {
-        /** @var string $token */
-        $token = Session::get('blizzard_user_token', '');
+        $token = $this->currentPlayer->userToken();
 
-        if ($token === '') {
-            return [];
+        if ($token === null) {
+            return $this->storedCharacters();
         }
 
         return $this->parseCharacters($this->blizzardApiClient->getWithUserToken('profile/user/wow', $token));
@@ -187,6 +148,56 @@ class UserCharacterService
             }
         }
 
+        return $this->sortedByName($characters);
+    }
+
+    /**
+     * @return list<AccountCharacter>
+     */
+    private function storedCharacters(): array
+    {
+        $accountRoster = $this->currentPlayer->roster();
+
+        if ($accountRoster->isEmpty()) {
+            return [];
+        }
+
+        $classNames = $this->playableNameService->classNames();
+        $raceNames = $this->playableNameService->raceNames();
+
+        return $this->sortedByName(array_map(fn (RosterCharacter $rosterCharacter): array => [
+            'name' => $rosterCharacter->name,
+            'realm' => $rosterCharacter->realm,
+            'realmSlug' => $rosterCharacter->realmSlug,
+            'level' => $rosterCharacter->level,
+            'classId' => $rosterCharacter->classId,
+            'className' => $classNames[$rosterCharacter->classId] ?? '',
+            'raceId' => $rosterCharacter->raceId,
+            'raceName' => $raceNames[$rosterCharacter->raceId] ?? '',
+            'faction' => $this->factionName($rosterCharacter->faction),
+            'avatarUrl' => '',
+        ], $accountRoster->all()));
+    }
+
+    /**
+     * Blizzard gives both factions the same name in every language of the site.
+     */
+    private function factionName(string $faction): string
+    {
+        return match ($faction) {
+            'ALLIANCE' => 'Alliance',
+            'HORDE' => 'Horde',
+            'NEUTRAL' => __('account.characters.faction_neutral'),
+            default => '',
+        };
+    }
+
+    /**
+     * @param  list<AccountCharacter>  $characters
+     * @return list<AccountCharacter>
+     */
+    private function sortedByName(array $characters): array
+    {
         usort($characters, fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 
         return $characters;

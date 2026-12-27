@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 test('the progress endpoint answers an unknown job as not found', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/nobody')
         ->assertOk()
         ->assertJson(['status' => 'not_found']);
@@ -42,7 +42,7 @@ test('the progress endpoint details the stage, the budget and the timings', func
             ->withBudgetUsed(12_340)
     );
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/job-1')
         ->assertOk()
         ->assertJsonPath('status', 'running')
@@ -58,7 +58,7 @@ test('the progress endpoint says why an import waits', function (): void {
             ->waitingOn(ImportWait::hourlyBudget(240))
     );
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/job-1')
         ->assertOk()
         ->assertJsonPath('waiting.reason', 'hourly_budget')
@@ -72,7 +72,7 @@ test('the progress endpoint is closed to anyone but an administrator', function 
 test('starting an import on everything queues the whole chain', function (): void {
     Bus::fake();
 
-    $response = $this->withSession(['is_admin' => true])
+    $response = $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'mode' => 'incremental']);
 
     $response->assertOk()->assertJsonStructure(['jobId']);
@@ -85,7 +85,7 @@ test('starting an import on everything queues the whole chain', function (): voi
 test('an import on everything is accepted with the empty selection the panel sends along', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'stages' => [], 'mode' => 'forced'])
         ->assertOk();
 
@@ -96,7 +96,7 @@ test('an import on everything is accepted with the empty selection the panel sen
 test('a forced import of a single entity queues that entity alone', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'selection', 'stages' => ['mounts'], 'mode' => 'forced'])
         ->assertOk();
 
@@ -117,7 +117,7 @@ test('the administrator who starts an import is handed to the job as its trigger
 test('starting an import on a selection queues those entities and no others', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'selection', 'stages' => ['mounts', 'quests'], 'mode' => 'incremental'])
         ->assertOk();
 
@@ -127,7 +127,7 @@ test('starting an import on a selection queues those entities and no others', fu
 test('a forced import carries the flag that makes the build gate step aside', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'mode' => 'forced'])
         ->assertOk();
 
@@ -137,7 +137,7 @@ test('a forced import carries the flag that makes the build gate step aside', fu
 test('the panel never hands over a command name, whatever it sends', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'mode' => 'incremental', 'command' => 'app:wow-data-refresh'])
         ->assertOk();
 
@@ -147,7 +147,7 @@ test('the panel never hands over a command name, whatever it sends', function ()
 test('a selection without entities is refused', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'selection', 'stages' => [], 'mode' => 'incremental'])
         ->assertStatus(422);
 
@@ -157,7 +157,7 @@ test('a selection without entities is refused', function (): void {
 test('an entity that does not exist is refused', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'selection', 'stages' => ['dragons'], 'mode' => 'incremental'])
         ->assertStatus(422);
 
@@ -167,7 +167,7 @@ test('an entity that does not exist is refused', function (): void {
 test('the reference socle is a stage the patch banner may select, having its own upstream', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'selection', 'stages' => ['reference'], 'mode' => 'incremental'])
         ->assertOk();
 
@@ -177,7 +177,7 @@ test('the reference socle is a stage the patch banner may select, having its own
 test('a patch update queues the socle ahead of the entities that depend on it', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'selection', 'stages' => ['mounts', 'reference'], 'mode' => 'incremental'])
         ->assertOk();
 
@@ -190,7 +190,7 @@ test('a forced check reopens the upstream without waiting for the cache to expir
     stubBlizzardBuild('12.1.0_68914');
     stubWagoBuild('12.1.0.69875');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/build-check')
         ->assertOk()
         ->assertJsonPath('checked', true);
@@ -205,7 +205,7 @@ test('a forced check is closed to anyone but an administrator', function (): voi
 test('a mode that is neither incremental nor forced is refused', function (): void {
     Bus::fake();
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'mode' => 'brutal'])
         ->assertStatus(422);
 
@@ -221,11 +221,11 @@ test('the paths the orchestrated import replaced are gone from the console', fun
 test('an import that starts is already trackable', function (): void {
     Bus::fake();
 
-    $jobId = $this->withSession(['is_admin' => true])
+    $jobId = $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'mode' => 'incremental'])
         ->json('jobId');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/'.$jobId)
         ->assertOk()
         ->assertJsonPath('status', 'pending');
@@ -236,7 +236,7 @@ test('an import that starts is already trackable', function (): void {
 test('an import that starts takes the lock before the worker has even picked the job up', function (): void {
     Bus::fake();
 
-    $jobId = $this->withSession(['is_admin' => true])
+    $jobId = $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'mode' => 'incremental'])
         ->json('jobId');
 
@@ -247,7 +247,7 @@ test('a second import is refused while one is running, and the refusal says whic
     Bus::fake();
     resolve(CurrentImport::class)->mark('job-en-cours', now()->subMinutes(4)->getTimestamp());
 
-    $response = $this->withSession(['is_admin' => true])
+    $response = $this->withSession(adminSession())
         ->postJson('/api/admin/import', ['scope' => 'all', 'mode' => 'incremental']);
 
     $response->assertStatus(409)
@@ -266,7 +266,7 @@ test('the progress endpoint hands back the journal from the start when no cursor
     $importLog->append('job-1', 'première');
     $importLog->append('job-1', 'deuxième');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/job-1')
         ->assertOk()
         ->assertJsonPath('log.cursor', 2)
@@ -279,7 +279,7 @@ test('the progress endpoint hands back only what appeared since the cursor', fun
     $importLog->append('job-1', 'première');
     $importLog->append('job-1', 'deuxième');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/job-1?cursor=1')
         ->assertOk()
         ->assertJsonPath('log.cursor', 2)
@@ -287,13 +287,13 @@ test('the progress endpoint hands back only what appeared since the cursor', fun
 });
 
 test('the progress endpoint refuses a cursor that is not a whole position', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/job-1?cursor=trois')
         ->assertStatus(422);
 });
 
 test('an unknown job answers an empty journal rather than nothing at all', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/nobody')
         ->assertOk()
         ->assertJsonPath('status', 'not_found')
@@ -304,7 +304,7 @@ test('an unknown job answers an empty journal rather than nothing at all', funct
 // ─── raccrochage d'un import en cours ───────────────────────
 
 test('the panel is told no import is running when none is', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/current')
         ->assertOk()
         ->assertJsonPath('jobId', null);
@@ -313,7 +313,7 @@ test('the panel is told no import is running when none is', function (): void {
 test('the panel is told which import is running, so it can pick the tracking back up', function (): void {
     resolve(CurrentImport::class)->mark('job-1', now()->getTimestamp());
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/current')
         ->assertOk()
         ->assertJsonPath('jobId', 'job-1');
@@ -326,7 +326,7 @@ test('the current import endpoint is closed to anyone but an administrator', fun
 test('an import named current is not read as a job identifier', function (): void {
     resolve(ImportLog::class)->append('current', 'ne devrait jamais être lue');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/import/current')
         ->assertOk()
         ->assertJsonMissingPath('log');
@@ -335,7 +335,7 @@ test('an import named current is not read as a job identifier', function (): voi
 // ─── les outils du panneau ──────────────────────────────────
 
 test('the status endpoint says whether the application is in maintenance', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->getJson('/api/admin/status')
         ->assertOk()
         ->assertJson(['maintenance' => false]);
@@ -345,20 +345,20 @@ test('clearing the caches hands back what the purges said', function (): void {
     Artisan::shouldReceive('call')->times(4)->andReturn(0);
     Artisan::shouldReceive('output')->andReturn('vidé.');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/clear-cache')
         ->assertOk()
         ->assertJson(['output' => 'vidé.vidé.vidé.vidé.']);
 });
 
 test('the maintenance endpoint refuses a request that says nothing', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/maintenance', [])
         ->assertStatus(422);
 });
 
 test('the maintenance endpoint refuses a bypass secret too short to protect anything', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/maintenance', ['enable' => true, 'secret' => 'court'])
         ->assertStatus(422);
 });
@@ -367,7 +367,7 @@ test('taking the application down answers with its new state', function (): void
     Artisan::shouldReceive('call')->once()->with('down', ['--secret' => 'un-secret-assez-long'])->andReturn(0);
     Artisan::shouldReceive('output')->andReturn('');
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/maintenance', ['enable' => true, 'secret' => 'un-secret-assez-long'])
         ->assertOk()
         ->assertJsonStructure(['maintenance']);
@@ -377,7 +377,7 @@ test('an announcement is posted to the webhook of its channel', function (): voi
     config(['services.discord.webhook_changelog' => 'https://discord.test/changelog']);
     Http::fake(['discord.test/*' => Http::response('', 204)]);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/discord', [
             'channel' => 'changelog',
             'title' => 'Nouvelle version',
@@ -400,13 +400,13 @@ test('an announcement is posted to the webhook of its channel', function (): voi
 });
 
 test('an announcement without a title or a description is refused', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/discord', ['channel' => 'changelog'])
         ->assertStatus(422);
 });
 
 test('an announcement to a channel that does not exist is refused', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/discord', ['channel' => 'salon-secret', 'title' => 'Titre', 'description' => 'Corps'])
         ->assertStatus(422);
 });
@@ -415,7 +415,7 @@ test('an empty footer is not sent as a footer', function (): void {
     config(['services.discord.webhook_changelog' => 'https://discord.test/changelog']);
     Http::fake(['discord.test/*' => Http::response('', 204)]);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->postJson('/api/admin/discord', [
             'channel' => 'changelog',
             'title' => 'Titre',
@@ -433,14 +433,6 @@ test('the tools of the panel are closed to anyone but an administrator', functio
     $this->postJson('/api/admin/maintenance', ['enable' => true])->assertForbidden();
     $this->postJson('/api/admin/discord', ['channel' => 'changelog'])->assertForbidden();
 });
-
-/**
- * @return array<string, mixed>
- */
-function adminSession(): array
-{
-    return ['is_admin' => true, 'blizzard_user_token' => 'token', 'bnet_user_id' => '12345'];
-}
 
 test('pausing the running import leaves the order for the job to read', function (): void {
     (new CurrentImport)->mark('job-1', now()->getTimestamp());

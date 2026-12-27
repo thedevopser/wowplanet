@@ -6,6 +6,7 @@
 
         <AppHeaderInertia />
         <LocaleSuggestionBanner />
+        <AccountDataNotice v-if="noticeVisible" :account-data-at="accountDataAt" :refresh-url="refreshUrl" @dismiss="dismissNotice" />
 
         <main id="main-content" class="flex-1" :class="isDatabase ? 'flex' : ''">
             <div v-if="isDatabase" class="flex min-h-0 min-w-0 flex-1">
@@ -34,10 +35,12 @@ import AppHeaderInertia from '../components/inertia/AppHeaderInertia.vue';
 import LocaleSuggestionBanner from '../components/inertia/LocaleSuggestionBanner.vue';
 import AppFooterInertia from '../components/inertia/AppFooterInertia.vue';
 import TaskSidebarInertia from '../components/inertia/TaskSidebarInertia.vue';
+import AccountDataNotice from '../components/AccountDataNotice.vue';
 import ToastStack from '../components/ui/ToastStack.vue';
 import { useToastStore } from '../stores/toasts';
 import { watchFlashMessages } from '../composables/useFlashToasts';
-import { loginUrl } from '../utils/auth';
+import { loginOrigin, loginUrl } from '../utils/auth';
+import { useAccountDataNotice } from '../composables/useAccountDataNotice';
 import { useActiveLocale } from '../composables/useActiveLocale';
 import { useTranslate } from '../composables/useTranslate';
 
@@ -47,6 +50,7 @@ const taskStore = useTaskStore();
 const toasts = useToastStore();
 const t = useTranslate();
 const locale = useActiveLocale();
+const { visible: noticeVisible, accountDataAt, refreshUrl, dismiss: dismissNotice } = useAccountDataNotice();
 
 const isDatabase = computed(() => localizePath(page.url.split('?')[0], DEFAULT_LOCALE).startsWith('/base-de-donnees'));
 
@@ -63,7 +67,7 @@ watch(() => store.sessionExpired, (expired) => {
         return;
     }
 
-    toasts.show({ title: t('flash.session_expired.title'), tone: 'warning', action: { label: t('flash.session_expired.action'), href: loginUrl(locale.value) } });
+    toasts.show({ title: t('flash.session_expired.title'), tone: 'warning', action: { label: t('flash.session_expired.action'), href: loginUrl(locale.value, loginOrigin(page.component, page.url)) } });
     store.clearSessionExpired();
 });
 

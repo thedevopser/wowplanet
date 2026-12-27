@@ -2,21 +2,49 @@
 
 declare(strict_types=1);
 
+use App\Application\Player\CurrentPlayer;
+use App\Application\Player\RememberedLoginRegistry;
 use App\Application\Services\CrossCharacterService;
 use App\Application\Services\UserCharacterService;
+use App\Http\Auth\RememberedLoginCookie;
+use App\Models\RememberedLogin;
+use Illuminate\Support\Facades\Session;
 use Mockery\Expectation;
 
 test('the auth state is no longer served by a dedicated endpoint', function (): void {
     $this->getJson('/api/auth/status')->assertNotFound();
 });
 
-test('logout clears session', function (): void {
-    $mock = $this->mock(UserCharacterService::class);
-    /** @var Expectation $exp */
-    $exp = $mock->shouldReceive('logout');
-    $exp->once();
+test('logging out empties the session, forgets the device and leaves the other ones', function (): void {
+    knownPlayer('42');
+    $registry = resolve(RememberedLoginRegistry::class);
+    $device = $registry->remember('42', null);
+    $elsewhere = $registry->remember('42', null);
+    $this->withSession([...adminSession('42'), 'url.intended' => '/mon-compte/score']);
+    $before = Session::getId();
 
-    $this->postJson('/api/auth/logout')->assertOk();
+    $this->withCredentials()
+        ->withCookie(config('session.cookie'), $before)
+        ->withCookie(RememberedLoginCookie::NAME, $device->toCookie())
+        ->postJson('/api/auth/logout')
+        ->assertOk()
+        ->assertCookieExpired(RememberedLoginCookie::NAME);
+
+    expect(RememberedLogin::query()->sole()->selector)->toBe($elsewhere->selector)
+        ->and(Session::getId())->not->toBe($before)
+        ->and(Session::has('bnet_user_id'))->toBeFalse()
+        ->and(Session::has('is_admin'))->toBeFalse()
+        ->and(Session::has('url.intended'))->toBeFalse()
+        ->and(resolve(CurrentPlayer::class)->isIdentified())->toBeFalse();
+});
+
+test('logging out of a device that is not remembered still empties the session', function (): void {
+    $this->withSession(playerSession())
+        ->postJson('/api/auth/logout')
+        ->assertOk()
+        ->assertCookieExpired(RememberedLoginCookie::NAME);
+
+    expect(Session::has('bnet_user_id'))->toBeFalse();
 });
 
 test('index returns 401 when not authenticated', function (): void {
@@ -77,7 +105,7 @@ test('the account computation is queued under the BattleTag of the session', fun
     $mock = $this->mock(CrossCharacterService::class);
     $mock->shouldReceive('compute')->once()->with('Thrall#1234')->andReturn(['status' => 'computing', 'jobId' => 'job-1']);
 
-    $this->withSession(['bnet_battletag' => 'Thrall#1234'])
+    $this->withSession(playerSession('42', ['battletag' => 'Thrall#1234']))
         ->getJson('/api/account/cross-character')
         ->assertOk()
         ->assertExactJson(['status' => 'computing', 'jobId' => 'job-1']);

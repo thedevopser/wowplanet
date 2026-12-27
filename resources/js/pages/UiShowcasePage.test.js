@@ -25,10 +25,16 @@ describe('UiShowcasePage', () => {
         expect(wrapper.find('[data-head] meta[name="robots"]').attributes('content')).toBe('noindex, nofollow');
     });
 
-    it.each(['Button', 'IconButton', 'Card', 'StatTile', 'Badge', 'SectionHeader', 'ProgressBar', 'Tabs', 'Dialog', 'DropdownMenu', 'Skeleton', 'Spinner', 'EmptyState', 'ErrorState', 'Drawer'])('shows the %s primitive', async (name) => {
+    it.each(['Button', 'IconButton', 'Card', 'StatTile', 'Badge', 'SectionHeader', 'ProgressBar', 'Tabs', 'Dialog', 'DropdownMenu', 'Checkbox', 'RememberMeLogin', 'Skeleton', 'Spinner', 'EmptyState', 'ErrorState', 'Drawer'])('shows the %s primitive', async (name) => {
         const wrapper = await mountPage();
 
         expect(wrapper.findComponent({ name }).exists()).toBe(true);
+    });
+
+    it('shows the account notice with and without a date', async () => {
+        const notices = (await mountPage()).findAllComponents({ name: 'AccountDataNotice' });
+
+        expect(notices.map((notice) => notice.props('accountDataAt') === null)).toEqual([false, true]);
     });
 
     it('relies on the single toast stack of the layout', async () => {

@@ -183,6 +183,8 @@ const SITEMAP_START_OF_DAY = '2026-10-12T00:00:00+00:00';
 
 const SITEMAP_PAGE_REVISION = '2026-11-22T00:00:00+00:00';
 
+const SITEMAP_PRIVACY_REVISION = '2026-12-27T00:00:00+00:00';
+
 const SITEMAP_URLSET_OPENING = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
 
 // Indentation is the only thing a crawler does not read: everything else is compared.
@@ -219,7 +221,7 @@ test('sitemap index keeps its whole document', function (): void {
     expect(sitemapDocument('/sitemap.xml'))->toBe(
         '<?xml version="1.0" encoding="UTF-8"?>'
         .'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        .sitemapIndexEntry('/sitemap-pages.xml', SITEMAP_PAGE_REVISION)
+        .sitemapIndexEntry('/sitemap-pages.xml', SITEMAP_PRIVACY_REVISION)
         .sitemapIndexEntry('/sitemap-database.xml', SITEMAP_LAST_IMPORT)
         .'</sitemapindex>'
     );
@@ -233,7 +235,7 @@ test('pages sitemap keeps its whole document', function (): void {
         '<?xml version="1.0" encoding="UTF-8"?>'
         .SITEMAP_URLSET_OPENING
         .sitemapUrl('', SITEMAP_LAST_IMPORT, '/en')
-        .sitemapUrl('/privacy', SITEMAP_PAGE_REVISION, '/en/privacy')
+        .sitemapUrl('/privacy', SITEMAP_PRIVACY_REVISION, '/en/privacy')
         .sitemapUrl('/cgu', SITEMAP_PAGE_REVISION, '/en/terms')
         .sitemapUrl('/faq', SITEMAP_LAST_IMPORT, '/en/faq')
         .sitemapUrl('/addons', SITEMAP_PAGE_REVISION, '/en/addons')

@@ -13,6 +13,7 @@ use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use App\Jobs\ComputeCrossCharacterJob;
 use App\Models\ApplicationError;
 use App\Models\CrossCharacterData;
+use App\Models\Player;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 
 beforeEach(function (): void {
+    knownPlayer('42');
     Cache::flush();
     $this->memoryLimit = ini_get('memory_limit');
 });
@@ -43,7 +45,7 @@ function crossCharacterJobCharacters(): array
 
 function crossCharacterJob(): ComputeCrossCharacterJob
 {
-    return new ComputeCrossCharacterJob('job-1', '42', crossCharacterJobCharacters(), 'app-token', 'Thrall#1234');
+    return new ComputeCrossCharacterJob('job-1', '42', crossCharacterJobCharacters(), 'Thrall#1234');
 }
 
 /**
@@ -55,7 +57,7 @@ function stubCrossCharacterMerge(?Closure $observe = null): void
     test()->mock(CrossCharacterService::class)
         ->shouldReceive('fetchAndMergeCharacters')
         ->once()
-        ->withArgs(fn (array $characters, CrossCharacterProgress $crossCharacterProgress, ?string $token): bool => $characters === crossCharacterJobCharacters() && $token === 'app-token')
+        ->withArgs(fn (array $characters, CrossCharacterProgress $crossCharacterProgress): bool => $characters === crossCharacterJobCharacters())
         ->andReturnUsing(function (array $characters, CrossCharacterProgress $crossCharacterProgress) use ($observe): void {
             if ($observe instanceof Closure) {
                 $observe();
@@ -194,7 +196,9 @@ test('a computation killed without an exception still tells the hub it failed', 
     expect(Cache::get('cross_character:job-1'))->toBe(['status' => 'failed']);
 });
 
-test('the token never sits in clear in the queue nor in the failed jobs', function (): void {
+test('no token travels with the computation, in the queue nor in the failed jobs', function (): void {
+    knownPlayer('42', ['blizzard_token' => 'user-token']);
+    Cache::put('blizzard_access_token', 'app-token', 3600);
     useRedisQueue();
     dispatch(crossCharacterJob());
     $queued = (string) Redis::connection('queue')->lindex('queues:imports', 0);
@@ -202,9 +206,10 @@ test('the token never sits in clear in the queue nor in the failed jobs', functi
 
     Artisan::call('queue:work', ['connection' => 'redis', '--queue' => 'imports', '--once' => true]);
 
-    expect($queued)->not->toContain('app-token')
-        ->and(json_decode($queued, true)['described'])->toBe(['label' => 'Données des autres personnages', 'account' => 'Thrall#1234'])
-        ->and((string) DB::table('failed_jobs')->value('payload'))->not->toContain('app-token');
+    $payloads = [$queued, decrypt(json_decode($queued, true)['data']['command']), (string) DB::table('failed_jobs')->value('payload')];
+
+    expect(json_decode($queued, true)['described'])->toBe(['label' => 'Données des autres personnages', 'account' => 'Thrall#1234', 'owner' => '42'])
+        ->and(implode("\n", $payloads))->not->toContain('app-token')->not->toContain('user-token');
 });
 
 test('a failed computation retried from the health page runs again', function (): void {
@@ -260,7 +265,27 @@ test('it computes and stores the account data in the language of the page that q
         expect(app()->getLocale())->toBe('en');
     });
 
-    new ComputeCrossCharacterJob('job-1', '42', crossCharacterJobCharacters(), 'app-token', 'Thrall#1234', 'en')->handle(resolve(CrossCharacterService::class));
+    new ComputeCrossCharacterJob('job-1', '42', crossCharacterJobCharacters(), 'Thrall#1234', 'en')->handle(resolve(CrossCharacterService::class));
 
     expect(CrossCharacterData::query()->where('bnet_user_id', '42')->sole()->locale)->toBe('en');
+});
+
+test('a computation whose player was deleted ends without reading nor writing anything', function (): void {
+    Player::query()->delete();
+    test()->mock(CrossCharacterService::class)->shouldNotReceive('fetchAndMergeCharacters');
+
+    runCrossCharacterJobOnWorker();
+
+    expect(CrossCharacterData::query()->count())->toBe(0)
+        ->and(Cache::has('cross_character:job-1'))->toBeFalse()
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+});
+
+test('a player deleted during the computation leaves neither data nor failed job behind', function (): void {
+    stubCrossCharacterMerge(static fn () => Player::query()->delete());
+
+    runCrossCharacterJobOnWorker();
+
+    expect(CrossCharacterData::query()->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
 });

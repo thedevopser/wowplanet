@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 use App\Models\CharacterFavorite;
 
+// The account rows belong to a known player by foreign key.
+beforeEach(function (): void {
+    knownPlayer('111');
+    knownPlayer('999');
+});
+
 $session = [
-    'blizzard_user_token' => 'fake-token',
     'bnet_user_id' => '111',
 ];
 

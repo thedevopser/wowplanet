@@ -43,9 +43,20 @@
                 <template v-else>
                     <!-- The wrapper owns the display: Button sets its own inline-flex, which would beat hidden. -->
                     <div class="hidden sm:block">
-                        <Button variant="primary" :href="loginUrl(activeLocale)" external>
-                            {{ $t('nav.login') }}
-                        </Button>
+                        <DropdownMenu
+                            v-model:checked="rememberMe"
+                            :items="loginMenuItems"
+                            :label="$t('nav.login')"
+                            :toggle="REMEMBER_TOGGLE"
+                            @update:open="rememberMe = true"
+                        >
+                            <template #trigger>
+                                <Button variant="primary">
+                                    {{ $t('nav.login') }}
+                                    <Icon :icon="ChevronDown" size="sm" />
+                                </Button>
+                            </template>
+                        </DropdownMenu>
                     </div>
                     <div class="hidden lg:block">
                         <IconButton
@@ -74,9 +85,7 @@
                         </ul>
                     </nav>
                     <div v-if="!store.isAuthenticated" class="mt-6 flex flex-col gap-2 border-t border-default pt-6">
-                        <Button variant="primary" :href="loginUrl(activeLocale)" external>
-                            {{ $t('nav.login') }}
-                        </Button>
+                        <RememberMeLogin />
                         <Button variant="ghost" @click="toggleTheme()">
                             <Icon :icon="effectiveTheme === DARK ? Sun : Moon" />
                             {{ effectiveTheme === DARK ? $t('theme.light_mode') : $t('theme.dark_mode') }}
@@ -89,7 +98,7 @@
 </template>
 
 <script>
-import { ChevronDown, CircleUser, LogOut, Menu, MessageCircle, Moon, Shield, Sun } from 'lucide-vue-next';
+import { ChevronDown, CircleUser, LogIn, LogOut, Menu, MessageCircle, Moon, Shield, Sun } from 'lucide-vue-next';
 
 const DARK = 'dark';
 const LOGOUT = 'logout';
@@ -97,9 +106,9 @@ const DISCORD_URL = 'https://discord.gg/wa49gGF8cr';
 const ACCOUNT_PATH = '/mon-compte';
 
 
-const NAV_LINK = 'relative inline-flex h-11 items-center rounded-ui-sm px-3 text-sm font-medium transition-colors duration-fast '
+const NAV_LINK = 'relative inline-flex h-11 items-center rounded-ui-sm px-2 text-sm font-medium xl:px-3 transition-colors duration-fast '
     + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
-const NAV_LINK_ACTIVE = 'text-default after:absolute after:inset-x-3 after:-bottom-2.5 after:h-0.5 after:rounded-full after:bg-accent';
+const NAV_LINK_ACTIVE = 'text-default after:absolute after:inset-x-2 after:-bottom-2.5 xl:after:inset-x-3 after:h-0.5 after:rounded-full after:bg-accent';
 const NAV_LINK_IDLE = 'text-muted hover:text-default';
 const DRAWER_LINK = 'flex h-11 items-center rounded-ui-sm border-l-2 px-3 text-base font-medium transition-colors duration-fast '
     + 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
@@ -113,6 +122,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { useCharacterStore } from '../../stores/character';
 import { useTheme } from '../../composables/useTheme';
 import LanguageSwitcher from './LanguageSwitcher.vue';
+import RememberMeLogin from '../RememberMeLogin.vue';
 import { useLocalizedUrl } from '../../composables/useLocalizedUrl';
 import { useTranslate } from '../../composables/useTranslate';
 import { DEFAULT_LOCALE, localizePath } from '../../i18n/localizePath';
@@ -121,7 +131,7 @@ import Drawer from '../ui/Drawer.vue';
 import DropdownMenu from '../ui/DropdownMenu.vue';
 import Icon from '../ui/Icon.vue';
 import IconButton from '../ui/IconButton.vue';
-import { loginUrl } from '../../utils/auth';
+import { loginOrigin, loginUrl } from '../../utils/auth';
 import { useActiveLocale } from '../../composables/useActiveLocale';
 
 const activeLocale = useActiveLocale();
@@ -145,6 +155,17 @@ const THEME_CHOICES = computed(() => ({
     ],
 }));
 const drawerOpen = ref(false);
+
+// Unchecking only counts for the departure at hand: the menu always opens with the box checked.
+const rememberMe = ref(true);
+const REMEMBER_TOGGLE = computed(() => ({ label: t('auth.remember.label'), hint: t('auth.remember.hint') }));
+const loginMenuItems = computed(() => [{
+    key: 'login',
+    label: t('auth.login_menu.continue'),
+    href: loginUrl(activeLocale.value, { ...loginOrigin(page.component, page.url), remember: rememberMe.value }),
+    fullLoad: true,
+    icon: LogIn,
+}]);
 
 const isAccountPage = computed(() => currentPath.value === ACCOUNT_PATH || currentPath.value.startsWith(`${ACCOUNT_PATH}/`)
     || (currentPath.value.startsWith('/character/') && page.props.isOwner === true));

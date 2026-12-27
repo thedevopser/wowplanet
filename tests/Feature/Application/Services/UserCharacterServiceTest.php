@@ -2,50 +2,47 @@
 
 declare(strict_types=1);
 
+use App\Application\Player\AccountRoster;
+use App\Application\Player\RosterCharacter;
 use App\Application\Services\UserCharacterService;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Session;
-use Mockery\Expectation;
 
 beforeEach(function (): void {
     config(['services.blizzard.region' => 'eu']);
     Cache::flush();
 });
 
+function signInWithToken(): void
+{
+    Session::put(playerSession('42', ['blizzard_token' => 'user-token', 'blizzard_token_expires_at' => now()->addDay()]));
+}
+
 // ─── isAuthenticated ────────────────────────────────────────
 
-test('isAuthenticated returns true when session has token', function (): void {
-    Session::put('blizzard_user_token', 'some-token');
+test('a session naming a known player is authenticated', function (): void {
+    Session::put(playerSession());
 
-    $userCharacterService = resolve(UserCharacterService::class);
-
-    expect($userCharacterService->isAuthenticated())->toBeTrue();
+    expect(resolve(UserCharacterService::class)->isAuthenticated())->toBeTrue();
 });
 
-test('isAuthenticated returns false when no token', function (): void {
-    $userCharacterService = resolve(UserCharacterService::class);
+test('a session without a known player is not authenticated', function (array $session): void {
+    Session::put($session);
 
-    expect($userCharacterService->isAuthenticated())->toBeFalse();
-});
-
-// ─── logout ─────────────────────────────────────────────────
-
-test('logout forgets token from session', function (): void {
-    Session::put('blizzard_user_token', 'some-token');
-
-    $userCharacterService = resolve(UserCharacterService::class);
-    $userCharacterService->logout();
-
-    expect(Session::has('blizzard_user_token'))->toBeFalse();
-});
+    expect(resolve(UserCharacterService::class)->isAuthenticated())->toBeFalse();
+})->with([
+    'empty' => [[]],
+    'former token alone' => [['blizzard_user_token' => 'some-token']],
+    'unknown account' => [['bnet_user_id' => '404']],
+]);
 
 // ─── getUserCharacters ──────────────────────────────────────
 
 test('the characters of the account can be listed without their avatars, in a single call', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
+    signInWithToken();
 
     $mock = $this->mock(BlizzardApiClient::class);
     $mock->shouldReceive('getWithUserToken')
@@ -63,18 +60,66 @@ test('the characters of the account can be listed without their avatars, in a si
     Http::assertNothingSent();
 });
 
-test('without a token in session the account lists no character', function (): void {
-    expect(resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars())->toBe([]);
+/**
+ * The names of classes and races, answered by the indexes the site keeps for a month.
+ */
+function answerPlayableNames(): void
+{
+    $mock = test()->mock(BlizzardApiClient::class);
+    $mock->shouldNotReceive('getWithUserToken');
+    $mock->shouldReceive('getRegion')->andReturn('eu');
+    $mock->shouldReceive('get')->andReturnUsing(fn (string $endpoint): array => match ($endpoint) {
+        'data/wow/playable-class/index' => ['classes' => [['id' => 7, 'name' => 'Chaman'], ['id' => 10, 'name' => 'Moine']]],
+        'data/wow/playable-race/index' => ['races' => [['id' => 2, 'name' => 'Orc'], ['id' => 24, 'name' => 'Pandaren']]],
+        default => [],
+    });
+}
+
+test('without a valid token the account lists the characters of its last login, without asking Blizzard for them', function (array $player): void {
+    Session::put(playerSession('42', [...$player, 'characters' => new AccountRoster([
+        new RosterCharacter(101, 'Thrall', 'Hyjal', 'hyjal', 80, 7, 2, 'HORDE'),
+        new RosterCharacter(102, 'chen', 'Kirin Tor', 'kirin-tor', 12, 10, 24, 'NEUTRAL'),
+    ])]));
+    answerPlayableNames();
+    Http::fake();
+
+    $characters = resolve(UserCharacterService::class)->getUserCharacters();
+
+    expect($characters)->toBe([
+        ['name' => 'chen', 'realm' => 'Kirin Tor', 'realmSlug' => 'kirin-tor', 'level' => 12, 'classId' => 10, 'className' => 'Moine', 'raceId' => 24, 'raceName' => 'Pandaren', 'faction' => 'Neutre', 'avatarUrl' => ''],
+        ['name' => 'Thrall', 'realm' => 'Hyjal', 'realmSlug' => 'hyjal', 'level' => 80, 'classId' => 7, 'className' => 'Chaman', 'raceId' => 2, 'raceName' => 'Orc', 'faction' => 'Horde', 'avatarUrl' => ''],
+    ])
+        ->and(resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars())->toBe($characters);
+    Http::assertNothingSent();
+})->with([
+    'expired token' => [['blizzard_token' => 'user-token', 'blizzard_token_expires_at' => '2020-01-01 00:00:00']],
+    'no token' => [['blizzard_token' => null]],
+]);
+
+test('a stored character whose class and race have no known name is still listed', function (): void {
+    Session::put(playerSession('42', ['blizzard_token' => null, 'characters' => new AccountRoster([
+        new RosterCharacter(101, 'Thrall', 'Hyjal', 'hyjal', 80, 99, 99, ''),
+    ])]));
+    answerPlayableNames();
+
+    $character = resolve(UserCharacterService::class)->getUserCharacters()[0];
+
+    expect([$character['name'], $character['className'], $character['raceName'], $character['faction']])->toBe(['Thrall', '', '', '']);
 });
 
-test('getUserCharacters returns empty when no token in session', function (): void {
-    $userCharacterService = resolve(UserCharacterService::class);
+test('an account whose characters were never read lists none, without calling Blizzard', function (): void {
+    Session::put(playerSession('42', ['blizzard_token' => null]));
+    $this->mock(BlizzardApiClient::class)->shouldNotReceive('get');
 
-    expect($userCharacterService->getUserCharacters())->toBe([]);
+    expect(resolve(UserCharacterService::class)->getUserCharacters())->toBe([]);
+});
+
+test('an anonymous visitor lists no character', function (): void {
+    expect(resolve(UserCharacterService::class)->getUserCharacters())->toBe([]);
 });
 
 test('getUserCharacters parses multi-account response', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
+    signInWithToken();
 
     $mock = $this->mock(BlizzardApiClient::class);
     $mock->shouldReceive('getWithUserToken')
@@ -126,7 +171,7 @@ test('getUserCharacters parses multi-account response', function (): void {
 });
 
 test('getUserCharacters handles missing avatar gracefully', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
+    signInWithToken();
 
     $mock = $this->mock(BlizzardApiClient::class);
     $mock->shouldReceive('getWithUserToken')
@@ -208,63 +253,20 @@ test('getClassIcons skips failed responses', function (): void {
 
 // ─── ownsCharacter ──────────────────────────────────────────
 
-function mockAccountCharacters(int $times = 1): void
-{
-    $mock = test()->mock(BlizzardApiClient::class);
-    /** @var Expectation $exp */
-    $exp = $mock->shouldReceive('getWithUserToken');
-    $exp->times($times)->with('profile/user/wow', 'user-token')->andReturn(ResponsePayload::forEndpoint('profile/user/wow', [
-        'wow_accounts' => [
-            ['characters' => [['name' => 'Thrall', 'realm' => ['name' => 'Hyjal', 'slug' => 'hyjal']]]],
-            ['characters' => [['name' => 'Jaina', 'realm' => ['name' => 'Kirin Tor', 'slug' => 'kirin-tor']]]],
-        ],
-    ]));
-}
-
-test('ownsCharacter is false for a visitor without calling Blizzard', function (): void {
-    $mock = $this->mock(BlizzardApiClient::class);
-    $mock->shouldNotReceive('getWithUserToken');
-
+test('ownsCharacter is false for a visitor', function (): void {
     expect(resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall'))->toBeFalse();
 });
 
-test('ownsCharacter recognises a character of any account, whatever its case', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    mockAccountCharacters();
+test('ownsCharacter recognises a character stored for the account, whatever its case, without calling Blizzard', function (): void {
+    Session::put(playerSession('42', ['characters' => new AccountRoster([
+        new RosterCharacter(1, 'Thrall', 'Hyjal', 'hyjal', 80, 7, 2, 'HORDE'),
+        new RosterCharacter(2, 'Jaina', 'Kirin Tor', 'kirin-tor', 80, 8, 1, 'ALLIANCE'),
+    ])]));
+    $this->mock(BlizzardApiClient::class)->shouldNotReceive('getWithUserToken');
 
     $userCharacterService = resolve(UserCharacterService::class);
 
     expect($userCharacterService->ownsCharacter('hyjal', 'thrall'))->toBeTrue()
         ->and($userCharacterService->ownsCharacter('Kirin-Tor', 'JAINA'))->toBeTrue()
         ->and($userCharacterService->ownsCharacter('hyjal', 'arthas'))->toBeFalse();
-});
-
-test('ownsCharacter asks Blizzard for the account once per session', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    mockAccountCharacters(1);
-
-    resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall');
-
-    expect(resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall'))->toBeTrue();
-});
-
-test('ownsCharacter is false when the account cannot be read', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    $mock = $this->mock(BlizzardApiClient::class);
-    /** @var Expectation $exp */
-    $exp = $mock->shouldReceive('getWithUserToken');
-    $exp->andThrow(new RuntimeException('Blizzard down'));
-
-    expect(resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall'))->toBeFalse();
-});
-
-test('logout forgets the owned characters', function (): void {
-    Session::put('blizzard_user_token', 'user-token');
-    mockAccountCharacters();
-
-    $userCharacterService = resolve(UserCharacterService::class);
-    $userCharacterService->ownsCharacter('hyjal', 'thrall');
-    $userCharacterService->logout();
-
-    expect(Session::has(UserCharacterService::OWNED_CHARACTERS_SESSION_KEY))->toBeFalse();
 });

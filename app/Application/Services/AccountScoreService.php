@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\DTOs\AccountScoreProgress;
+use App\Application\Player\CurrentPlayer;
+use App\Application\Player\PlayerCacheKeys;
 use App\Domain\Services\ScoreCalculator;
 use App\Domain\ValueObjects\ScoreInput;
-use App\Domain\ValueObjects\ScoreWeights;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Session;
 
 /**
  * @phpstan-import-type AccountScoreResult from AccountScoreProgress
@@ -33,6 +33,7 @@ class AccountScoreService
         private readonly CharacterProfileService $characterProfileService,
         private readonly UserCharacterService $userCharacterService,
         private readonly ScoreCalculator $scoreCalculator,
+        private readonly CurrentPlayer $currentPlayer,
     ) {}
 
     /**
@@ -40,11 +41,13 @@ class AccountScoreService
      */
     public function getOrCompute(): array
     {
-        if (! $this->userCharacterService->isAuthenticated()) {
+        $bnetUserId = $this->currentPlayer->id();
+
+        if ($bnetUserId === null) {
             return ['status' => 'unauthenticated'];
         }
 
-        $cacheKey = $this->getCacheKey();
+        $cacheKey = PlayerCacheKeys::accountScore($bnetUserId);
 
         $cached = Cache::get($cacheKey);
         if (is_array($cached)) {
@@ -52,7 +55,7 @@ class AccountScoreService
             return ['status' => 'ready', 'data' => $cached];
         }
 
-        $progressKey = $cacheKey.':progress';
+        $progressKey = PlayerCacheKeys::accountScoreProgress($bnetUserId);
         $progress = Cache::get($progressKey);
 
         if (! $progress instanceof AccountScoreProgress) {
@@ -119,9 +122,14 @@ class AccountScoreService
 
     public function invalidate(): void
     {
-        $cacheKey = $this->getCacheKey();
-        Cache::forget($cacheKey);
-        Cache::forget($cacheKey.':progress');
+        $bnetUserId = $this->currentPlayer->id();
+
+        if ($bnetUserId === null) {
+            return;
+        }
+
+        Cache::forget(PlayerCacheKeys::accountScore($bnetUserId));
+        Cache::forget(PlayerCacheKeys::accountScoreProgress($bnetUserId));
     }
 
     /**
@@ -153,11 +161,5 @@ class AccountScoreService
             raids: $result['raids'],
             bestProfessionStats: $result['bestProfessionStats'],
         );
-    }
-
-    /** La version de la formule et la forme du résultat sont dans la clé : un changement de l'une ou de l'autre purge le cache. */
-    private function getCacheKey(): string
-    {
-        return 'account_score:v'.ScoreWeights::VERSION.':'.self::RESULT_SHAPE.':'.Session::getId();
     }
 }

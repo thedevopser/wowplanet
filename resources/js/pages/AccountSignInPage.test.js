@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@inertiajs/vue3', () => ({
     Head: { name: 'Head', render: () => null },
     Link: { name: 'Link', props: ['href'], template: '<a :href="href"><slot /></a>' },
-    usePage: () => ({ url: '/mon-compte', props: {} }),
+    usePage: () => ({ url: '/mon-compte/score', component: 'AccountSignInPage', props: {} }),
     router: { visit: vi.fn(), on: vi.fn() },
 }));
 
@@ -20,10 +20,16 @@ describe('AccountSignInPage', () => {
         expect(wrapper.text()).toContain('Battle.net');
     });
 
-    it('signs in through Battle.net with a full page load', async () => {
+    it('signs in through Battle.net with a full page load, from the account and back to the page asked for', async () => {
         const wrapper = await mountWithPlugins(AccountSignInPage);
 
-        expect(wrapper.get('[data-sign-in]').attributes('href')).toBe('/auth/blizzard/redirect');
+        expect(wrapper.get('[data-sign-in] a').attributes('href')).toBe('/auth/blizzard/redirect?from=account&remember=1&return=%2Fmon-compte%2Fscore');
+    });
+
+    it('offers to be remembered, the box checked', async () => {
+        const wrapper = await mountWithPlugins(AccountSignInPage);
+
+        expect(wrapper.get('[data-sign-in] input[type="checkbox"]').element.checked).toBe(true);
     });
 
     it('is rendered inside the application layout', () => {
@@ -42,6 +48,6 @@ describe('AccountSignInPage in english', () => {
         const wrapper = await mountWithPlugins(AccountSignInPage, { locale: 'en' });
 
         expect(wrapper.get('h1').text()).toBe('Log in to access your account');
-        expect(wrapper.get('[data-sign-in]').attributes('href')).toBe('/auth/blizzard/redirect?lang=en');
+        expect(wrapper.get('[data-sign-in] a').attributes('href')).toBe('/auth/blizzard/redirect?lang=en&from=account&remember=1&return=%2Fmon-compte%2Fscore');
     });
 });

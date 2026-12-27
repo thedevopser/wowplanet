@@ -6,12 +6,13 @@ namespace App\Application\Services;
 
 use App\Application\DTOs\AccountScoreProgress;
 use App\Application\DTOs\CrossCharacterProgress;
+use App\Application\Player\CurrentPlayer;
+use App\Application\Player\PlayerCacheKeys;
 use App\Application\Services\Todo\TodoListBuilder;
 use App\Infrastructure\Reference\FactionReference;
 use App\Models\WowQuest;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Session;
 
 /**
  * La page « À faire » du compte : fait avancer les deux calculs dont elle dépend, puis confie la liste
@@ -33,8 +34,6 @@ use Illuminate\Support\Facades\Session;
  */
 class AccountTodoService
 {
-    private const string PENDING_JOB_KEY = 'account_todo:cross_character_job:'; // @pest-mutate-ignore
-
     private const int PENDING_JOB_TTL = 3600; // @pest-mutate-ignore
 
     private const string FAILED_JOB = 'failed'; // @pest-mutate-ignore
@@ -46,6 +45,7 @@ class AccountTodoService
         private readonly CrossCharacterService $crossCharacterService,
         private readonly FactionReference $factionReference,
         private readonly TodoListBuilder $todoListBuilder,
+        private readonly CurrentPlayer $currentPlayer,
     ) {}
 
     /**
@@ -198,9 +198,6 @@ class AccountTodoService
 
     private function pendingJobKey(): string
     {
-        /** @var string $bnetUserId */
-        $bnetUserId = Session::get('bnet_user_id', '');
-
-        return self::PENDING_JOB_KEY.$bnetUserId;
+        return PlayerCacheKeys::pendingCrossCharacterJob($this->currentPlayer->id() ?? '');
     }
 }

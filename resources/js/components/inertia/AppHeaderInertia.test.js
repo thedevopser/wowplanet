@@ -61,10 +61,19 @@ async function openDrawer() {
     await flushPromises();
 }
 
+const loginTrigger = () => wrapper.findAll('button[aria-haspopup="menu"]').find((button) => button.text() === 'Se connecter avec Battle.net');
+const rememberBox = () => document.querySelector('[role="menuitemcheckbox"]');
+
+async function openLoginMenu() {
+    loginTrigger().element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flushPromises();
+}
+
 const drawer = () => document.querySelector('[role="dialog"]');
 
 beforeEach(() => {
     __page.url = '/';
+    __page.component = 'HomePage';
     __page.props = {};
     theme.effective.value = 'dark';
     theme.choice.value = 'system';
@@ -110,17 +119,41 @@ describe('AppHeaderInertia', () => {
         await mountHeader();
 
         expect(navHrefs()).toEqual(['/base-de-donnees', '/classements-pvp']);
-        expect(wrapper.find('a[href="/auth/blizzard/redirect"]').text()).toContain('Se connecter');
-        expect(userMenuTrigger().exists()).toBe(false);
+        expect(loginTrigger().text()).toBe('Se connecter avec Battle.net');
     });
 
     it('leaves the login to the drawer on narrow screens, through a wrapper that alone sets its display', async () => {
         await mountHeader();
 
-        const login = wrapper.find('header > div > div a[href="/auth/blizzard/redirect"]');
+        expect(loginTrigger().element.parentElement.className).toBe('hidden sm:block');
+        expect(loginTrigger().classes()).not.toContain('hidden');
+    });
 
-        expect(login.element.parentElement.className).toBe('hidden sm:block');
-        expect(login.classes()).not.toContain('hidden');
+    it('opens a login menu whose box is checked, then leaves for Battle.net', async () => {
+        await mountHeader();
+        await openLoginMenu();
+
+        expect(rememberBox().getAttribute('aria-checked')).toBe('true');
+        expect(rememberBox().textContent).toContain('Se souvenir de moi');
+        expect(rememberBox().textContent).toContain('Vous restez connecté 30 jours sur cet appareil.');
+        expect(menuItem('Continuer avec Battle.net').getAttribute('href')).toBe('/auth/blizzard/redirect?remember=1');
+        expect(menuItem('Continuer avec Battle.net').hasAttribute('target')).toBe(false);
+    });
+
+    it('asks for nothing once the box is unchecked, and shows it checked again at the next opening', async () => {
+        await mountHeader();
+        await openLoginMenu();
+
+        rememberBox().click();
+        await flushPromises();
+        expect(menuItem('Continuer avec Battle.net').getAttribute('href')).toBe('/auth/blizzard/redirect');
+
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        await openLoginMenu();
+
+        expect(rememberBox().getAttribute('aria-checked')).toBe('true');
+        expect(menuItem('Continuer avec Battle.net').getAttribute('href')).toBe('/auth/blizzard/redirect?remember=1');
     });
 
     it('leaves the theme button to the drawer below 1 024 px, the same way', async () => {
@@ -151,7 +184,7 @@ describe('AppHeaderInertia', () => {
         await mountHeader(MEMBER);
 
         expect(navHrefs()).toEqual(['/base-de-donnees', '/classements-pvp', '/mon-compte']);
-        expect(wrapper.find('a[href="/auth/blizzard/redirect"]').exists()).toBe(false);
+        expect(loginTrigger()).toBeUndefined();
     });
 
     it('never shows more than three navigation entries', async () => {
@@ -286,11 +319,28 @@ describe('AppHeaderInertia', () => {
         expect(pvp.className).toContain('border-accent');
     });
 
+    it('starts the login of a database list from that list and comes back to it', async () => {
+        __page.url = '/base-de-donnees/montures?expansion=11';
+        __page.component = 'DatabaseMountsPage';
+        await mountHeader();
+        await openDrawer();
+
+        const href = '/auth/blizzard/redirect?from=database&list=mounts&remember=1&return=%2Fbase-de-donnees%2Fmontures%3Fexpansion%3D11';
+        expect(drawer().querySelector(`a[href="${href}"]`)).not.toBeNull();
+
+        wrapper.unmount();
+        document.body.innerHTML = '';
+        await mountHeader();
+        await openLoginMenu();
+        expect(menuItem('Continuer avec Battle.net').getAttribute('href')).toBe(href);
+    });
+
     it('offers the login and the theme in the drawer of a visitor', async () => {
         await mountHeader();
         await openDrawer();
 
-        expect(drawer().querySelector('a[href="/auth/blizzard/redirect"]')).not.toBeNull();
+        expect(drawer().querySelector('a[href="/auth/blizzard/redirect?remember=1"]')).not.toBeNull();
+        expect(drawer().querySelector('input[type="checkbox"]').checked).toBe(true);
         expect(drawer().textContent).toContain('Mode clair');
     });
 

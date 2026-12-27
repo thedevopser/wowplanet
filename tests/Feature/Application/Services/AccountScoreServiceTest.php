@@ -15,11 +15,7 @@ use Illuminate\Support\Facades\Session;
 use Mockery\Expectation;
 
 test('it returns unauthenticated when no session', function (): void {
-    $mockUserCharService = $this->mock(UserCharacterService::class);
-    /** @var Expectation $exp */
-    $exp = $mockUserCharService->shouldReceive('isAuthenticated');
-    $exp->once()->andReturn(false);
-
+    $this->mock(UserCharacterService::class);
     $this->mock(CharacterProfileService::class);
 
     $accountScoreService = resolve(AccountScoreService::class);
@@ -29,14 +25,10 @@ test('it returns unauthenticated when no session', function (): void {
 });
 
 test('it returns cached result when available', function (): void {
-    $mockUserCharService = $this->mock(UserCharacterService::class);
-    /** @var Expectation $exp */
-    $exp = $mockUserCharService->shouldReceive('isAuthenticated');
-    $exp->once()->andReturn(true);
-
+    $this->mock(UserCharacterService::class);
     $this->mock(CharacterProfileService::class);
 
-    Session::shouldReceive('getId')->andReturn('test-session-id');
+    Session::put(playerSession());
 
     $cachedData = [
         'collections' => [],
@@ -52,7 +44,7 @@ test('it returns cached result when available', function (): void {
         'cachedAt' => now()->toISOString(),
     ];
 
-    Cache::put('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':test-session-id', $cachedData, 86400);
+    Cache::put('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':42', $cachedData, 86400);
 
     $accountScoreService = resolve(AccountScoreService::class);
     $result = $accountScoreService->getOrCompute();
@@ -64,10 +56,6 @@ test('it returns cached result when available', function (): void {
 
 test('it starts computing when no cache', function (): void {
     $mockUserCharService = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $mockUserCharService->shouldReceive('isAuthenticated');
-    $authExp->once()->andReturn(true);
-
     /** @var Expectation $charsExp */
     $charsExp = $mockUserCharService->shouldReceive('getUserCharacters');
     $charsExp->once()->andReturn([
@@ -94,7 +82,7 @@ test('it starts computing when no cache', function (): void {
         petsCount: 0,
     ));
 
-    Session::shouldReceive('getId')->andReturn('test-session-id');
+    Session::put(playerSession());
 
     $accountScoreService = resolve(AccountScoreService::class);
     $result = $accountScoreService->getOrCompute();
@@ -109,24 +97,20 @@ test('it invalidates cache', function (): void {
     $this->mock(UserCharacterService::class);
     $this->mock(CharacterProfileService::class);
 
-    Session::shouldReceive('getId')->andReturn('test-session-id');
+    Session::put(playerSession());
 
-    Cache::put('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':test-session-id', ['some' => 'data'], 86400);
-    Cache::put('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':test-session-id:progress', ['some' => 'progress'], 3600);
+    Cache::put('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':42', ['some' => 'data'], 86400);
+    Cache::put('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':42:progress', ['some' => 'progress'], 3600);
 
     $accountScoreService = resolve(AccountScoreService::class);
     $accountScoreService->invalidate();
 
-    expect(Cache::get('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':test-session-id'))->toBeNull()
-        ->and(Cache::get('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':test-session-id:progress'))->toBeNull();
+    expect(Cache::get('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':42'))->toBeNull()
+        ->and(Cache::get('account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':42:progress'))->toBeNull();
 });
 
 test('it attaches the computed score to the finalized payload', function (): void {
     $mockUserCharService = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $mockUserCharService->shouldReceive('isAuthenticated');
-    $authExp->once()->andReturn(true);
-
     /** @var Expectation $charsExp */
     $charsExp = $mockUserCharService->shouldReceive('getUserCharacters');
     $charsExp->once()->andReturn([['realmSlug' => 'hyjal', 'name' => 'Thrall']]);
@@ -155,7 +139,7 @@ test('it attaches the computed score to the finalized payload', function (): voi
         appearances: [['slot' => 'HEAD', 'category' => 'armor', 'total' => 100, 'completed' => 25]],
     ));
 
-    Session::shouldReceive('getId')->andReturn('test-session-id');
+    Session::put(playerSession());
 
     $result = resolve(AccountScoreService::class)->getOrCompute();
 
@@ -192,7 +176,6 @@ function accountScoreServiceFor(array $characters, array $profilesByName): Accou
 {
     $mock = Mockery::mock(UserCharacterService::class);
     app()->instance(UserCharacterService::class, $mock);
-    $mock->allows('isAuthenticated')->andReturn(true);
     $mock->allows('getUserCharacters')->andReturn($characters);
 
     $profileService = Mockery::mock(CharacterProfileService::class);
@@ -204,19 +187,19 @@ function accountScoreServiceFor(array $characters, array $profilesByName): Accou
         return $profile;
     });
 
-    Session::shouldReceive('getId')->andReturn('test-session-id');
+    Session::put(playerSession());
 
     return resolve(AccountScoreService::class);
 }
 
 function accountScoreCacheKey(): string
 {
-    return 'account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':test-session-id';
+    return 'account_score:v'.ScoreWeights::VERSION.':'.AccountScoreService::RESULT_SHAPE.':42';
 }
 
 test('a result cached before the characters were kept is computed again, not read back', function (): void {
     $accountScoreService = accountScoreServiceFor([['realmSlug' => 'hyjal', 'name' => 'Thrall']], ['thrall' => accountScoreProfile('Thrall', 1)]);
-    Cache::put('account_score:v'.ScoreWeights::VERSION.':test-session-id', ['mountsCount' => 99], 86400);
+    Cache::put('account_score:v'.ScoreWeights::VERSION.':42', ['mountsCount' => 99], 86400);
 
     $result = $accountScoreService->getOrCompute();
 
@@ -354,4 +337,28 @@ test('a resumed progress skips the characters already failed as well as those al
     expect($result['status'])->toBe('ready')
         ->and($result['data']['characterCount'])->toBe(2)
         ->and($result['data']['errors'])->toBe(['Arthas']);
+});
+
+test('the score follows the player from one session to another, and no one else', function (): void {
+    $accountScoreService = accountScoreServiceFor([['realmSlug' => 'hyjal', 'name' => 'Thrall']], ['thrall' => accountScoreProfile('Thrall', 1)]);
+    $computed = $accountScoreService->getOrCompute();
+
+    Session::migrate();
+    app()->forgetScopedInstances();
+    $elsewhere = resolve(AccountScoreService::class)->getOrCompute();
+    Session::put(playerSession('43'));
+
+    expect($elsewhere)->toBe($computed)
+        ->and(Cache::has(accountScoreCacheKey()))->toBeTrue()
+        ->and(Cache::has(str_replace(':42', ':43', accountScoreCacheKey())))->toBeFalse();
+});
+
+test('invalidating the score of a visitor changes nothing', function (): void {
+    $accountScoreService = accountScoreServiceFor([], []);
+    Cache::put(accountScoreCacheKey(), ['mountsCount' => 5], 86400);
+    Session::flush();
+
+    $accountScoreService->invalidate();
+
+    expect(Cache::has(accountScoreCacheKey()))->toBeTrue();
 });

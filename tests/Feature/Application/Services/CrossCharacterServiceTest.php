@@ -26,6 +26,7 @@ beforeEach(function (): void {
     Cache::flush();
     Cache::put('blizzard_access_token', 'app-token', 3600);
     Sleep::fake();
+    knownPlayer('7');
 });
 
 /**
@@ -96,11 +97,11 @@ function fakeMissingCharacter(string $realm, string $name): array
  * @param  list<array<string, mixed>>  $characters
  * @return array<string, mixed>
  */
-function mergeCrossCharacters(array $characters, ?string $accessToken = 'user-token'): array
+function mergeCrossCharacters(array $characters): array
 {
     $crossCharacterProgress = new CrossCharacterProgress;
 
-    resolve(CrossCharacterService::class)->fetchAndMergeCharacters($characters, $crossCharacterProgress, $accessToken);
+    resolve(CrossCharacterService::class)->fetchAndMergeCharacters($characters, $crossCharacterProgress);
 
     return $crossCharacterProgress->buildResult();
 }
@@ -132,8 +133,7 @@ function crossCharacterProfile(string $name, array $questIds = [], array $profes
 
 function signInCrossCharacterUser(string $bnetUserId = '42'): void
 {
-    Session::put('blizzard_user_token', 'user-token');
-    Session::put('bnet_user_id', $bnetUserId);
+    Session::put(playerSession($bnetUserId));
 }
 
 // ─── compute ────────────────────────────────────────────────
@@ -142,13 +142,13 @@ test('compute refuses a visitor without a Battle.net session', function (): void
     expect(resolve(CrossCharacterService::class)->compute('Thrall#1234'))->toBe(['status' => 'unauthenticated']);
 });
 
-test('compute refuses a Battle.net user id whose session token is gone', function (): void {
+test('compute refuses a session naming an account the site does not know', function (): void {
     Session::put('bnet_user_id', '42');
 
     expect(resolve(CrossCharacterService::class)->compute('Thrall#1234'))->toBe(['status' => 'unauthenticated']);
 });
 
-test('compute refuses a session that carries no Battle.net user id', function (): void {
+test('compute refuses a session that carries a former token and no account', function (): void {
     Session::put('blizzard_user_token', 'user-token');
 
     expect(resolve(CrossCharacterService::class)->compute('Thrall#1234'))->toBe(['status' => 'unauthenticated']);
@@ -197,7 +197,6 @@ test('compute queues the computation of every character of the account', functio
 
     Queue::assertPushedOn('imports', ComputeCrossCharacterJob::class, fn (ComputeCrossCharacterJob $computeCrossCharacterJob): bool => $computeCrossCharacterJob->jobId === $result['jobId']
         && $computeCrossCharacterJob->bnetUserId === '42'
-        && $computeCrossCharacterJob->accessToken === 'app-token'
         && $computeCrossCharacterJob->account() === 'Thrall#1234'
         && $computeCrossCharacterJob->characters === [
             ['name' => 'Thrall', 'realmSlug' => 'hyjal'],
@@ -231,7 +230,7 @@ test('getJobStatus reports an unknown job as not found', function (): void {
 // ─── getStoredData ──────────────────────────────────────────
 
 test('getStoredData returns nothing without a Battle.net user', function (): void {
-    CrossCharacterData::query()->create(['bnet_user_id' => '', 'data' => ['a' => 1], 'character_count' => 1, 'fetched_at' => now()]);
+    CrossCharacterData::query()->create(['bnet_user_id' => '7', 'data' => ['a' => 1], 'character_count' => 1, 'fetched_at' => now()]);
 
     expect(resolve(CrossCharacterService::class)->getStoredData())->toBeNull();
 });
@@ -353,17 +352,9 @@ test('it asks Blizzard for the lowercased character in the profile namespace', f
     Http::assertSentCount(4);
     foreach (crossCharacterEndpoints() as $endpoint) {
         Http::assertSent(fn (Request $request): bool => $request->url() === sprintf('https://eu.api.blizzard.com/profile/wow/character/hyjal/thrall/%s?locale=fr_FR', $endpoint)
-            && $request->hasHeader('Authorization', 'Bearer user-token')
+            && $request->hasHeader('Authorization', 'Bearer app-token')
             && $request->hasHeader('Battlenet-Namespace', 'profile-eu'));
     }
-});
-
-test('it falls back on the application token when none is given', function (): void {
-    Http::fake(fakeCrossCharacter('hyjal', 'thrall', crossCharacterPayloads(100, 200, 2600, 900)));
-
-    mergeCrossCharacters([['name' => 'Thrall', 'realmSlug' => 'hyjal']], accessToken: null);
-
-    Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer app-token'));
 });
 
 test('it skips a character without realm or name', function (): void {

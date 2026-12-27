@@ -6,6 +6,7 @@ use App\Infrastructure\Taxonomy\CollectionTaxonomySnapshot;
 use App\Infrastructure\Taxonomy\TaxonomyEntry;
 use App\Jobs\RunImportJob;
 use App\Models\ImportHistoryEntry;
+use App\Models\Player;
 use App\Models\WowReferenceDownload;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -268,4 +269,46 @@ function faviconFingerprints(string $publicPath): array
     }
 
     return $fingerprints;
+}
+
+/**
+ * A player known to the site, created once whatever the number of calls: the account
+ * tables point to it by foreign key.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function knownPlayer(string $bnetUserId = '42', array $attributes = []): Player
+{
+    $player = Player::query()->find($bnetUserId);
+
+    if ($player instanceof Player) {
+        $player->fill($attributes)->save();
+
+        return $player;
+    }
+
+    return Player::factory()->create(['bnet_user_id' => $bnetUserId, ...$attributes]);
+}
+
+/**
+ * The session of an identified player, for `withSession()` or `Session::put()`.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @return array{bnet_user_id: string}
+ */
+function playerSession(string $bnetUserId = '42', array $attributes = []): array
+{
+    knownPlayer($bnetUserId, $attributes);
+
+    return ['bnet_user_id' => $bnetUserId];
+}
+
+/**
+ * The session of the administrator, who is an identified player too.
+ *
+ * @return array{bnet_user_id: string, is_admin: true}
+ */
+function adminSession(string $bnetUserId = '12345'): array
+{
+    return [...playerSession($bnetUserId), 'is_admin' => true];
 }

@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 use App\Models\CharacterTask;
 
+// The account rows belong to a known player by foreign key.
+beforeEach(function (): void {
+    knownPlayer('111');
+    knownPlayer('999');
+});
+
 // ─── Authentication ─────────────────────────────────────────
 
 test('unauthenticated user gets 401 on index', function (): void {
@@ -29,7 +35,6 @@ test('index returns all tasks for authenticated user', function (): void {
     CharacterTask::factory()->create(['bnet_user_id' => '999', 'name' => 'Other']);
 
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '111',
     ])->getJson('/api/character-tasks');
 
@@ -41,7 +46,6 @@ test('index returns all tasks for authenticated user', function (): void {
 
 test('store creates a new task', function (): void {
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '111',
     ])->postJson('/api/character-tasks', [
         'realm_slug' => 'hyjal',
@@ -58,7 +62,6 @@ test('store creates a new task', function (): void {
 
 test('store validates required fields', function (): void {
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '111',
     ])->postJson('/api/character-tasks', []);
 
@@ -67,7 +70,6 @@ test('store validates required fields', function (): void {
 
 test('store validates reset_type is daily, weekly or monthly', function (): void {
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '111',
     ])->postJson('/api/character-tasks', [
         'realm_slug' => 'hyjal',
@@ -88,7 +90,6 @@ test('update toggles task completion', function (): void {
     ]);
 
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '111',
     ])->putJson('/api/character-tasks/'.$task->id);
 
@@ -100,7 +101,6 @@ test('update returns 403 for wrong user', function (): void {
     $task = CharacterTask::factory()->create(['bnet_user_id' => '111']);
 
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '999',
     ])->putJson('/api/character-tasks/'.$task->id);
 
@@ -113,7 +113,6 @@ test('destroy deletes the task', function (): void {
     $task = CharacterTask::factory()->create(['bnet_user_id' => '111']);
 
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '111',
     ])->deleteJson('/api/character-tasks/'.$task->id);
 
@@ -126,7 +125,6 @@ test('destroy returns 403 for wrong user', function (): void {
     $task = CharacterTask::factory()->create(['bnet_user_id' => '111']);
 
     $response = $this->withSession([
-        'blizzard_user_token' => 'fake-token',
         'bnet_user_id' => '999',
     ])->deleteJson('/api/character-tasks/'.$task->id);
 

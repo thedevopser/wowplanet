@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\CharacterTask;
+use App\Models\Player;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -30,5 +31,15 @@ class CharacterTaskFactory extends Factory
             'completed_at' => null,
             'sort_order' => 0,
         ];
+    }
+
+    /**
+     * The row belongs to a player by foreign key: one is created for an id given by the test.
+     */
+    #[\Override]
+    public function configure(): static
+    {
+        return $this->afterMaking(static fn (CharacterTask $row): Player => Player::query()->find($row->bnet_user_id)
+            ?? Player::factory()->create(['bnet_user_id' => $row->bnet_user_id]));
     }
 }

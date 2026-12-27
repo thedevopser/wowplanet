@@ -47,7 +47,7 @@ export const TAB_VARIANTS = Object.freeze({
 </script>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
@@ -75,7 +75,26 @@ function measureOverflow() {
     overflowing.value = element.scrollLeft + element.clientWidth < element.scrollWidth;
 }
 
+// A page opened on one of its last tabs would otherwise hide which one is selected. Only the
+// bar scrolls: scrollIntoView would move the page too.
+function revealSelected() {
+    const bar = list.value?.$el;
+    const tab = bar?.querySelector('[data-state="active"]');
+    if (!tab) {
+        return;
+    }
+
+    const barBox = bar.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    if (tabBox.left < barBox.left || tabBox.right > barBox.right) {
+        bar.scrollLeft += tabBox.left - barBox.left - (barBox.width - tabBox.width) / 2;
+    }
+}
+
+watch(model, revealSelected, { flush: 'post' });
+
 onMounted(() => {
+    revealSelected();
     measureOverflow();
     if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(measureOverflow);

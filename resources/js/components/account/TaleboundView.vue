@@ -41,7 +41,7 @@
 
             <section v-for="block in listedBlocks" :key="block.key" :data-kind="block.key" class="space-y-3">
                 <SectionHeader :level="2" :title="block.label" :description="block.available ? `${formatNumber(block.owned)} / ${formatNumber(block.total)}` : ''" />
-                <p v-if="!block.available" data-unavailable class="text-sm text-muted">{{ $t('account.talebound.unavailable') }}</p>
+                <p v-if="!block.available" data-unavailable class="text-sm text-muted">{{ $t(unavailableMessage(block)) }}</p>
                 <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <Card v-for="entry in pageOf(block)" :key="entry.id" as="li" class="relative flex items-center gap-3 p-3">
                         <CollectionIcon :src="entry.icon_url" alt="" :fallback="block.label.charAt(0)" size="lg" />
@@ -70,11 +70,13 @@
 
 <script setup>
 import { computed, reactive } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { BookOpen, RotateCw } from 'lucide-vue-next';
 import { useAccountComputation } from '../../composables/useAccountComputation';
 import { useLocaleFormat } from '../../composables/useLocaleFormat';
 import { useTranslate } from '../../composables/useTranslate';
 import { useWowColor } from '../../composables/useWowColor';
+import { hasExpiredAccess } from '../../utils/auth';
 import { useWowheadTooltips } from '../../composables/useWowheadTooltips';
 import { dimensionColor } from '../../utils/wowColors';
 import { wowheadLink, wowheadSearch } from '../../utils/wowhead';
@@ -111,6 +113,18 @@ const { status, data, errorMessage, refreshing, start, refresh } = useAccountCom
 });
 
 const progress = computed(() => data.value ?? EMPTY);
+
+// Only the collections of the account need the player's own token: asking Blizzard again
+// gives nothing until it is refreshed.
+const TOKEN_KINDS = new Set(['mount', 'pet', 'toy']);
+
+const page = usePage();
+
+function unavailableMessage(block) {
+    const needsRefresh = TOKEN_KINDS.has(block.key) && hasExpiredAccess(page.props.auth);
+
+    return needsRefresh ? 'account.talebound.unavailable_expired' : 'account.talebound.unavailable';
+}
 
 // Missing first, then by name: what is left to get comes before what is already owned.
 const byMissingThenName = (first, second) => Number(first.is_completed === true) - Number(second.is_completed === true) || compareNames(first.name, second.name);

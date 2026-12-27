@@ -91,7 +91,7 @@ Source unique de la pondération. Elle porte les neuf poids, dont la somme vaut 
 
 Le JcJ n'y figure pas. Son onglet est chargé à la demande, après la fiche : au moment où le score est calculé, ses données n'existent pas encore, et il noterait à zéro tout profil qui ne joue qu'en JcE.
 
-`VERSION` s'incrémente à tout changement de pondération. Elle entre dans la clé de cache du score de compte (`account_score:v{VERSION}:{session}`) : changer le barème purge d'office les scores calculés avec l'ancien, sans commande à lancer.
+`VERSION` s'incrémente à tout changement de pondération. Elle entre dans la clé de cache du score de compte (`account_score:v{VERSION}:{forme}:{bnet_user_id}`) : changer le barème purge d'office les scores calculés avec l'ancien, sans commande à lancer.
 
 ---
 
@@ -158,6 +158,10 @@ Une saison sans donjon ou une clé de niveau négatif lèvent `InvalidKeystoneDa
 ### `WeeklyReset`
 
 La remise à zéro hebdomadaire des serveurs européens : chaque mercredi à 4 h UTC toute l'année, comme les bornes des périodes Mythique+ que rend Blizzard, soit 5 h à Paris en hiver et 6 h en été. `lastResetAt()` et `nextResetAt()` la calculent à partir de l'instant donné, quel que soit son fuseau. `isThisWeek()` dit si une victoire, datée en millisecondes comme Blizzard la rend, est postérieure à la dernière remise à zéro ; zéro, une victoire jamais enregistrée, ne compte pas.
+
+### `ParisCalendar`
+
+Le jour calendaire des joueurs, celui de Paris quel que soit le fuseau du serveur. `dayOf()` rend le jour `Y-m-d` d'un instant, heure d'été comprise. `VisitDayRecorder` date les jours de visite avec elle.
 
 ### `GreatVault`
 

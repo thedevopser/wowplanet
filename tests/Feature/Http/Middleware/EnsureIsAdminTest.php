@@ -12,7 +12,7 @@ test('it rejects requests without the admin session flag', function (): void {
     $request->headers->set('Accept', 'application/json');
     $request->setLaravelSession(resolve(Session::class));
 
-    $response = (new EnsureIsAdmin)->handle($request, fn (): JsonResponse => response()->json(['ok' => true]));
+    $response = resolve(EnsureIsAdmin::class)->handle($request, fn (): JsonResponse => response()->json(['ok' => true]));
 
     expect($response->getStatusCode())->toBe(403);
 });
@@ -22,7 +22,7 @@ test('it sends a web visitor without the admin session flag back to the home pag
     $request->headers->set('Accept', 'text/html');
     $request->setLaravelSession(resolve(Session::class));
 
-    $response = (new EnsureIsAdmin)->handle($request, fn (): JsonResponse => response()->json(['ok' => true]));
+    $response = resolve(EnsureIsAdmin::class)->handle($request, fn (): JsonResponse => response()->json(['ok' => true]));
 
     expect($response->getStatusCode())->toBe(302)
         ->and($response->headers->get('Location'))->toBe(url('/'));
@@ -31,9 +31,9 @@ test('it sends a web visitor without the admin session flag back to the home pag
 test('it lets admin sessions through', function (): void {
     $request = Request::create('/api/admin/status');
     $request->setLaravelSession(resolve(Session::class));
-    $request->session()->put('is_admin', true);
+    $request->session()->put(adminSession());
 
-    $response = (new EnsureIsAdmin)->handle($request, fn (): JsonResponse => response()->json(['ok' => true]));
+    $response = resolve(EnsureIsAdmin::class)->handle($request, fn (): JsonResponse => response()->json(['ok' => true]));
 
     expect($response->getStatusCode())->toBe(200);
 });
@@ -48,4 +48,15 @@ test('it keeps the refusal of an API call silent in the session', function (): v
     $this->getJson('/api/admin/status')
         ->assertForbidden()
         ->assertSessionMissing('error');
+});
+
+test('it refuses an admin flag left in a session whose player no longer exists', function (): void {
+    $request = Request::create('/api/admin/status');
+    $request->headers->set('Accept', 'application/json');
+    $request->setLaravelSession(resolve(Session::class));
+    $request->session()->put(['bnet_user_id' => '404', 'is_admin' => true]);
+
+    $response = resolve(EnsureIsAdmin::class)->handle($request, fn (): JsonResponse => response()->json(['ok' => true]));
+
+    expect($response->getStatusCode())->toBe(403);
 });

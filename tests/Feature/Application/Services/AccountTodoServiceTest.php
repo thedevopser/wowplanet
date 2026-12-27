@@ -61,7 +61,7 @@ function todoAccountScoreData(?string $cachedAt = '2026-11-14T10:00:00Z'): array
  */
 function accountTodoService(array $accountScore, ?array $storedCrossCharacter, array $crossCharacterCompute = ['status' => 'computing', 'jobId' => 'job-1'], array $jobStatus = ['status' => 'running']): AccountTodoService
 {
-    Session::put('bnet_user_id', '42');
+    Session::put(playerSession('42'));
 
     $scores = Mockery::mock(AccountScoreService::class);
     $scores->allows('getOrCompute')->andReturn($accountScore);
@@ -106,7 +106,7 @@ test('the cross-character job a player waits for is his own', function (): void 
     $accountTodoService = accountTodoService(['status' => 'ready', 'data' => todoAccountScoreData()], null);
     $accountTodoService->getOrCompute('Gothdroid#2855');
 
-    Session::put('bnet_user_id', '7');
+    Session::put(playerSession('7'));
     $accountTodoService->getOrCompute('Thrall#1234');
 
     resolve(CrossCharacterService::class)->shouldHaveReceived('compute')->with('Thrall#1234')->once();

@@ -114,6 +114,11 @@
                         <Button variant="ghost">Menu du compte</Button>
                     </template>
                 </DropdownMenu>
+                <DropdownMenu v-model:checked="rememberDemo" :items="LOGIN_ITEMS" label="Connexion" :toggle="REMEMBER_TOGGLE">
+                    <template #trigger>
+                        <Button variant="primary">Menu à case à cocher</Button>
+                    </template>
+                </DropdownMenu>
                 <span class="text-sm text-muted">Dernier choix : {{ lastSelection || 'aucun' }}</span>
             </div>
         </section>
@@ -148,6 +153,26 @@
         </section>
 
         <section class="space-y-4">
+            <SectionHeader title="Case à cocher et connexion mémorisée" description="La case accompagne chaque bouton de connexion, cochée à chaque nouvelle invitation." />
+            <div class="grid gap-6 sm:grid-cols-2">
+                <div>
+                    <Checkbox v-model="rememberDemo" :label="REMEMBER_TOGGLE.label" :hint="REMEMBER_TOGGLE.hint" />
+                    <Checkbox label="Case décochée" />
+                    <Checkbox label="Case désactivée" :model-value="true" disabled />
+                </div>
+                <div>
+                    <RememberMeLogin />
+                </div>
+            </div>
+        </section>
+
+        <section class="space-y-4">
+            <SectionHeader title="Notice des données du compte" description="Sous le bandeau du site quand le jeton Battle.net a expiré, datée quand la date est connue." />
+            <AccountDataNotice account-data-at="2026-12-16T20:00:00+00:00" refresh-url="#notice" />
+            <AccountDataNotice refresh-url="#notice" />
+        </section>
+
+        <section class="space-y-4">
             <SectionHeader title="Barres de progression" />
             <div class="grid gap-4 sm:grid-cols-2">
                 <ProgressBar
@@ -175,9 +200,12 @@ export default {
 import { onBeforeUnmount, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { LogOut, Search, Settings, Star, Trash2, User } from 'lucide-vue-next';
+import AccountDataNotice from '../components/AccountDataNotice.vue';
+import RememberMeLogin from '../components/RememberMeLogin.vue';
 import Badge from '../components/ui/Badge.vue';
 import Button from '../components/ui/Button.vue';
 import Card from '../components/ui/Card.vue';
+import Checkbox from '../components/ui/Checkbox.vue';
 import Dialog from '../components/ui/Dialog.vue';
 import Drawer from '../components/ui/Drawer.vue';
 import DropdownMenu from '../components/ui/DropdownMenu.vue';
@@ -210,6 +238,12 @@ const MENU_ITEMS = [
     { key: 'favorites', label: 'Mes favoris', icon: Star },
     { key: 'logout', label: 'Déconnexion', icon: LogOut, tone: 'danger' },
 ];
+
+const LOGIN_ITEMS = [{ key: 'login', label: 'Continuer avec Battle.net', icon: User }];
+
+const REMEMBER_TOGGLE = { label: 'Se souvenir de moi', hint: 'Vous restez connecté 30 jours sur cet appareil.' };
+
+const rememberDemo = ref(true);
 
 const TOAST_TITLES = {
     info: 'Données croisées en cours de calcul',

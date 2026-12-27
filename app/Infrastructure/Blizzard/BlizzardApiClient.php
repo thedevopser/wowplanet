@@ -171,7 +171,7 @@ class BlizzardApiClient
      *
      * @throws GuzzleException
      */
-    public function getWithUserToken(string $endpoint, string $userToken, array $query = []): ResponsePayload
+    public function getWithUserToken(string $endpoint, #[\SensitiveParameter] string $userToken, array $query = []): ResponsePayload
     {
         $response = $this->client->get($endpoint, [
             'headers' => [

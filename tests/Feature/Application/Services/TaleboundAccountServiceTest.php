@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Application\Player\AccountRoster;
+use App\Application\Player\RosterCharacter;
 use App\Application\Services\TaleboundAccountService;
 use App\Domain\ValueObjects\TaleboundRewardKind;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
@@ -65,7 +67,7 @@ function answerCharacter(MockInterface $client, array $answers): void
 
 function signIn(string $bnetUserId = '42'): void
 {
-    Session::put(['blizzard_user_token' => ACCOUNT_TOKEN, 'bnet_user_id' => $bnetUserId]);
+    Session::put(playerSession($bnetUserId, ['blizzard_token' => ACCOUNT_TOKEN, 'blizzard_token_expires_at' => now()->addDay()]));
 }
 
 beforeEach(function (): void {
@@ -155,4 +157,56 @@ test('each account and each language has its own view', function (): void {
     $service->get();
 
     expect($listings)->toBe(3);
+});
+
+function signInWithExpiredToken(): void
+{
+    Session::put(playerSession('42', [
+        'blizzard_token' => ACCOUNT_TOKEN,
+        'blizzard_token_expires_at' => now()->subHour(),
+        'characters' => new AccountRoster([new RosterCharacter(1, 'Main', 'Dalaran', 'dalaran', 90, 7, 2, 'HORDE')]),
+    ]));
+    test()->client->shouldReceive('getRegion')->andReturn('eu');
+    test()->client->shouldReceive('get')->andReturn([]);
+}
+
+test('without a valid token the collections are unavailable and the character is still read', function (): void {
+    signInWithExpiredToken();
+    $this->client->shouldNotReceive('getWithUserToken');
+    answerCharacter($this->client, [
+        'profile/wow/character/dalaran/main/achievements' => ['achievements' => [['id' => 64139, 'completed_timestamp' => 1_733_000_000_000]]],
+        'profile/wow/character/dalaran/main/titles' => ['titles' => [['id' => 813]]],
+    ]);
+
+    $talebound = resolve(TaleboundAccountService::class)->get()['data']['talebound'];
+
+    expect(array_column($talebound['kinds'], 'available', 'kind'))->toBe(['mount' => false, 'pet' => false, 'toy' => false, 'title' => true])
+        ->and($talebound['achievements']['completed'])->toBe(1);
+});
+
+test('the view read without a valid token gives way to the full one as soon as the token is refreshed', function (): void {
+    signInWithExpiredToken();
+    answerCharacter($this->client, []);
+    resolve(TaleboundAccountService::class)->get();
+
+    signIn();
+    app()->forgetScopedInstances();
+    answerAccount($this->client, ['profile/user/wow/collections/mounts' => ['mounts' => [['mount' => ['id' => 3000]]]]]);
+
+    $kinds = resolve(TaleboundAccountService::class)->get()['data']['talebound']['kinds'];
+
+    expect(array_column($kinds, 'available', 'kind')['mount'])->toBeTrue();
+});
+
+test('a full view already kept is still served once the token has expired', function (): void {
+    signIn();
+    answerAccount($this->client, ['profile/user/wow/collections/mounts' => ['mounts' => [['mount' => ['id' => 3000]]]]]);
+    resolve(TaleboundAccountService::class)->get();
+
+    signInWithExpiredToken();
+    app()->forgetScopedInstances();
+
+    $kinds = resolve(TaleboundAccountService::class)->get()['data']['talebound']['kinds'];
+
+    expect(array_column($kinds, 'owned', 'kind')['mount'])->toBe(1);
 });

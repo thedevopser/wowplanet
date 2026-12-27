@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Application\Player\CurrentPlayer;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocaleSuggestion;
 use App\Http\Localization\LocalizedRouteTable;
@@ -24,9 +25,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Props partagées avec toutes les pages Inertia.
      *
-     * Lit directement la session (clés canoniques de UserCharacterService) pour
-     * exposer l'état d'auth au premier rendu, sans dépendre du service (couplé à
-     * l'API Blizzard) sur chaque requête.
+     * L'état d'auth vient de CurrentPlayer seul, lu en base sans appel Blizzard.
      *
      * Le type de retour est celui du contrat d'Inertia, dont les props partagées par
      * défaut ne sont pas typées.
@@ -35,16 +34,17 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $currentPlayer = resolve(CurrentPlayer::class);
+
         return [
             ...parent::share($request),
             'auth' => [
-                'isAuthenticated' => fn (): bool => $request->session()->has('blizzard_user_token'),
-                'isAdmin' => fn (): bool => (bool) $request->session()->get('is_admin', false),
-                'battletag' => function () use ($request): string {
-                    $battletag = $request->session()->get('bnet_battletag');
-
-                    return is_string($battletag) ? $battletag : '';
-                },
+                'isAuthenticated' => $currentPlayer->isIdentified(...),
+                'isAdmin' => $currentPlayer->isAdmin(...),
+                'battletag' => fn (): string => $currentPlayer->battleTag() ?? '',
+                'blizzardAccess' => fn (): ?string => $currentPlayer->blizzardAccess()?->value,
+                'accountDataAt' => fn (): ?string => $currentPlayer->accountDataSyncedAt()?->toIso8601String(),
+                'rememberedDevice' => $currentPlayer->hasRememberedDevice(...),
             ],
             'theme' => ThemeChoice::fromRequest($request)->value,
             'locale' => fn (): string => app()->getLocale(),

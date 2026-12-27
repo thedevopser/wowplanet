@@ -82,6 +82,11 @@ class RunImportJob implements DescribedJob, ShouldQueue
         return null;
     }
 
+    public function owner(): null
+    {
+        return null;
+    }
+
     /** Garde-fou : le chaînage de re-dispatch peut s'étaler sur plusieurs heures. */
     public function retryUntil(): \DateTimeInterface
     {

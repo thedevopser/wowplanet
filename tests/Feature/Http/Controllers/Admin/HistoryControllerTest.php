@@ -16,7 +16,7 @@ test('the history page lists the imports, most recent first', function (): void 
     historyEntry('older', '2026-09-01 10:00:00', 100);
     historyEntry('newer', '2026-09-10 10:00:00', 50);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/history')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
@@ -27,13 +27,13 @@ test('the history page lists the imports, most recent first', function (): void 
 });
 
 test('the history page serves the page it is asked for', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/history?page=3')
         ->assertInertia(fn (Assert $assert): Assert => $assert->where('history.page', 3));
 });
 
 test('a page that is not a positive number is refused', function (): void {
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/history?page=0')
         ->assertSessionHasErrors('page');
 });
@@ -42,7 +42,7 @@ test('the detail of an import carries its report against the previous one', func
     historyEntry('older', '2026-09-01 10:00:00', 100);
     historyEntry('newer', '2026-09-10 10:00:00', 50);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/history/newer')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
@@ -54,14 +54,14 @@ test('the detail of an import carries its report against the previous one', func
 });
 
 test('an unknown import answers as not found', function (): void {
-    $this->withSession(['is_admin' => true])->get('/admin/history/nobody')->assertNotFound();
+    $this->withSession(adminSession())->get('/admin/history/nobody')->assertNotFound();
 });
 
 test('two imports are compared from the older to the newer', function (): void {
     historyEntry('older', '2026-09-01 10:00:00', 100);
     historyEntry('newer', '2026-09-10 10:00:00', 50);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/history/compare?first=newer&second=older')
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
@@ -74,7 +74,7 @@ test('two imports are compared from the older to the newer', function (): void {
 test('a comparison needs two different imports', function (string $query): void {
     historyEntry('older', '2026-09-01 10:00:00', 100);
 
-    $this->withSession(['is_admin' => true])
+    $this->withSession(adminSession())
         ->get('/admin/history/compare?'.$query)
         ->assertSessionHasErrors();
 })->with([
@@ -86,5 +86,5 @@ test('a comparison needs two different imports', function (string $query): void 
 test('a comparison with an unknown import answers as not found', function (): void {
     historyEntry('older', '2026-09-01 10:00:00', 100);
 
-    $this->withSession(['is_admin' => true])->get('/admin/history/compare?first=older&second=nobody')->assertNotFound();
+    $this->withSession(adminSession())->get('/admin/history/compare?first=older&second=nobody')->assertNotFound();
 });
