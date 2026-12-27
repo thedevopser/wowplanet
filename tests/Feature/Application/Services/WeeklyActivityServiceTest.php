@@ -300,3 +300,12 @@ test('the week is computed and kept in the language of the page that asked for i
     app()->setLocale('en');
     expect(resolve(WeeklyActivityService::class)->getOrCompute('Gothdroid#2855')['status'])->toBe('ready');
 });
+
+test('the week of a player deleted during the computation is not kept', function (): void {
+    blizzardWeek();
+    Cache::spy();
+
+    resolve(WeeklyActivityService::class)->computeAndStore('404', [], now()->toDateTimeImmutable());
+
+    Cache::shouldNotHaveReceived('put');
+});

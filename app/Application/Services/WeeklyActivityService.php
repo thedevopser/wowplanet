@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\Player\CurrentPlayer;
+use App\Application\Player\PlayerCacheKeys;
 use App\Application\Services\Progress\RaidProgressAggregator;
 use App\Application\Services\Week\WeeklyActivityBuilder;
 use App\Domain\Services\WeeklyReset;
@@ -15,6 +16,7 @@ use App\Infrastructure\Blizzard\Responses\Profile\CharacterRaidsResponse;
 use App\Infrastructure\Blizzard\Responses\Profile\MythicKeystoneProfileResponse;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use App\Jobs\ComputeWeeklyActivityJob;
+use App\Models\Player;
 use DateTimeImmutable;
 use GuzzleHttp\Exception\ResponseException;
 use Illuminate\Support\Facades\Cache;
@@ -37,10 +39,6 @@ use Illuminate\Support\Str;
  */
 class WeeklyActivityService
 {
-    private const string RESULT_KEY = 'weekly_activity:'; // @pest-mutate-ignore
-
-    private const string PENDING_KEY = 'weekly_activity:pending:'; // @pest-mutate-ignore
-
     private const string JOB_KEY = 'weekly_activity_job:'; // @pest-mutate-ignore
 
     private const int JOB_TTL_S = 3600; // @pest-mutate-ignore
@@ -103,7 +101,8 @@ class WeeklyActivityService
     }
 
     /**
-     * Le travail du job : lit Blizzard, assemble la semaine et la garde pour le compte.
+     * Le travail du job : lit Blizzard, assemble la semaine et la garde pour le compte, sauf si le
+     * joueur a supprimé ses données entre-temps.
      *
      * @param  list<WeeklyCharacterReference>  $characters
      */
@@ -113,6 +112,10 @@ class WeeklyActivityService
         $inputs = array_map(fn (array $character): array => $this->input($character, $character['level'] === $maxLevel), $characters);
 
         $week = $this->weeklyActivityBuilder->build($inputs, $this->raidJournal->forInstances($this->seasonRaids($inputs)), $this->seasonDungeons(), $now);
+
+        if (! Player::isKnown($bnetUserId)) {
+            return;
+        }
 
         Cache::put($this->resultKey($bnetUserId), [...$week, 'updatedAt' => $now->format('Y-m-d\TH:i:s\Z')], $this->freshFor($now));
     }
@@ -260,11 +263,11 @@ class WeeklyActivityService
     /** The week names raids and dungeons as Blizzard does, in the language of the page. */
     private function resultKey(string $bnetUserId): string
     {
-        return AppLocale::current()->scopedCacheKey(self::RESULT_KEY.$bnetUserId);
+        return PlayerCacheKeys::week($bnetUserId, AppLocale::current());
     }
 
     private function pendingKey(string $bnetUserId): string
     {
-        return AppLocale::current()->scopedCacheKey(self::PENDING_KEY.$bnetUserId);
+        return PlayerCacheKeys::pendingWeekJob($bnetUserId, AppLocale::current());
     }
 }

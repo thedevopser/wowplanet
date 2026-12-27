@@ -4,15 +4,17 @@ Les jobs s'exécutent sur la queue `imports` via le worker dédié (`php artisan
 
 ## Étiquette publique : `DescribedJob`
 
-Un job qui implémente `App\Jobs\Contracts\DescribedJob` se présente dans la page Santé par un libellé (`label()`) et le compte qu'il sert (`account()`, `null` pour un job sans compte). Le hook `DescribeQueuedJob`, enregistré par `Queue::createPayloadUsing` dans `AppServiceProvider`, recopie ces deux valeurs à la racine de la charge utile, sous la clé `described`, au moment où elle est créée — `data.command` y est encore l'objet job. Un job qui n'implémente pas l'interface ne reçoit rien et s'affiche sous le nom court de sa classe.
+Un job qui implémente `App\Jobs\Contracts\DescribedJob` se présente dans la page Santé par un libellé (`label()`) et le compte qu'il sert (`account()`, `null` pour un job sans compte), et nomme le joueur à qui il appartient (`owner()`, son `bnet_user_id`, `null` pour un job sans joueur). Le hook `DescribeQueuedJob`, enregistré par `Queue::createPayloadUsing` dans `AppServiceProvider`, recopie ces trois valeurs à la racine de la charge utile, sous la clé `described`, au moment où elle est créée — `data.command` y est encore l'objet job. Un job qui n'implémente pas l'interface ne reçoit rien et s'affiche sous le nom court de sa classe.
 
 La page lit la file sans jamais ouvrir `data` : l'étiquette est la seule chose qu'un job montre de lui-même.
 
-| Job | Libellé | Compte |
-|---|---|---|
-| `RunImportJob` | Import du catalogue | aucun |
-| `ComputeCrossCharacterJob` | Données des autres personnages | BattleTag reçu au lancement |
-| `ComputeWeeklyActivityJob` | Semaine de jeu du compte | BattleTag reçu au lancement |
+| Job | Libellé | Compte | Propriétaire |
+|---|---|---|---|
+| `RunImportJob` | Import du catalogue | aucun | aucun |
+| `ComputeCrossCharacterJob` | Données des autres personnages | BattleTag reçu au lancement | `$bnetUserId` |
+| `ComputeWeeklyActivityJob` | Semaine de jeu du compte | BattleTag reçu au lancement | `$bnetUserId` |
+
+Le propriétaire est en clair pour que la suppression des données d'un joueur retrouve ses jobs échoués, dont le reste de la charge est chiffré. Un job dont le joueur n'existe plus se termine au démarrage sans rien écrire, pas même son état. Le joueur est vérifié une seconde fois avant l'écriture du résultat : une suppression pendant le calcul ne laisse ni donnée ni job échoué. Voir [La suppression par le joueur](12-joueur-connu.md#la-suppression-par-le-joueur).
 
 ---
 

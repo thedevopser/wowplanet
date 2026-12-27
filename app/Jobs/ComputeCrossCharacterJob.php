@@ -8,6 +8,7 @@ use App\Application\DTOs\CrossCharacterProgress;
 use App\Application\Services\CrossCharacterService;
 use App\Jobs\Contracts\DescribedJob;
 use App\Models\CrossCharacterData;
+use App\Models\Player;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -42,8 +43,16 @@ class ComputeCrossCharacterJob implements DescribedJob, ShouldBeEncrypted, Shoul
         $this->queue = 'imports';
     }
 
+    /**
+     * Checked again after the merge, which takes minutes: writing for a player deleted meanwhile
+     * would leave a failed job naming them.
+     */
     public function handle(CrossCharacterService $crossCharacterService): void
     {
+        if (! Player::isKnown($this->bnetUserId)) {
+            return;
+        }
+
         app()->setLocale($this->locale);
         ini_set('memory_limit', '256M');
         Cache::put($this->cacheKey(), ['status' => 'running'], 3600);
@@ -51,6 +60,10 @@ class ComputeCrossCharacterJob implements DescribedJob, ShouldBeEncrypted, Shoul
         $crossCharacterProgress = new CrossCharacterProgress;
 
         $crossCharacterService->fetchAndMergeCharacters($this->characters, $crossCharacterProgress);
+
+        if (! Player::isKnown($this->bnetUserId)) {
+            return;
+        }
 
         $result = $crossCharacterProgress->buildResult();
 
@@ -85,6 +98,11 @@ class ComputeCrossCharacterJob implements DescribedJob, ShouldBeEncrypted, Shoul
     public function account(): string
     {
         return $this->battleTag;
+    }
+
+    public function owner(): string
+    {
+        return $this->bnetUserId;
     }
 
     private function cacheKey(): string

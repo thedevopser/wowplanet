@@ -13,6 +13,7 @@ use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use App\Jobs\ComputeCrossCharacterJob;
 use App\Models\ApplicationError;
 use App\Models\CrossCharacterData;
+use App\Models\Player;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -207,7 +208,7 @@ test('no token travels with the computation, in the queue nor in the failed jobs
 
     $payloads = [$queued, decrypt(json_decode($queued, true)['data']['command']), (string) DB::table('failed_jobs')->value('payload')];
 
-    expect(json_decode($queued, true)['described'])->toBe(['label' => 'Données des autres personnages', 'account' => 'Thrall#1234'])
+    expect(json_decode($queued, true)['described'])->toBe(['label' => 'Données des autres personnages', 'account' => 'Thrall#1234', 'owner' => '42'])
         ->and(implode("\n", $payloads))->not->toContain('app-token')->not->toContain('user-token');
 });
 
@@ -267,4 +268,24 @@ test('it computes and stores the account data in the language of the page that q
     new ComputeCrossCharacterJob('job-1', '42', crossCharacterJobCharacters(), 'Thrall#1234', 'en')->handle(resolve(CrossCharacterService::class));
 
     expect(CrossCharacterData::query()->where('bnet_user_id', '42')->sole()->locale)->toBe('en');
+});
+
+test('a computation whose player was deleted ends without reading nor writing anything', function (): void {
+    Player::query()->delete();
+    test()->mock(CrossCharacterService::class)->shouldNotReceive('fetchAndMergeCharacters');
+
+    runCrossCharacterJobOnWorker();
+
+    expect(CrossCharacterData::query()->count())->toBe(0)
+        ->and(Cache::has('cross_character:job-1'))->toBeFalse()
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+});
+
+test('a player deleted during the computation leaves neither data nor failed job behind', function (): void {
+    stubCrossCharacterMerge(static fn () => Player::query()->delete());
+
+    runCrossCharacterJobOnWorker();
+
+    expect(CrossCharacterData::query()->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
 });

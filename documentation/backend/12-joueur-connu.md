@@ -96,6 +96,27 @@ Le middleware `RestoreRememberedLogin` est dans les groupes `web` et `api`, apr�
 
 ---
 
+## La suppression par le joueur
+
+L'onglet « Données » du compte (`/mon-compte/donnees`) dit ce que le site conserve et permet de tout effacer. `POST /api/account/data/delete` attend une `confirmation` : le BattleTag du joueur, casse et espaces autour ignorés, ou le mot `SUPPRIMER` (`DELETE` en anglais) quand le site ne connaît pas son BattleTag. `ErasureConfirmation` porte cette règle.
+
+`PlayerDataEraser::erase(string $bnetUserId)` efface, dans une transaction :
+
+- les lignes de `failed_jobs` dont `described.owner` est le joueur ;
+- la ligne `players`, et par cascade toutes les tables qui portent un `bnet_user_id`.
+
+Une transaction en échec n'efface rien et rend une erreur 500. Les clés de cache partent ensuite : si le cache ne répond pas, la suppression reste acquise, l'erreur est journalisée (`Player cache not erased`) et les clés expirent d'elles-mêmes en 24 heures au plus.
+
+`AccountDataController` invalide alors la session, oublie le cookie de connexion mémorisée et laisse le message flash `account.delete.done`, affiché par l'accueil. Les autres appareils du joueur deviennent anonymes à leur requête suivante, sans message.
+
+Hors de la suppression : les journaux, le canal `audit`, `application_errors` et l'historique des imports, qui garde le `bnet_user_id` de l'administrateur qui les a lancés.
+
+### Les clés de cache : `PlayerCacheKeys`
+
+Toute clé de cache qui nomme un joueur est construite par `PlayerCacheKeys`, et `for(string $bnetUserId)` en rend la liste complète, dans les deux langues. Une clé écrite ailleurs survivrait à la suppression : `PlayerCacheKeysInventoryTest` fait écrire chaque service et échoue si une clé manque à la liste. Les clés `cross_character:{jobId}` et `weekly_activity_job:{jobId}` n'y sont pas : elles ne portent qu'un état, sans rien du joueur, pendant une heure.
+
+---
+
 ## Jour de visite
 
 Chaque joueur identifié laisse une ligne par jour calendaire de Paris dans `player_visit_days` (`bnet_user_id`, `visited_on`, clé primaire sur les deux colonnes, index sur `visited_on`, cascade depuis `players`). Les comptes actifs et ceux qui reviennent se comptent sur cette seule table.

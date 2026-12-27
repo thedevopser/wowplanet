@@ -120,3 +120,9 @@ app/Application/Player/VisitDayRecorder.php
 # until when.
 app/Application/Player/RememberedCredential.php
 app/Application/Player/RememberedLoginRegistry.php
+
+# Deletion by the player: what confirms it, which cache keys name a player, and what leaves
+# with them.
+app/Application/Player/ErasureConfirmation.php
+app/Application/Player/PlayerCacheKeys.php
+app/Application/Player/PlayerDataEraser.php

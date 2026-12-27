@@ -17,7 +17,9 @@ Calcule et met en cache le score de compte multi-personnages d'un utilisateur co
 | `PROGRESS_TTL` | `3600` | Durée de cache de la progression en cours (1 h) |
 | `RESULT_SHAPE` | `r2` | Forme du résultat en cache, dans la clé avec la version de la formule : un résultat d'une forme antérieure n'est jamais relu |
 
-**Dépendances injectées** : `CharacterProfileService`, `UserCharacterService`
+**Dépendances injectées** : `CharacterProfileService`, `UserCharacterService`, `ScoreCalculator`, `CurrentPlayer`
+
+Le résultat et la progression sont rangés par joueur, pas par session : un second appareil retrouve le score déjà calculé, et la suppression des données sait où les effacer. Les clés viennent de [`PlayerCacheKeys`](12-joueur-connu.md#les-clés-de-cache--playercachekeys).
 
 **Méthodes**
 
@@ -318,7 +320,7 @@ La page « Semaine » du compte : ce qu'il reste à chaque personnage avant la r
 |---|---|---|
 | `getOrCompute(string $battleTag)` | `AccountWeekStatus` | `unauthenticated` ; `ready` avec `{characters, belowMaxLevel, maxLevel, updatedAt}` quand la semaine est en cache, ou vide pour un compte sans personnage ; `computing` avec le `jobId` du calcul ; `failed` quand ce job a échoué. Un compte sans BattleTag en session lève `MissingBattleTagException`. |
 | `refresh()` | `void` | Oublie la semaine calculée et le job attendu : le prochain appel relance un calcul. |
-| `computeAndStore(string $bnetUserId, array $characters, DateTimeImmutable $now)` | `void` | Le travail du job. |
+| `computeAndStore(string $bnetUserId, array $characters, DateTimeImmutable $now)` | `void` | Le travail du job. La semaine n'est pas gardée si le joueur a supprimé ses données pendant le calcul. |
 | `markJob(string $jobId, string $status)` | `void` | L'état du job, gardé une heure sous `weekly_activity_job:{jobId}`. |
 
 - **Un seul job** : son `jobId` est retenu une heure sous `weekly_activity:pending:{bnet_user_id}`, et les appels suivants le suivent. Un job en échec est oublié, et l'appel suivant en relance un.

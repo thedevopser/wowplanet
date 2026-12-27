@@ -51,6 +51,14 @@ class Player extends Model
     use HasFactory;
 
     /**
+     * @phpstan-impure the player may be deleted between two calls
+     */
+    public static function isKnown(string $bnetUserId): bool
+    {
+        return self::query()->whereKey($bnetUserId)->exists();
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

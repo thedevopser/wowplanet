@@ -14,7 +14,7 @@ final class DescribeQueuedJob
 {
     /**
      * @param  array<string, mixed>  $payload
-     * @return array<string, array{label: string, account: string|null}>
+     * @return array<string, array{label: string, account: string|null, owner: string|null}>
      */
     public function __invoke(string $connection, ?string $queue, array $payload): array
     {
@@ -25,6 +25,6 @@ final class DescribeQueuedJob
             return [];
         }
 
-        return [DescribedJob::PAYLOAD_KEY => ['label' => $job->label(), 'account' => $job->account()]];
+        return [DescribedJob::PAYLOAD_KEY => ['label' => $job->label(), 'account' => $job->account(), 'owner' => $job->owner()]];
     }
 }

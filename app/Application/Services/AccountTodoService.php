@@ -7,6 +7,7 @@ namespace App\Application\Services;
 use App\Application\DTOs\AccountScoreProgress;
 use App\Application\DTOs\CrossCharacterProgress;
 use App\Application\Player\CurrentPlayer;
+use App\Application\Player\PlayerCacheKeys;
 use App\Application\Services\Todo\TodoListBuilder;
 use App\Infrastructure\Reference\FactionReference;
 use App\Models\WowQuest;
@@ -33,8 +34,6 @@ use Illuminate\Support\Facades\Cache;
  */
 class AccountTodoService
 {
-    private const string PENDING_JOB_KEY = 'account_todo:cross_character_job:'; // @pest-mutate-ignore
-
     private const int PENDING_JOB_TTL = 3600; // @pest-mutate-ignore
 
     private const string FAILED_JOB = 'failed'; // @pest-mutate-ignore
@@ -199,6 +198,6 @@ class AccountTodoService
 
     private function pendingJobKey(): string
     {
-        return self::PENDING_JOB_KEY.($this->currentPlayer->id() ?? '');
+        return PlayerCacheKeys::pendingCrossCharacterJob($this->currentPlayer->id() ?? '');
     }
 }

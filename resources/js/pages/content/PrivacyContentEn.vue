@@ -19,16 +19,25 @@
     <section id="donnees-collectees">
         <h2>2. Data collected</h2>
         <p>
-            WowPlanet collects the following data when you log in with Battle.net:
+            When you log in with Battle.net, WowPlanet retrieves and keeps:
         </p>
         <ul>
-            <li>Your Battle.net identifier (BattleTag)</li>
-            <li>Your numeric Battle.net identifier</li>
+            <li>Your numeric Battle.net identifier and your BattleTag</li>
+            <li>The access token given by Battle.net, stored encrypted, which allows your account collections to be read</li>
             <li>The list of your World of Warcraft characters and their progress data (quests, achievements, mounts, pets, professions)</li>
         </ul>
         <p>
-            This data is retrieved exclusively through the official Blizzard Entertainment API.
-            WowPlanet collects no other data (email address, password, payment details).
+            As you use the site, WowPlanet also records:
+        </p>
+        <ul>
+            <li>The days on which you visit the site while logged in</li>
+            <li>Your logins: their date, the part of the site they start from and whether they are a refresh</li>
+            <li>The devices on which you chose to stay logged in, with the date they were last used</li>
+            <li>Your favourite characters and the tasks you create</li>
+        </ul>
+        <p>
+            Game data comes exclusively from the official Blizzard Entertainment API.
+            WowPlanet collects no email address, password or payment details.
         </p>
     </section>
 
@@ -42,15 +51,23 @@
             <li>Display your progress in World of Warcraft</li>
             <li>Compare your accomplishments with the complete game database</li>
             <li>Allow characters to be looked up</li>
+            <li>Recognise you from one visit to the next and keep your favourites and tasks</li>
+            <li>Measure how many logged-in players use the site and come back to it</li>
         </ul>
     </section>
 
     <section id="duree-de-conservation">
         <h2>4. Retention period</h2>
         <p>
-            Your session data is kept for the duration of your browsing session.
-            Character data is cached temporarily to improve the performance of the service.
-            You can ask for your data to be deleted at any time.
+            The data linked to your account is kept until you delete it: there is no automatic purge.
+            A remembered login stops working after 30 days.
+            Your session ends after a period of inactivity, and character data is cached temporarily
+            to improve the performance of the service.
+        </p>
+        <p>
+            Technical logs and the record of application errors follow their own retention period.
+            They serve the operation and security of the site, may mention your numeric Battle.net identifier,
+            and are not covered by the deletion of your data.
         </p>
     </section>
 
@@ -62,13 +79,17 @@
         <ul>
             <li><strong>Right of access</strong>: obtain a copy of your personal data</li>
             <li><strong>Right to rectification</strong>: correct inaccurate data</li>
-            <li><strong>Right to erasure</strong>: ask for your data to be deleted</li>
+            <li><strong>Right to erasure</strong>: erase your data, at any time and by yourself</li>
             <li><strong>Right to data portability</strong>: receive your data in a structured format</li>
             <li><strong>Right to object</strong>: object to the processing of your data</li>
             <li><strong>Right to withdraw consent</strong>: withdraw your consent at any time</li>
         </ul>
         <p>
-            To exercise these rights, contact us on our
+            To delete your data, open the <Link href="/en/my-account/donnees">Data tab of your account</Link>:
+            the deletion is immediate and permanent.
+        </p>
+        <p>
+            To exercise the other rights, contact us on our
             <a href="https://discord.gg/wa49gGF8cr" target="_blank" rel="noopener noreferrer">Discord server</a>.
             You also have the right to lodge a complaint with the
             <a href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">CNIL</a>, the French data protection authority.
@@ -82,6 +103,8 @@
             (session cookie, CSRF token), a theme preference cookie, <code>wowplanet-theme</code>,
             which remembers for one year your choice between the light, dark or system theme so that each page is displayed in that theme straight away,
             and a language cookie, <code>wowplanet-locale</code>, which remembers in the same way whether you chose French or English.
+            If you leave the &ldquo;Remember me&rdquo; box ticked when you log in, a <code>wowplanet_remember</code> cookie keeps you logged in
+            for 30 days on this device; logging out removes it.
             No advertising or tracking cookie is used.
             Under the applicable law, these cookies do not require your prior consent.
         </p>
@@ -128,5 +151,6 @@
 </template>
 
 <script setup>
+import { Link } from '@inertiajs/vue3';
 import EditorialNotice from '../../components/EditorialNotice.vue';
 </script>

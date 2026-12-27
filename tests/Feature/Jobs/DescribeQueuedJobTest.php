@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Jobs\ComputeCrossCharacterJob;
+use App\Jobs\ComputeWeeklyActivityJob;
 use App\Jobs\RunImportJob;
 use Illuminate\Support\Facades\Redis;
 
@@ -24,16 +25,22 @@ function lastQueuedPayload(): array
     return $decoded;
 }
 
-test('a described job carries its public label and account at the top of its payload', function (): void {
+test('a described job carries its public label, account and owner at the top of its payload', function (): void {
     dispatch(new ComputeCrossCharacterJob('job-1', '42', [], 'Thrall#1234'));
 
-    expect(lastQueuedPayload()['described'])->toBe(['label' => 'Données des autres personnages', 'account' => 'Thrall#1234']);
+    expect(lastQueuedPayload()['described'])->toBe(['label' => 'Données des autres personnages', 'account' => 'Thrall#1234', 'owner' => '42']);
 });
 
 test('the catalogue import is described without an account', function (): void {
     dispatch(new RunImportJob('job-1', 'app:wow-data-import'));
 
-    expect(lastQueuedPayload()['described'])->toBe(['label' => 'Import du catalogue', 'account' => null]);
+    expect(lastQueuedPayload()['described'])->toBe(['label' => 'Import du catalogue', 'account' => null, 'owner' => null]);
+});
+
+test('the week of an account names its owner', function (): void {
+    dispatch(new ComputeWeeklyActivityJob('job-1', '42', [], 'Thrall#1234'));
+
+    expect(lastQueuedPayload()['described'])->toBe(['label' => 'Semaine de jeu du compte', 'account' => 'Thrall#1234', 'owner' => '42']);
 });
 
 test('a job that does not describe itself gets no public label', function (): void {

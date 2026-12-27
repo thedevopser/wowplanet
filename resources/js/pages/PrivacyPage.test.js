@@ -77,7 +77,46 @@ describe('PrivacyPage', () => {
     it('dates the change of its text', async () => {
         const wrapper = await mountPrivacyPage();
 
-        expect(wrapper.find('header time').attributes('datetime')).toBe('2026-11-22');
+        expect(wrapper.find('header time').attributes('datetime')).toBe('2026-12-27');
+    });
+});
+
+describe('PrivacyPage about a known player', () => {
+    const KEPT = {
+        fr: ['identifiant numérique', 'BattleTag', 'jeton d\'accès', 'chiffré', 'liste de vos personnages', 'jours où vous visitez', 'connexions', 'appareils', 'favoris', 'tâches'],
+        en: ['numeric Battle.net identifier', 'BattleTag', 'access token', 'encrypted', 'list of your World of Warcraft characters', 'days on which you visit', 'logins', 'devices', 'favourite', 'tasks'],
+    };
+
+    it.each(['fr', 'en'])('lists in %s everything kept about the player', async (locale) => {
+        const text = (await mountWithPlugins(PrivacyPage, { locale, props: { meta } })).get('#donnees-collectees').text();
+
+        KEPT[locale].forEach((item) => expect(text).toContain(item));
+    });
+
+    it.each([
+        ['fr', 'tant que vous ne les supprimez pas', 'journaux techniques'],
+        ['en', 'until you delete it', 'Technical logs'],
+    ])('says in %s that the data stays until it is deleted, logs aside', async (locale, retention, logs) => {
+        const text = (await mountWithPlugins(PrivacyPage, { locale, props: { meta } })).get('#duree-de-conservation').text();
+
+        expect(text).toContain(retention);
+        expect(text).toContain(logs);
+    });
+
+    it.each([
+        ['fr', '/mon-compte/donnees'],
+        ['en', '/en/my-account/donnees'],
+    ])('leads in %s to the tab that deletes the data', async (locale, href) => {
+        const wrapper = await mountWithPlugins(PrivacyPage, { locale, props: { meta } });
+
+        expect(wrapper.find(`#vos-droits-rgpd a[href="${href}"]`).exists()).toBe(true);
+    });
+
+    it.each(['fr', 'en'])('declares in %s the cookie of a remembered login', async (locale) => {
+        const text = (await mountWithPlugins(PrivacyPage, { locale, props: { meta } })).get('#cookies').text();
+
+        expect(text).toContain('wowplanet_remember');
+        expect(text).toContain('30');
     });
 });
 

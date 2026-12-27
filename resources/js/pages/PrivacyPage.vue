@@ -1,5 +1,5 @@
 <template>
-    <EditorialPage :sections="sections" :title="$t('legal.privacy.title')" updated-at="2026-11-22">
+    <EditorialPage :sections="sections" :title="$t('legal.privacy.title')" updated-at="2026-12-27">
         <Head>
             <title>{{ meta.title }}</title>
             <meta name="description" :content="meta.description">

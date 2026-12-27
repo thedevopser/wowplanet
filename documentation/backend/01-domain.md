@@ -91,7 +91,7 @@ Source unique de la pondération. Elle porte les neuf poids, dont la somme vaut 
 
 Le JcJ n'y figure pas. Son onglet est chargé à la demande, après la fiche : au moment où le score est calculé, ses données n'existent pas encore, et il noterait à zéro tout profil qui ne joue qu'en JcE.
 
-`VERSION` s'incrémente à tout changement de pondération. Elle entre dans la clé de cache du score de compte (`account_score:v{VERSION}:{session}`) : changer le barème purge d'office les scores calculés avec l'ancien, sans commande à lancer.
+`VERSION` s'incrémente à tout changement de pondération. Elle entre dans la clé de cache du score de compte (`account_score:v{VERSION}:{forme}:{bnet_user_id}`) : changer le barème purge d'office les scores calculés avec l'ancien, sans commande à lancer.
 
 ---
 

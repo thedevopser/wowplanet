@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\Player\CurrentPlayer;
+use App\Application\Player\PlayerCacheKeys;
 use App\Application\Services\Progress\TaleboundProgressAggregator;
 use App\Http\Localization\AppLocale;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
@@ -35,8 +36,6 @@ use Illuminate\Contracts\Cache\Repository as Cache;
  */
 class TaleboundAccountService
 {
-    private const string RESULT_KEY = 'talebound_account:%s:%s'; // @pest-mutate-ignore
-
     private const int FRESH_FOR_S = 900; // @pest-mutate-ignore
 
     private const string ACCOUNT_COLLECTION = 'profile/user/wow/collections/%s';
@@ -71,7 +70,7 @@ class TaleboundAccountService
     public function refresh(): void
     {
         foreach (AppLocale::cases() as $appLocale) {
-            $this->cache->forget(sprintf(self::RESULT_KEY, $this->bnetUserId(), $appLocale->value));
+            $this->cache->forget(PlayerCacheKeys::talebound($this->bnetUserId(), $appLocale));
         }
     }
 
@@ -182,7 +181,7 @@ class TaleboundAccountService
 
     private function resultKey(string $bnetUserId): string
     {
-        return sprintf(self::RESULT_KEY, $bnetUserId, AppLocale::current()->value);
+        return PlayerCacheKeys::talebound($bnetUserId, AppLocale::current());
     }
 
     private function bnetUserId(): string

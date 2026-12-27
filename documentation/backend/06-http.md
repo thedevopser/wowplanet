@@ -117,7 +117,7 @@ Les endpoints JSON liés au compte connecté, sous le limiteur `authenticated`.
 
 ### `AccountController`
 
-Le hub « Mon compte », une seule page Inertia `AccountPage` à six vues : `GET /mon-compte` (personnages), `/mon-compte/score`, `/mon-compte/classes`, `/mon-compte/a-faire`, `/mon-compte/semaine` et `/mon-compte/talebound`, passées en prop `view` (`personnages`, `score`, `classes`, `a-faire`, `semaine`, `talebound`). Une vue inconnue rend la 404. Sans connexion, la page retient l'URL demandée en session sous `url.intended`, que le callback OAuth rouvrira, et rend `AccountSignInPage`, qui invite à se connecter avec Battle.net sur place. Les données de chaque vue arrivent ensuite par les endpoints de `UserCharacterController`, celles de « À faire » par `AccountTodoController`, celles de « Semaine » par `AccountWeekController`, et celles de « Talebound » par `AccountTaleboundController`.
+Le hub « Mon compte », une seule page Inertia `AccountPage` à sept vues : `GET /mon-compte` (personnages), `/mon-compte/score`, `/mon-compte/classes`, `/mon-compte/a-faire`, `/mon-compte/semaine`, `/mon-compte/talebound` et `/mon-compte/donnees`, passées en prop `view` (`personnages`, `score`, `classes`, `a-faire`, `semaine`, `talebound`, `donnees`). Une vue inconnue rend la 404. Sans connexion, la page retient l'URL demandée en session sous `url.intended`, que le callback OAuth rouvrira, et rend `AccountSignInPage`, qui invite à se connecter avec Battle.net sur place. Les données de chaque vue arrivent ensuite par les endpoints de `UserCharacterController`, celles de « À faire » par `AccountTodoController`, celles de « Semaine » par `AccountWeekController`, et celles de « Talebound » par `AccountTaleboundController`. La vue « Données » n'en lit aucune : elle envoie la suppression à `AccountDataController`.
 
 Le hub et son invitation à se connecter portent `meta.robots` à `noindex`, en 200 : un robot qui suit le lien « Mon compte » lit la consigne sur l'adresse même. Une redirection vers l'accueil ne la porterait pas, Google ne lisant pas les en-têtes d'une réponse 3xx, et lui faisait reprendre le title de l'accueil pour cette adresse. `/mon-compte` n'est donc plus exclu par `robots.txt`, qui empêcherait le robot de lire cette consigne. Les anciennes adresses `/my-characters`, `/my-score` et `/class-stats` redirigent en 301 vers leur vue et restent exclues par `robots.txt`.
 
@@ -147,6 +147,14 @@ L'API de la vue « Talebound » du compte, sous le limiteur `authenticated`.
 |---|---|
 | `GET /api/account/talebound` | Ce que rend `TaleboundAccountService::get()` : 401 pour un visiteur, 200 sinon. |
 | `POST /api/account/talebound/refresh` | Oublie la vue gardée du compte connecté, dans les deux langues ; 401 pour un visiteur. |
+
+### `AccountDataController`
+
+La suppression des données du joueur par lui-même, sous le limiteur `authenticated`. La règle et ce qui est effacé sont décrits dans [La suppression par le joueur](12-joueur-connu.md#la-suppression-par-le-joueur).
+
+| Route | Réponse |
+|---|---|
+| `POST /api/account/data/delete` | Attend `confirmation`. 204 quand tout est effacé, la session invalidée et le cookie de connexion mémorisée oublié ; 401 pour un visiteur ; 422 quand la confirmation ne correspond pas ; 500 quand la transaction échoue. Rien n'est effacé dans les trois derniers cas. |
 
 ### `CharacterController`
 

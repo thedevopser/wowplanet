@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import Dialog from './Dialog.vue';
 
@@ -161,6 +161,34 @@ describe('Dialog', () => {
 
         expect(dialog().textContent).toContain('Sûr ?');
         expect(document.querySelector('[data-trigger]')).toBeNull();
+    });
+});
+
+describe('Dialog around a form', () => {
+    it('lets its content choose what takes the focus on opening', async () => {
+        const onOpenAutoFocus = vi.fn((event) => {
+            event.preventDefault();
+            document.querySelector('[data-field]').focus();
+        });
+        await mountDialog({ onOpenAutoFocus });
+        await open();
+
+        expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+        expect(document.activeElement).toBe(document.querySelector('[data-field]'));
+    });
+
+    it('says it is busy and stays open until the work is over', async () => {
+        await mountDialog({ open: true, busy: true });
+
+        expect(dialog().getAttribute('aria-busy')).toBe('true');
+        dialog().querySelector('button[aria-label="Fermer"]').click();
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await flushPromises();
+        expect(dialog()).not.toBeNull();
+        expect(wrapper.emitted('update:open')).toBeUndefined();
+
+        await wrapper.setProps({ busy: false });
+        expect(dialog().getAttribute('aria-busy')).toBeNull();
     });
 });
 

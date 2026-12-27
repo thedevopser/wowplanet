@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 use App\Application\Services\WeeklyActivityService;
 use App\Jobs\ComputeWeeklyActivityJob;
+use App\Models\Player;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
+
+beforeEach(function (): void {
+    knownPlayer('42');
+});
 
 /**
  * @return list<array{name: string, realm: string, realmSlug: string, level: int, classId: int}>
@@ -24,7 +29,8 @@ test('it runs on the imports queue, under the account it computes', function ():
     expect(weeklyJob()->queue)->toBe('imports')
         ->and(weeklyJob()->tries)->toBe(1)
         ->and(weeklyJob()->label())->toBe('Semaine de jeu du compte')
-        ->and(weeklyJob()->account())->toBe('Gothdroid#2855');
+        ->and(weeklyJob()->account())->toBe('Gothdroid#2855')
+        ->and(weeklyJob()->owner())->toBe('42');
 });
 
 test('it computes the week of the account, marked running then completed', function (): void {
@@ -65,4 +71,13 @@ test('it computes the week in the language of the page that queued it', function
     });
 
     new ComputeWeeklyActivityJob('job-1', '42', weeklyJobCharacters(), 'Gothdroid#2855', 'en')->handle($service);
+});
+
+test('a week whose player was deleted ends without reading nor writing anything', function (): void {
+    Player::query()->delete();
+    $service = $this->mock(WeeklyActivityService::class);
+    $service->shouldNotReceive('markJob');
+    $service->shouldNotReceive('computeAndStore');
+
+    weeklyJob()->handle($service);
 });

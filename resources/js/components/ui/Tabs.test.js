@@ -41,6 +41,21 @@ describe('Tabs', () => {
         expect(list.attributes('aria-label')).toBe('Progression');
     });
 
+    it.each([
+        ['reputations', 600, 440],
+        ['quests', 20, 0],
+    ])('shows the chosen tab when it is hidden in the bar: %s', async (chosen, left, scrolled) => {
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+            const box = this.getAttribute('role') === 'tablist' ? { left: 0, width: 400 } : { left, width: 80 };
+
+            return { ...box, right: box.left + box.width };
+        });
+
+        await mountTabs({ modelValue: chosen });
+
+        expect(wrapper.get('[role="tablist"]').element.scrollLeft).toBe(scrolled);
+    });
+
     it('opens on the first tab by default', async () => {
         await mountTabs();
 

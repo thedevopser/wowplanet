@@ -11,6 +11,8 @@ dataset('hub views', [
     'todo' => ['/mon-compte/a-faire', 'a-faire'],
     'week' => ['/mon-compte/semaine', 'semaine'],
     'talebound' => ['/mon-compte/talebound', 'talebound'],
+    'data' => ['/mon-compte/donnees', 'donnees'],
+    'data in English' => ['/en/my-account/donnees', 'donnees'],
     'talebound in English' => ['/en/my-account/talebound', 'talebound'],
 ]);
 
