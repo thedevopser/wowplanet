@@ -242,8 +242,8 @@ Dit si la session est identifiée et récupère la liste des personnages du comp
 | `isAuthenticated()` | `bool` | Vérifie que la session nomme un joueur connu. |
 | `logout()` | `void` | Retire l'identité de la session. |
 | `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse, sur la liste enregistrée au dernier passage par Battle.net : une fiche ne coûte aucun appel à Blizzard. Un visiteur rend `false`. |
-| `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. Vide sans jeton valide. |
-| `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |
+| `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. Sans jeton valide, rend la liste enregistrée au dernier passage par Battle.net, sans avatars (`avatarUrl` vide), les classes et les races nommées par `PlayableNameService`. |
+| `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, ou aucun sans jeton valide, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |
 | `getClassIcons()` | `array<int, string>` | Icône de chacune des treize classes, par identifiant. |
 
 ---
@@ -255,6 +255,8 @@ Traduit en français une classe et une spécialisation désignées par leur nom 
 Le besoin vient des classements JcJ. Blizzard y nomme les brackets par spécialisation avec un slug anglais (`shuffle-deathknight-blood`) et n'expose aucun identifiant, donc rien qui se localise directement. Le service lit les index des classes et des spécialisations jouables en anglais et en français, les rapproche par identifiant, et indexe le résultat sur le nom anglais mis sous la forme exacte des slugs de Blizzard. Cela fait quatre appels, mis en cache trente jours par région sous `wow_playable_names:{region}`, et aucune table de correspondance à maintenir dans le dépôt.
 
 Il rend `null` pour un nom qu'il ne sait pas résoudre. `PvpBracketClassifier` retombe alors sur le slug mis en forme. Un index injoignable donne une carte vide plutôt qu'une erreur : l'onglet JcJ et les classements restent affichables, en anglais.
+
+`classNames()` et `raceNames()` rendent les noms des classes et des races par identifiant, dans la langue de la page, pour la liste de personnages enregistrée sur le joueur. Chacune coûte un appel, gardé trente jours par langue et par région ; un index injoignable donne une carte vide, qui n'est pas gardée.
 
 ---
 
@@ -298,7 +300,7 @@ Le calcul inter-personnages n'est lancé qu'une fois : son `jobId` est retenu un
 
 ## `TaleboundAccountService`
 
-La vue « Talebound » du compte : ce que le compte possède des récompenses du mode. Tout ce que le mode récompense est commun au compte. Montures, mascottes et jouets viennent donc des endpoints de compte `profile/user/wow/collections/{mounts,pets,toys}`, lus avec le jeton de session. Les hauts faits, partagés par le compte, et les titres qu'ils donnent sont lus sur le personnage le plus haut niveau, listé sans avatars par `UserCharacterService::getUserCharactersWithoutAvatars()`. Cela fait cinq appels, sans job, gardés quinze minutes par compte et par langue, les noms suivant la page. Un appel qui échoue (`GuzzleException`, réponse hors contrat) rend son type ou les hauts faits indisponibles, jamais la vue entière. Un compte sans personnage n'a ni hauts faits ni titres.
+La vue « Talebound » du compte : ce que le compte possède des récompenses du mode. Tout ce que le mode récompense est commun au compte. Montures, mascottes et jouets viennent donc des endpoints de compte `profile/user/wow/collections/{mounts,pets,toys}`, lus avec le jeton du joueur. Sans jeton valide, ces trois types sont indisponibles et la vue n'est pas gardée en cache. Les hauts faits, partagés par le compte, et les titres qu'ils donnent sont lus sur le personnage le plus haut niveau, listé sans avatars par `UserCharacterService::getUserCharactersWithoutAvatars()`. Cela fait cinq appels, sans job, gardés quinze minutes par compte et par langue, les noms suivant la page. Un appel qui échoue (`GuzzleException`, réponse hors contrat) rend son type ou les hauts faits indisponibles, jamais la vue entière. Un compte sans personnage n'a ni hauts faits ni titres.
 
 | Méthode | Retour | Description |
 |---|---|---|

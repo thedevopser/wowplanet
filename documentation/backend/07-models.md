@@ -25,7 +25,7 @@ Un compte Battle.net connu du site, voir [Joueur connu](12-joueur-connu.md). Cl�
 | `blizzard_token_expires_at` | `?CarbonImmutable` | Heure de la connexion augmentée de `expires_in` |
 | `characters` | `AccountRoster`, cast `AccountRosterCast` (`jsonb`) | Liste des personnages du compte |
 | `characters_synced_at` | `?CarbonImmutable` | Dernière relecture réussie de la liste |
-| `first_seen_at`, `last_seen_at` | `CarbonImmutable` | Première et dernière connexion |
+| `first_seen_at`, `last_seen_at` | `CarbonImmutable` | Première connexion ; dernière connexion ou premier passage du jour |
 
 `AccountRosterCast` est une frontière de `mixed-boundaries.txt` : il décode la colonne et refuse une entrée de forme inattendue.
 
@@ -34,6 +34,8 @@ Un compte Battle.net connu du site, voir [Joueur connu](12-joueur-connu.md). Cl�
 ## `PlayerLogin`
 
 Un passage réussi par Battle.net (table `player_logins`), avec `logged_in_at`, `origin` (`LoginOrigin`), `database_list` (`?ListingCollection`) et `trigger` (`LoginTrigger`). C'est la donnée des connexions venues de la base.
+
+La table `player_visit_days` (`bnet_user_id`, `visited_on`) n'a pas de modèle : `VisitDayRecorder` y écrit une ligne par joueur et par jour de Paris.
 
 ---
 

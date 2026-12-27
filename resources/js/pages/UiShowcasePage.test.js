@@ -31,6 +31,12 @@ describe('UiShowcasePage', () => {
         expect(wrapper.findComponent({ name }).exists()).toBe(true);
     });
 
+    it('shows the account notice with and without a date', async () => {
+        const notices = (await mountPage()).findAllComponents({ name: 'AccountDataNotice' });
+
+        expect(notices.map((notice) => notice.props('accountDataAt') === null)).toEqual([false, true]);
+    });
+
     it('relies on the single toast stack of the layout', async () => {
         const wrapper = await mountPage();
 

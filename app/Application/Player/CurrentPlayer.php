@@ -19,6 +19,8 @@ final class CurrentPlayer
 
     private const string ADMIN_KEY = 'is_admin';
 
+    private const string VISIT_DAY_KEY = 'player.visit_day';
+
     /**
      * Written by the code before players existed, and dropped whenever the identity changes
      * so that no session keeps a user token.
@@ -45,7 +47,7 @@ final class CurrentPlayer
 
     public function forget(): void
     {
-        $this->session->forget([self::PLAYER_KEY, self::ADMIN_KEY, ...self::LEGACY_KEYS]);
+        $this->session->forget([self::PLAYER_KEY, self::ADMIN_KEY, self::VISIT_DAY_KEY, ...self::LEGACY_KEYS]);
         $this->loadedFor = null;
         $this->player = null;
     }
@@ -108,6 +110,38 @@ final class CurrentPlayer
         }
 
         return $player->blizzard_token;
+    }
+
+    public function blizzardAccess(): ?BlizzardAccess
+    {
+        if (! $this->isIdentified()) {
+            return null;
+        }
+
+        return $this->userToken() === null ? BlizzardAccess::Expired : BlizzardAccess::Valid;
+    }
+
+    /**
+     * When the characters of the account were last read on Battle.net, null when they never were.
+     */
+    public function accountDataSyncedAt(): ?CarbonImmutable
+    {
+        return $this->player()?->characters_synced_at;
+    }
+
+    /**
+     * The last calendar day this session already counted as a visit of its player.
+     */
+    public function lastVisitDay(): ?string
+    {
+        $day = $this->session->get(self::VISIT_DAY_KEY);
+
+        return is_string($day) ? $day : null;
+    }
+
+    public function rememberVisitDay(string $day): void
+    {
+        $this->session->put(self::VISIT_DAY_KEY, $day);
     }
 
     public function roster(): AccountRoster

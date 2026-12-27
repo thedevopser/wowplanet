@@ -46,6 +46,47 @@ class PlayableNameService
     }
 
     /**
+     * @return array<int, string> class id => name in the language of the page
+     */
+    public function classNames(): array
+    {
+        return $this->namesById('data/wow/playable-class/index', 'classes');
+    }
+
+    /**
+     * @return array<int, string> race id => name in the language of the page
+     */
+    public function raceNames(): array
+    {
+        return $this->namesById('data/wow/playable-race/index', 'races');
+    }
+
+    /**
+     * An empty answer is never kept: a passing failure would hide the names for a month.
+     *
+     * @return array<int, string>
+     */
+    private function namesById(string $endpoint, string $key): array
+    {
+        $cacheKey = AppLocale::current()->scopedCacheKey(sprintf('wow_playable_%s_by_id:%s', $key, $this->blizzardApiClient->getRegion()));
+
+        /** @var array<int, string>|null $cached */
+        $cached = Cache::get($cacheKey);
+
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $names = $this->fetchNames($endpoint, $key, AppLocale::current()->blizzardLocale());
+
+        if ($names !== []) {
+            Cache::put($cacheKey, $names, self::TTL_S);
+        }
+
+        return $names;
+    }
+
+    /**
      * @return array{classes: array<string, string>, specs: array<string, string>}
      */
     private function names(): array

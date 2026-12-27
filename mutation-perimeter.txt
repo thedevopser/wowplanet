@@ -112,3 +112,6 @@ app/Application/Player/PendingLogin.php
 app/Application/Player/CurrentPlayer.php
 app/Application/Player/AccountRoster.php
 app/Models/Casts/AccountRosterCast.php
+
+# Visit days: a single line and a single event per player and per day of Paris.
+app/Application/Player/VisitDayRecorder.php

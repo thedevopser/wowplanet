@@ -72,16 +72,59 @@ test('the characters of the account can be listed without their avatars, in a si
     Http::assertNothingSent();
 });
 
-test('without a valid token the account lists no character, without calling Blizzard', function (array $player): void {
-    Session::put(playerSession('42', $player));
-    $this->mock(BlizzardApiClient::class)->shouldNotReceive('getWithUserToken');
+/**
+ * The names of classes and races, answered by the indexes the site keeps for a month.
+ */
+function answerPlayableNames(): void
+{
+    $mock = test()->mock(BlizzardApiClient::class);
+    $mock->shouldNotReceive('getWithUserToken');
+    $mock->shouldReceive('getRegion')->andReturn('eu');
+    $mock->shouldReceive('get')->andReturnUsing(fn (string $endpoint): array => match ($endpoint) {
+        'data/wow/playable-class/index' => ['classes' => [['id' => 7, 'name' => 'Chaman'], ['id' => 10, 'name' => 'Moine']]],
+        'data/wow/playable-race/index' => ['races' => [['id' => 2, 'name' => 'Orc'], ['id' => 24, 'name' => 'Pandaren']]],
+        default => [],
+    });
+}
 
-    expect(resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars())->toBe([])
-        ->and(resolve(UserCharacterService::class)->getUserCharacters())->toBe([]);
+test('without a valid token the account lists the characters of its last login, without asking Blizzard for them', function (array $player): void {
+    Session::put(playerSession('42', [...$player, 'characters' => new AccountRoster([
+        new RosterCharacter(101, 'Thrall', 'Hyjal', 'hyjal', 80, 7, 2, 'HORDE'),
+        new RosterCharacter(102, 'chen', 'Kirin Tor', 'kirin-tor', 12, 10, 24, 'NEUTRAL'),
+    ])]));
+    answerPlayableNames();
+    Http::fake();
+
+    $characters = resolve(UserCharacterService::class)->getUserCharacters();
+
+    expect($characters)->toBe([
+        ['name' => 'chen', 'realm' => 'Kirin Tor', 'realmSlug' => 'kirin-tor', 'level' => 12, 'classId' => 10, 'className' => 'Moine', 'raceId' => 24, 'raceName' => 'Pandaren', 'faction' => 'Neutre', 'avatarUrl' => ''],
+        ['name' => 'Thrall', 'realm' => 'Hyjal', 'realmSlug' => 'hyjal', 'level' => 80, 'classId' => 7, 'className' => 'Chaman', 'raceId' => 2, 'raceName' => 'Orc', 'faction' => 'Horde', 'avatarUrl' => ''],
+    ])
+        ->and(resolve(UserCharacterService::class)->getUserCharactersWithoutAvatars())->toBe($characters);
+    Http::assertNothingSent();
 })->with([
     'expired token' => [['blizzard_token' => 'user-token', 'blizzard_token_expires_at' => '2020-01-01 00:00:00']],
     'no token' => [['blizzard_token' => null]],
 ]);
+
+test('a stored character whose class and race have no known name is still listed', function (): void {
+    Session::put(playerSession('42', ['blizzard_token' => null, 'characters' => new AccountRoster([
+        new RosterCharacter(101, 'Thrall', 'Hyjal', 'hyjal', 80, 99, 99, ''),
+    ])]));
+    answerPlayableNames();
+
+    $character = resolve(UserCharacterService::class)->getUserCharacters()[0];
+
+    expect([$character['name'], $character['className'], $character['raceName'], $character['faction']])->toBe(['Thrall', '', '', '']);
+});
+
+test('an account whose characters were never read lists none, without calling Blizzard', function (): void {
+    Session::put(playerSession('42', ['blizzard_token' => null]));
+    $this->mock(BlizzardApiClient::class)->shouldNotReceive('get');
+
+    expect(resolve(UserCharacterService::class)->getUserCharacters())->toBe([]);
+});
 
 test('an anonymous visitor lists no character', function (): void {
     expect(resolve(UserCharacterService::class)->getUserCharacters())->toBe([]);

@@ -341,6 +341,29 @@ test('a refresh is recorded as such', function (): void {
     expect(PlayerLogin::query()->sole()->trigger)->toBe(LoginTrigger::Refresh);
 });
 
+test('a refresh comes back to its page and says the account data is refreshed', function (string $query, string $page, string $message): void {
+    fakeBattleNet();
+    accountProfileAnswers(ACCOUNT_PROFILE);
+
+    logIn($this, $query)->assertRedirect($page)->assertSessionHas('success', $message);
+})->with([
+    'french' => ['trigger=refresh&from=account&return=%2Fmon-compte%2Fscore', '/mon-compte/score', 'Données du compte actualisées'],
+    'english' => ['lang=en&trigger=refresh&from=account&return=%2Fen%2Fmy-account%2Fscore', '/en/my-account/score', 'Account data refreshed'],
+]);
+
+test('a plain login says nothing about refreshed data', function (): void {
+    fakeBattleNet();
+    accountProfileAnswers(ACCOUNT_PROFILE);
+
+    logIn($this)->assertSessionMissing('success');
+});
+
+test('a refresh refused by battle.net does not claim the data is refreshed', function (): void {
+    fakeBattleNet(token: ['error' => 'invalid_grant']);
+
+    logIn($this, 'trigger=refresh')->assertSessionMissing('success')->assertSessionHas('error');
+});
+
 test('every login adds its own line', function (): void {
     fakeBattleNet();
     accountProfileAnswers(ACCOUNT_PROFILE);

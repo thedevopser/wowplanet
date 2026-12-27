@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Services;
 
 use App\Application\Player\CurrentPlayer;
+use App\Application\Player\RosterCharacter;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use Illuminate\Http\Client\Pool;
@@ -22,6 +23,7 @@ class UserCharacterService
     public function __construct(
         private readonly BlizzardApiClient $blizzardApiClient,
         private readonly CurrentPlayer $currentPlayer,
+        private readonly PlayableNameService $playableNameService,
     ) {
         /** @var string $region */
         $region = config('services.blizzard.region', 'eu');
@@ -48,13 +50,16 @@ class UserCharacterService
     }
 
     /**
+     * Without a valid token, the characters stored at the last login stand for the account,
+     * without the avatars, which are not stored.
+     *
      * @return list<AccountCharacter>
      */
     public function getUserCharacters(): array
     {
         $token = $this->currentPlayer->userToken();
 
-        return $token === null ? [] : $this->fetchAvatars($this->getUserCharactersWithoutAvatars(), $token);
+        return $token === null ? $this->storedCharacters() : $this->fetchAvatars($this->getUserCharactersWithoutAvatars(), $token);
     }
 
     /**
@@ -67,7 +72,7 @@ class UserCharacterService
         $token = $this->currentPlayer->userToken();
 
         if ($token === null) {
-            return [];
+            return $this->storedCharacters();
         }
 
         return $this->parseCharacters($this->blizzardApiClient->getWithUserToken('profile/user/wow', $token));
@@ -148,6 +153,56 @@ class UserCharacterService
             }
         }
 
+        return $this->sortedByName($characters);
+    }
+
+    /**
+     * @return list<AccountCharacter>
+     */
+    private function storedCharacters(): array
+    {
+        $accountRoster = $this->currentPlayer->roster();
+
+        if ($accountRoster->isEmpty()) {
+            return [];
+        }
+
+        $classNames = $this->playableNameService->classNames();
+        $raceNames = $this->playableNameService->raceNames();
+
+        return $this->sortedByName(array_map(fn (RosterCharacter $rosterCharacter): array => [
+            'name' => $rosterCharacter->name,
+            'realm' => $rosterCharacter->realm,
+            'realmSlug' => $rosterCharacter->realmSlug,
+            'level' => $rosterCharacter->level,
+            'classId' => $rosterCharacter->classId,
+            'className' => $classNames[$rosterCharacter->classId] ?? '',
+            'raceId' => $rosterCharacter->raceId,
+            'raceName' => $raceNames[$rosterCharacter->raceId] ?? '',
+            'faction' => $this->factionName($rosterCharacter->faction),
+            'avatarUrl' => '',
+        ], $accountRoster->all()));
+    }
+
+    /**
+     * Blizzard gives both factions the same name in every language of the site.
+     */
+    private function factionName(string $faction): string
+    {
+        return match ($faction) {
+            'ALLIANCE' => 'Alliance',
+            'HORDE' => 'Horde',
+            'NEUTRAL' => __('account.characters.faction_neutral'),
+            default => '',
+        };
+    }
+
+    /**
+     * @param  list<AccountCharacter>  $characters
+     * @return list<AccountCharacter>
+     */
+    private function sortedByName(array $characters): array
+    {
         usort($characters, fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 
         return $characters;

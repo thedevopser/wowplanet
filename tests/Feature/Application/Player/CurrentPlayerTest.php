@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Application\Player\AccountRoster;
+use App\Application\Player\BlizzardAccess;
 use App\Application\Player\CurrentPlayer;
 use App\Application\Player\PlayerNotIdentifiedException;
 use App\Application\Player\RosterCharacter;
@@ -140,4 +141,38 @@ test('the current player is resolved once per request scope', function (): void 
     app()->forgetScopedInstances();
 
     expect(currentPlayer())->not->toBe($first);
+});
+
+test('the blizzard access follows the token of the player', function (array $player, BlizzardAccess $blizzardAccess): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-27 10:00:00'));
+    Session::put(playerSession('42', $player));
+
+    expect(currentPlayer()->blizzardAccess())->toBe($blizzardAccess);
+})->with([
+    'still valid' => [['blizzard_token_expires_at' => '2026-12-27 10:00:01'], BlizzardAccess::Valid],
+    'due now' => [['blizzard_token_expires_at' => '2026-12-27 10:00:00'], BlizzardAccess::Expired],
+    'without a due date' => [['blizzard_token_expires_at' => null], BlizzardAccess::Expired],
+    'without a token' => [['blizzard_token' => null], BlizzardAccess::Expired],
+]);
+
+test('an anonymous session has neither blizzard access nor account data', function (): void {
+    expect(currentPlayer()->blizzardAccess())->toBeNull()
+        ->and(currentPlayer()->accountDataSyncedAt())->toBeNull();
+});
+
+test('the account data is dated by the last reading of the characters', function (): void {
+    Session::put(playerSession('42', ['characters_synced_at' => '2026-12-16 20:00:00']));
+
+    expect(currentPlayer()->accountDataSyncedAt()?->toDateTimeString())->toBe('2026-12-16 20:00:00');
+});
+
+test('the visit day is remembered for the session until the identity changes', function (): void {
+    Session::put(playerSession());
+    expect(currentPlayer()->lastVisitDay())->toBeNull();
+
+    currentPlayer()->rememberVisitDay('2026-12-27');
+    expect(currentPlayer()->lastVisitDay())->toBe('2026-12-27');
+
+    currentPlayer()->open('42', isAdmin: false);
+    expect(currentPlayer()->lastVisitDay())->toBeNull();
 });

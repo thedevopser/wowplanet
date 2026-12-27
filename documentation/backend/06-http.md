@@ -30,7 +30,7 @@ Côté contrôleur, le point de passage est le trait `ResolvesBnetUser` : `getAu
 
 L'administration est la seule exception à l'absence de middleware : l'alias `admin` (`EnsureIsAdmin`) protège les pages et l'API du panneau.
 
-`HandleInertiaRequests` partage l'état de connexion avec toutes les pages (`auth.isAuthenticated`, `auth.isAdmin`, `auth.battletag`), plus les messages flash (`flash.success`, `flash.error`). C'est la seule source de cet état côté front : aucun endpoint ne le redonne. Il le lit sur `CurrentPlayer`, en base, sans appel sortant à Blizzard.
+`HandleInertiaRequests` partage l'état de connexion avec toutes les pages (`auth.isAuthenticated`, `auth.isAdmin`, `auth.battletag`) et l'état du jeton Battle.net (`auth.blizzardAccess`, `auth.accountDataAt`, voir [Jeton expiré](12-joueur-connu.md#jeton-expiré-et-actualisation)), plus les messages flash (`flash.success`, `flash.error`). C'est la seule source de cet état côté front : aucun endpoint ne le redonne. Il le lit sur `CurrentPlayer`, en base, sans appel sortant à Blizzard.
 
 ---
 
@@ -90,7 +90,7 @@ Le flux OAuth2 Battle.net, décrit plus haut.
 | Méthode | Route | Description |
 |---|---|---|
 | `redirect(Request)` | `GET /auth/blizzard/redirect` | Retient en session (`auth.locale`) la langue de la page de départ, passée par le front en `?lang=en`, le français à défaut, et le `PendingLogin` validé depuis `from`, `list`, `trigger` et `return`, puis redirige vers la page d'autorisation Battle.net. |
-| `callback(Request, LocalizedUrls, CurrentPlayer)` | `GET /auth/blizzard/callback` | Reçoit le code, enregistre le joueur et sa connexion, régénère la session et redirige vers le `return` du lien, à défaut vers la page que le visiteur avait demandée avant de se connecter (`url.intended`), à défaut vers le hub du compte dans la langue de départ (`/mon-compte` ou `/en/my-account`). Seul un chemin du site est suivi, jamais une URL absolue, pour ne pas servir de redirection ouverte. Un échec n'écrit rien en base, redirige vers l'accueil de la langue de départ avec un message flash d'erreur dans cette langue (`auth.login.*`), et garde la page retenue pour la tentative suivante. |
+| `callback(Request, LocalizedUrls, CurrentPlayer)` | `GET /auth/blizzard/callback` | Reçoit le code, enregistre le joueur et sa connexion, régénère la session et redirige vers le `return` du lien, à défaut vers la page que le visiteur avait demandée avant de se connecter (`url.intended`), à défaut vers le hub du compte dans la langue de départ (`/mon-compte` ou `/en/my-account`). Seul un chemin du site est suivi, jamais une URL absolue, pour ne pas servir de redirection ouverte. Une actualisation (`trigger=refresh`) réussie revient avec le message flash `auth.notice.refreshed`. Un échec n'écrit rien en base, redirige vers l'accueil de la langue de départ avec un message flash d'erreur dans cette langue (`auth.login.*`), et garde la page retenue pour la tentative suivante. |
 
 La déconnexion et le statut ne sont pas ici mais dans `UserCharacterController`.
 
@@ -299,6 +299,10 @@ Ces routes se déclarent avant la route catch-all de `routes/web.php`, qui avale
 ### `EnsureIsAdmin`
 
 Alias `admin`. Demande `CurrentPlayer::isAdmin()` : le drapeau `is_admin` que le callback OAuth pose en session, valable seulement pour un joueur identifié. Au refus, la réponse dépend de ce que la requête attend : un 403 JSON pour un appel XHR, une redirection vers l'accueil pour une visite de page, avec le message flash d'erreur `REFUSAL_MESSAGE` que l'accueil affiche en toast. Utilisé sur les routes `/api/admin/*` et sur les sept pages `/admin`.
+
+### `RecordVisitDay`
+
+Dans le groupe `web`, avant `HandleInertiaRequests`. Confie chaque requête `GET` à `VisitDayRecorder`, qui compte un jour de visite par joueur identifié et par jour de Paris, voir [Jour de visite](12-joueur-connu.md#jour-de-visite). Absent du groupe `api` : un appel XHR n'est pas une visite.
 
 ### `HandleInertiaRequests`
 

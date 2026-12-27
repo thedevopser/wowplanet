@@ -19,6 +19,9 @@ Une session est identifiée quand elle porte un `bnet_user_id` dont la ligne `pl
 | `battleTag()` | `?string` | Nul pour un joueur repris par la migration et pas encore revenu. |
 | `isAdmin()` | `bool` | Le drapeau `is_admin` posé par le callback, et seulement pour une session identifiée. |
 | `userToken()` | `?string` | Le jeton déchiffré tant que `blizzard_token_expires_at` est futur, nul sinon. |
+| `blizzardAccess()` | `?BlizzardAccess` | `Valid` tant que le jeton est lisible par `userToken()`, `Expired` sinon, nul pour l'anonyme. |
+| `accountDataSyncedAt()` | `?CarbonImmutable` | `characters_synced_at` : de quand datent les données du compte, nul si elles n'ont jamais été lues. |
+| `lastVisitDay()`, `rememberVisitDay(string $day)` | `?string`, `void` | Le dernier jour de visite compté pour cette session, effacé par `open()` et `forget()`. |
 | `roster()` | `AccountRoster` | La liste des personnages enregistrée au dernier passage par Battle.net, vide pour l'anonyme. |
 
 `ResolvesBnetUser`, `UserCharacterService`, `CrossCharacterService`, `TaleboundAccountService`, `WeeklyActivityService`, `AccountTodoService`, `HandleInertiaRequests`, `EnsureIsAdmin` et les contrôleurs qui ont besoin du BattleTag passent par lui.
@@ -55,6 +58,31 @@ Le callback régénère ensuite l'identifiant de session, ouvre l'identité par 
 ### Le jeton à un seul endroit
 
 Le jeton utilisateur ne vit que dans `players.blizzard_token`, chiffré par le cast `encrypted` et caché à la sérialisation du modèle. Il n'est ni en session, ni dans une charge de job, ni dans les props Inertia, ni dans les réponses JSON, ni dans les logs. `ComputeCrossCharacterJob` ne transporte plus de jeton : il prend le jeton applicatif au démarrage.
+
+---
+
+## Jour de visite
+
+Chaque joueur identifié laisse une ligne par jour calendaire de Paris dans `player_visit_days` (`bnet_user_id`, `visited_on`, clé primaire sur les deux colonnes, index sur `visited_on`, cascade depuis `players`). Les comptes actifs et ceux qui reviennent se comptent sur cette seule table.
+
+Le middleware `RecordVisitDay`, dans le groupe `web` avant `HandleInertiaRequests`, appelle `VisitDayRecorder::record()` sur les requêtes `GET`. Un appel à `api/`, une autre méthode ou un visiteur anonyme ne comptent pas. `VisitDayRecorder` calcule le jour par `ParisCalendar::dayOf()` : une page ouverte à 23 h 30 UTC un 31 décembre compte pour le 1er janvier. Si la session n'a pas encore compté ce jour, il écrit dans une transaction :
+
+- la ligne, par `insertOrIgnore` : un second appareil, ou deux requêtes simultanées, n'en ajoutent pas d'autre ;
+- `players.last_seen_at`, à l'heure de la requête ;
+- l'événement `PlayerVisitDayRecorded` (`bnetUserId`, `visitedOn` au format `Y-m-d`), seulement quand la ligne vient d'être créée. Il est `ShouldDispatchAfterCommit` : une transaction annulée n'annonce rien. Un écouteur non mis en file ralentirait la page.
+
+Le jour est ensuite retenu en session par `CurrentPlayer`, et les autres pages du jour n'écrivent rien. Il est effacé avec l'identité : un second joueur connecté dans le même navigateur a son propre jour de visite.
+
+---
+
+## Jeton expiré et actualisation
+
+Un jeton échu ou absent ne déconnecte pas le joueur et ne le renvoie jamais de lui-même vers Battle.net. Le compte reste servi :
+
+- la liste des personnages est celle de `players.characters`, nommée dans la langue de la page par `PlayableNameService` et sans avatars, qui ne sont pas stockés ; le score, « À faire » et « Semaine » se calculent à partir d'elle, avec le jeton applicatif ;
+- la vue Talebound garde ses hauts faits et ses titres, et rend indisponibles les montures, mascottes et jouets, que seul le jeton du joueur ouvre. Elle invite alors à actualiser le compte plutôt qu'à réessayer. Cette vue partielle n'est pas mise en cache, pour ne pas survivre à une actualisation.
+
+`HandleInertiaRequests` partage `auth.blizzardAccess` (l'énumération `BlizzardAccess`, `valid` ou `expired`, et `null` pour l'anonyme) et `auth.accountDataAt` (date ISO 8601 de `characters_synced_at`, ou `null`). Quand l'accès est `expired`, la page du compte affiche `AccountDataNotice`, avec la date quand elle est connue. « Actualiser » part vers `/auth/blizzard/redirect` avec `trigger=refresh` et la page en `return`. Au retour, `player_logins.trigger` vaut `refresh`, ce qui tient ces passages hors du compte des connexions, et le message flash `auth.notice.refreshed` s'affiche en toast.
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loginOrigin, loginUrl } from './auth';
+import { hasExpiredAccess, loginOrigin, loginUrl } from './auth';
 
 describe('loginUrl', () => {
     it('starts the login from a french page without naming its language', () => {
@@ -13,6 +13,11 @@ describe('loginUrl', () => {
     it('carries where the login starts from and where to come back', () => {
         expect(loginUrl('en', { from: 'database', list: 'mounts', return: '/en/database/mounts?expansion=11' }))
             .toBe('/auth/blizzard/redirect?lang=en&from=database&list=mounts&return=%2Fen%2Fdatabase%2Fmounts%3Fexpansion%3D11');
+    });
+
+    it('says when it refreshes the account instead of signing in', () => {
+        expect(loginUrl('fr', { from: 'account', trigger: 'refresh', return: '/mon-compte' }))
+            .toBe('/auth/blizzard/redirect?from=account&trigger=refresh&return=%2Fmon-compte');
     });
 
     it('leaves out what the origin does not name', () => {
@@ -52,5 +57,15 @@ describe('loginOrigin', () => {
 
     it.each(['/', '/en', '/?utm=x'])('leaves the home page %s to the account hub', (url) => {
         expect(loginOrigin('HomePage', url)).toEqual({});
+    });
+});
+
+describe('hasExpiredAccess', () => {
+    it('recognises a player whose Battle.net token has expired', () => {
+        expect(hasExpiredAccess({ blizzardAccess: 'expired' })).toBe(true);
+    });
+
+    it.each([[{ blizzardAccess: 'valid' }], [{ blizzardAccess: null }], [undefined]])('says nothing has expired for %o', (auth) => {
+        expect(hasExpiredAccess(auth)).toBe(false);
     });
 });

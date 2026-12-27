@@ -178,6 +178,33 @@ describe('AppLayout', () => {
         expect(toasts.items[0].action.href).toBe('/auth/blizzard/redirect?from=character&return=%2Fcharacter%2Fhyjal%2Fthrall');
     });
 
+    it('tells once, under the header, that the account data is out of date', async () => {
+        sessionStorage.clear();
+        __page.url = '/mon-compte/score';
+        __page.component = 'AccountPage';
+        __page.props = { locale: 'fr', auth: { isAuthenticated: true, blizzardAccess: 'expired', accountDataAt: '2026-12-16T20:00:00+00:00' } };
+
+        const wrapper = await mountLayout();
+        const notices = wrapper.findAllComponents({ name: 'AccountDataNotice' });
+
+        expect(notices).toHaveLength(1);
+        expect(notices[0].text()).toContain('datent du 16 décembre');
+        expect(notices[0].get('a').attributes('href')).toBe('/auth/blizzard/redirect?from=account&trigger=refresh&return=%2Fmon-compte%2Fscore');
+        expect(wrapper.get('main').find('[aria-label="Données du compte"]').exists()).toBe(false);
+
+        await notices[0].get('button').trigger('click');
+
+        expect(wrapper.findComponent({ name: 'AccountDataNotice' }).exists()).toBe(false);
+    });
+
+    it('shows no account notice on a page that does not read the account', async () => {
+        __page.url = '/faq';
+        __page.component = 'FaqPage';
+        __page.props = { auth: { isAuthenticated: true, blizzardAccess: 'expired', accountDataAt: null } };
+
+        expect((await mountLayout()).findComponent({ name: 'AccountDataNotice' }).exists()).toBe(false);
+    });
+
     it('keeps a single stack of notifications at the bottom of the screen', async () => {
         const wrapper = await mountLayout();
 

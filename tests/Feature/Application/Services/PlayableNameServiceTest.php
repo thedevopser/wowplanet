@@ -124,3 +124,33 @@ test('it ignores entries whose french counterpart is missing', function (): void
 
     expect(playableNameService()->labelFor('deathknight', 'blood'))->toBeNull();
 });
+
+test('it names classes and races by id in the language of the page', function (): void {
+    $calls = [];
+    mockPlayableIndexes([
+        ...playableIndexes(),
+        'playable-race/index|fr_FR' => ['races' => [['id' => 2, 'name' => 'Orc'], ['id' => 4, 'name' => 'Elfe de la nuit']]],
+        'playable-race/index|en_US' => ['races' => [['id' => 4, 'name' => 'Night Elf']]],
+    ], $calls);
+
+    expect(playableNameService()->classNames())->toBe([6 => 'Chevalier de la mort', 3 => 'Chasseur'])
+        ->and(playableNameService()->raceNames())->toBe([2 => 'Orc', 4 => 'Elfe de la nuit']);
+
+    playableNameService()->classNames();
+    playableNameService()->raceNames();
+
+    expect($calls)->toHaveCount(2);
+
+    app()->setLocale('en');
+    expect(playableNameService()->classNames())->toBe([6 => 'Death Knight', 3 => 'Hunter'])
+        ->and(playableNameService()->raceNames())->toBe([4 => 'Night Elf']);
+});
+
+test('names that could not be read are asked again the next time', function (): void {
+    $calls = [];
+    mockPlayableIndexes(['playable-class/index|fr_FR' => ['__throw__']], $calls);
+
+    expect(playableNameService()->classNames())->toBe([])
+        ->and(playableNameService()->classNames())->toBe([])
+        ->and($calls)->toHaveCount(2);
+});

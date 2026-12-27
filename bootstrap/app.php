@@ -4,6 +4,7 @@ use App\Http\Exceptions\RenderTooManyRequests;
 use App\Http\Localization\AppLocale;
 use App\Http\Middleware\EnsureIsAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RecordVisitDay;
 use App\Http\Middleware\RedirectTrailingSlash;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [
             SetLocale::class,
         ], append: [
+            RecordVisitDay::class,
             HandleInertiaRequests::class,
         ]);
         $middleware->api(prepend: [

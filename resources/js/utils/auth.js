@@ -43,8 +43,16 @@ export function loginUrl(locale, origin = {}) {
         lang: locale === DEFAULT_LOCALE ? undefined : locale,
         from: origin.from,
         list: origin.list,
+        trigger: origin.trigger,
         return: origin.return,
     }).filter(([, value]) => value !== undefined));
 
     return query.size === 0 ? LOGIN_URL : `${LOGIN_URL}?${query}`;
+}
+
+// The value of BlizzardAccess on the server for a player whose account can no longer be read.
+const EXPIRED_ACCESS = 'expired';
+
+export function hasExpiredAccess(auth) {
+    return auth?.blizzardAccess === EXPIRED_ACCESS;
 }

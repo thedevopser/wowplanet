@@ -20,12 +20,13 @@ use Illuminate\Contracts\Cache\Repository as Cache;
 
 /**
  * Where the account stands in the Talebound game mode. Everything the mode rewards is shared
- * by the account: the collections come from the account endpoints, read with the session
+ * by the account: the collections come from the account endpoints, read with the user
  * token; the achievements, account-wide, and the titles they give are read on the highest
  * level character, which stands for all the others.
  *
  * Five calls, kept fifteen minutes per account and per language, the names following the page.
- * A call that fails leaves what it reads unavailable, never the whole view.
+ * A call that fails leaves what it reads unavailable, never the whole view, and so does a
+ * token that has expired for the collections.
  *
  * @phpstan-import-type TaleboundBlock from TaleboundProgressAggregator
  *
@@ -61,10 +62,10 @@ class TaleboundAccountService
             return ['status' => 'unauthenticated'];
         }
 
-        /** @var AccountTalebound $data */
-        $data = $this->cache->remember($this->resultKey($bnetUserId), self::FRESH_FOR_S, $this->compute(...));
+        /** @var AccountTalebound|null $kept */
+        $kept = $this->cache->get($this->resultKey($bnetUserId));
 
-        return ['status' => 'ready', 'data' => $data];
+        return ['status' => 'ready', 'data' => $kept ?? $this->computeAndKeep($bnetUserId)];
     }
 
     public function refresh(): void
@@ -72,6 +73,23 @@ class TaleboundAccountService
         foreach (AppLocale::cases() as $appLocale) {
             $this->cache->forget(sprintf(self::RESULT_KEY, $this->bnetUserId(), $appLocale->value));
         }
+    }
+
+    /**
+     * Without a valid token the collections are missing: that view is not kept, or it would
+     * still be served after the player refreshed the account.
+     *
+     * @return AccountTalebound
+     */
+    private function computeAndKeep(string $bnetUserId): array
+    {
+        $data = $this->compute();
+
+        if ($this->currentPlayer->userToken() !== null) {
+            $this->cache->put($this->resultKey($bnetUserId), $data, self::FRESH_FOR_S);
+        }
+
+        return $data;
     }
 
     /**
@@ -118,7 +136,11 @@ class TaleboundAccountService
 
     private function accountCollection(string $collection): ?ResponsePayload
     {
-        $token = $this->currentPlayer->userToken() ?? '';
+        $token = $this->currentPlayer->userToken();
+
+        if ($token === null) {
+            return null;
+        }
 
         return $this->payload(fn (): ResponsePayload => $this->blizzardApiClient->getWithUserToken(sprintf(self::ACCOUNT_COLLECTION, $collection), $token));
     }

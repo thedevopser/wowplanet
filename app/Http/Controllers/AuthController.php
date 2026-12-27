@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Application\Player\BattleNetLogin;
 use App\Application\Player\CurrentPlayer;
+use App\Application\Player\LoginTrigger;
 use App\Application\Player\PendingLogin;
 use App\Application\Player\PlayerRegistry;
 use App\Http\Localization\AppLocale;
@@ -40,6 +41,8 @@ class AuthController extends Controller
     private const string REFUSED_LOGIN = 'auth.login.refused';
 
     private const string FAILED_LOGIN = 'auth.login.failed';
+
+    private const string REFRESHED_ACCOUNT = 'auth.notice.refreshed';
 
     private readonly string $clientId;
 
@@ -159,7 +162,7 @@ class AuthController extends Controller
 
             $landingPath = $this->pullLandingPath();
 
-            return redirect($pendingLogin->returnPath ?? $landingPath ?? $localizedUrls->absolute(self::DEFAULT_LANDING_PATH, $locale));
+            return $this->comeBack($pendingLogin->returnPath ?? $landingPath ?? $localizedUrls->absolute(self::DEFAULT_LANDING_PATH, $locale), $pendingLogin->trigger);
         } catch (\Throwable $throwable) {
             // No trace: with exception arguments kept, a frame would copy the start of the user token.
             Log::error('Blizzard OAuth: unexpected error during callback', [
@@ -169,6 +172,13 @@ class AuthController extends Controller
 
             return redirect($home)->with('error', __(self::FAILED_LOGIN));
         }
+    }
+
+    private function comeBack(string $url, LoginTrigger $loginTrigger): RedirectResponse
+    {
+        $redirect = redirect($url);
+
+        return $loginTrigger === LoginTrigger::Refresh ? $redirect->with('success', __(self::REFRESHED_ACCOUNT)) : $redirect;
     }
 
     private function pullLandingPath(): ?string

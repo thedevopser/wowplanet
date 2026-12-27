@@ -148,6 +148,12 @@
         </section>
 
         <section class="space-y-4">
+            <SectionHeader title="Notice des données du compte" description="Sous le bandeau du site quand le jeton Battle.net a expiré, datée quand la date est connue." />
+            <AccountDataNotice account-data-at="2026-12-16T20:00:00+00:00" refresh-url="#notice" />
+            <AccountDataNotice refresh-url="#notice" />
+        </section>
+
+        <section class="space-y-4">
             <SectionHeader title="Barres de progression" />
             <div class="grid gap-4 sm:grid-cols-2">
                 <ProgressBar
@@ -175,6 +181,7 @@ export default {
 import { onBeforeUnmount, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { LogOut, Search, Settings, Star, Trash2, User } from 'lucide-vue-next';
+import AccountDataNotice from '../components/AccountDataNotice.vue';
 import Badge from '../components/ui/Badge.vue';
 import Button from '../components/ui/Button.vue';
 import Card from '../components/ui/Card.vue';

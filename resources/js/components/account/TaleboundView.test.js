@@ -2,7 +2,9 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import axios from 'axios';
 
-vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ url: '/mon-compte/talebound', props: {} }), router: { replace: vi.fn() } }));
+const page = vi.hoisted(() => ({ url: '/mon-compte/talebound', props: {} }));
+
+vi.mock('@inertiajs/vue3', () => ({ usePage: () => page, router: { replace: vi.fn() } }));
 vi.mock('axios');
 
 import { mountWithPlugins } from '../../tests/helpers';
@@ -46,6 +48,23 @@ const section = (wrapper, name) => wrapper.get(`[data-kind="${name}"]`);
 describe('TaleboundView', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        page.props = {};
+    });
+
+    it('asks to refresh the account for what its expired token no longer opens, and to retry for the rest', async () => {
+        page.props = { auth: { blizzardAccess: 'expired' } };
+        axios.get.mockResolvedValueOnce(ready({
+            talebound: { ...talebound, kinds: talebound.kinds.map((entry) => ({ ...entry, available: false })) },
+            updatedAt: '2026-12-05T10:00:00Z',
+        }));
+
+        const wrapper = await mountView();
+        await flushPromises();
+
+        for (const name of ['mount', 'pet', 'toy']) {
+            expect(section(wrapper, name).get('[data-unavailable]').text()).toBe('Cette partie demande d’actualiser les données de votre compte.');
+        }
+        expect(section(wrapper, 'title').get('[data-unavailable]').text()).toContain('réessayez avec « Mettre à jour »');
     });
 
     it('reads the account progress from its endpoint', async () => {

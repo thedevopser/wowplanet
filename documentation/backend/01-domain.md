@@ -159,6 +159,10 @@ Une saison sans donjon ou une clé de niveau négatif lèvent `InvalidKeystoneDa
 
 La remise à zéro hebdomadaire des serveurs européens : chaque mercredi à 4 h UTC toute l'année, comme les bornes des périodes Mythique+ que rend Blizzard, soit 5 h à Paris en hiver et 6 h en été. `lastResetAt()` et `nextResetAt()` la calculent à partir de l'instant donné, quel que soit son fuseau. `isThisWeek()` dit si une victoire, datée en millisecondes comme Blizzard la rend, est postérieure à la dernière remise à zéro ; zéro, une victoire jamais enregistrée, ne compte pas.
 
+### `ParisCalendar`
+
+Le jour calendaire des joueurs, celui de Paris quel que soit le fuseau du serveur. `dayOf()` rend le jour `Y-m-d` d'un instant, heure d'été comprise. `VisitDayRecorder` date les jours de visite avec elle.
+
 ### `GreatVault`
 
 Les paliers de la Grande Chambre forte, calculés comme le jeu. `raid()` reçoit les boss battus dans la semaine avec leur difficulté : un boss battu dans plusieurs difficultés compte une fois, à la plus haute ; les paliers tombent à 2, 4 et 6 boss distincts (`RAID_THRESHOLDS`), et chacun vaut la difficulté de son n-ième boss, les boss rangés de la plus dure à la plus facile. `mythicPlus()` reçoit le niveau de chaque clé de la semaine : paliers à 1, 4 et 8 clés (`MYTHIC_PLUS_THRESHOLDS`), chacun valant le niveau de sa n-ième meilleure clé. Les deux rendent le nombre compté et, par palier, `threshold`, `reached` et `reward` (`null` tant qu'il n'est pas atteint). Une clé sous +2 lève `InvalidWeeklyActivityException`.
