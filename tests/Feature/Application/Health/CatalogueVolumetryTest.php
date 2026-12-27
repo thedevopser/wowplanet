@@ -67,5 +67,5 @@ test('application tables are counted without any anomaly when empty', function (
     expect($volumes['character_tasks'])->toMatchArray(['family' => 'application', 'rows' => 1, 'active' => null])
         ->and($volumes['character_favorites'])->toMatchArray(['rows' => 0, 'status' => 'ok'])
         ->and(array_keys(array_filter($volumes, static fn (array $volume): bool => $volume['family'] === 'application')))
-        ->toBe(['users', 'character_tasks', 'character_favorites', 'character_visits', 'cross_character_data']);
+        ->toBe(['users', 'character_tasks', 'character_favorites', 'cross_character_data']);
 });

@@ -49,7 +49,7 @@ test('show returns the normalised pvp payload', function (): void {
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->with('hyjal', 'thrall')->andReturn($payload);
 
-    $this->getJson('/api/character/hyjal/thrall/pvp')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')
         ->assertOk()
         ->assertJson(['pvp' => $payload]);
 });
@@ -60,7 +60,7 @@ test('show returns a null payload for a character without pvp data', function ()
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->andReturn(null);
 
-    $this->getJson('/api/character/hyjal/thrall/pvp')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')
         ->assertOk()
         ->assertExactJson(['pvp' => null]);
 });
@@ -71,7 +71,7 @@ test('show degrades to a null payload when the api fails', function (): void {
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->andThrow(new RuntimeException('Blizzard is down'));
 
-    $this->getJson('/api/character/hyjal/thrall/pvp')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')
         ->assertOk()
         ->assertExactJson(['pvp' => null]);
 });
@@ -82,10 +82,10 @@ test('show lowercases realm and name', function (): void {
     $exp = $mock->shouldReceive('getForCharacter');
     $exp->once()->with('hyjal', 'thrall')->andReturn(null);
 
-    $this->getJson('/api/character/Hyjal/Thrall/pvp')->assertOk();
+    $this->withSession(ownerSession())->getJson('/api/character/Hyjal/Thrall/pvp')->assertOk();
 });
 
-test('leaderboard renders the page with entries and bracket groups', function (): void {
+test('leaderboard renders the page to a visitor, with entries and bracket groups', function (string $url): void {
     mockLeaderboard(
         [
             'entries' => [[
@@ -103,7 +103,7 @@ test('leaderboard renders the page with entries and bracket groups', function ()
         [['key' => 'arena', 'label' => 'Arène', 'brackets' => [['slug' => '3v3', 'label' => 'Arène 3c3']]]],
     );
 
-    $this->get('/classements-pvp')
+    $this->get($url)
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->component('PvpLeaderboardPage')
@@ -116,7 +116,7 @@ test('leaderboard renders the page with entries and bracket groups', function ()
             ->where('search', null)
             ->has('meta.title')
         );
-});
+})->with(['/classements-pvp', '/en/pvp-leaderboards']);
 
 test('leaderboard passes the requested bracket, page and search to the service', function (): void {
     $mock = $this->mock(PvpLeaderboardService::class);

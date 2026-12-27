@@ -1,5 +1,7 @@
 <?php
 
+use App\Application\Player\AccountRoster;
+use App\Application\Player\RosterCharacter;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Reference\ReferenceCatalog;
 use App\Infrastructure\Taxonomy\CollectionTaxonomySnapshot;
@@ -301,6 +303,18 @@ function playerSession(string $bnetUserId = '42', array $attributes = []): array
     knownPlayer($bnetUserId, $attributes);
 
     return ['bnet_user_id' => $bnetUserId];
+}
+
+/**
+ * The session of a player whose account holds this character, the only one its sheet opens to.
+ *
+ * @return array{bnet_user_id: string}
+ */
+function ownerSession(string $realmSlug = 'hyjal', string $name = 'Thrall'): array
+{
+    return playerSession(attributes: ['characters' => new AccountRoster([
+        new RosterCharacter(1, $name, 'Hyjal', $realmSlug, 80, 7, 2, 'HORDE'),
+    ])]);
 }
 
 /**

@@ -6,18 +6,17 @@ namespace App\Application\Services;
 
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Import\LastSuccessfulImport;
+use App\Application\Player\SheetAccess;
 use App\Application\Seo\RobotsDirective;
 use App\Application\Seo\StructuredData;
 use App\Domain\ValueObjects\ScoreWeights;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocalizedUrls;
-use App\Models\CharacterVisit;
 use App\Models\WowAchievement;
 use App\Models\WowMount;
 use App\Models\WowPet;
 use App\Models\WowQuest;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Number;
 use Spatie\Sitemap\Sitemap;
 use Spatie\Sitemap\SitemapIndex;
@@ -123,8 +122,7 @@ class CharacterSeoService
     }
 
     /**
-     * Construit la meta SEO d'un personnage à partir du profil déjà récupéré
-     * (aucun appel Blizzard supplémentaire) et enregistre la visite pour le sitemap.
+     * Built on the profile the page has already read: no further Blizzard call.
      *
      * @return array<string, string|null>
      */
@@ -135,21 +133,6 @@ class CharacterSeoService
         $appUrl = rtrim($configUrl, '/');
         $realmSlug = mb_strtolower($realm);
         $nameSlug = mb_strtolower($name);
-
-        /** @var array<string, string|int|bool> $charData */
-        $charData = [
-            'name' => $characterProfileDTO->name,
-            'realm' => $characterProfileDTO->realm,
-            'level' => $characterProfileDTO->level,
-            'race' => $characterProfileDTO->race,
-            'class' => $characterProfileDTO->class,
-            'faction' => $characterProfileDTO->faction,
-            'ilvl' => $characterProfileDTO->ilvl,
-            'avatarUrl' => $characterProfileDTO->avatarUrl,
-            'found' => true,
-        ];
-
-        $this->trackCharacterVisit($realmSlug, $nameSlug, $charData);
 
         $canonicalUrl = $this->localizedUrls->current('/character/'.$realmSlug.'/'.$nameSlug);
 
@@ -175,7 +158,7 @@ class CharacterSeoService
             'ogUrl' => $canonicalUrl,
             'ogType' => 'profile',
             'canonicalUrl' => $canonicalUrl,
-            'jsonLd' => $this->getCharacterJsonLd($charData, $canonicalUrl),
+            'jsonLd' => $this->getCharacterJsonLd($characterProfileDTO, $canonicalUrl),
             'robots' => RobotsDirective::NoIndex->value,
         ];
     }
@@ -204,6 +187,34 @@ class CharacterSeoService
             'ogImage' => $appUrl.'/images/og-default.png',
             'ogUrl' => $canonicalUrl,
             'ogType' => 'profile',
+            'canonicalUrl' => $canonicalUrl,
+            'jsonLd' => null,
+            'robots' => RobotsDirective::NoIndex->value,
+        ];
+    }
+
+    /**
+     * Metadata of the page shown in place of a sheet to whoever does not own it. Nothing in it
+     * tells the character apart from another, the address aside.
+     *
+     * @return array<string, string|null>
+     */
+    public function buildCharacterGateMeta(SheetAccess $sheetAccess, string $realm, string $name): array
+    {
+        /** @var string $configUrl */
+        $configUrl = config('app.url', '');
+        $canonicalUrl = $this->localizedUrls->current('/character/'.mb_strtolower($realm).'/'.mb_strtolower($name));
+        $title = __('seo.character.'.$sheetAccess->value.'.title');
+        $description = __('seo.character.'.$sheetAccess->value.'.description');
+
+        return [
+            'title' => $title,
+            'description' => $description,
+            'ogTitle' => $title,
+            'ogDescription' => $description,
+            'ogImage' => rtrim($configUrl, '/').'/images/og-default.png',
+            'ogUrl' => $canonicalUrl,
+            'ogType' => 'website',
             'canonicalUrl' => $canonicalUrl,
             'jsonLd' => null,
             'robots' => RobotsDirective::NoIndex->value,
@@ -253,33 +264,6 @@ class CharacterSeoService
         return (string) Number::format($count, locale: AppLocale::current()->value);
     }
 
-    /**
-     * @param  array<string, string|int|bool>  $charData
-     */
-    private function trackCharacterVisit(
-        string $realmSlug,
-        string $nameSlug,
-        array $charData,
-    ): void {
-        try {
-            CharacterVisit::query()->updateOrCreate([
-                'realm_slug' => $realmSlug,
-                'character_name' => $nameSlug,
-            ], [
-                'display_name' => (string) ($charData['name'] ?? ucfirst($nameSlug)),
-                'display_realm' => (string) ($charData['realm'] ?? ucfirst($realmSlug)),
-                'class_name' => (string) ($charData['class'] ?? ''),
-                'level' => (int) ($charData['level'] ?? 0),
-                'last_visited_at' => now(),
-            ]);
-        } catch (\Exception $exception) {
-            Log::debug(
-                sprintf('SEO: Failed to track visit for %s/%s: ', $realmSlug, $nameSlug)
-                .$exception->getMessage(),
-            );
-        }
-    }
-
     private function getHomeJsonLd(string $appUrl): string
     {
         return StructuredData::encode(StructuredData::homeGraph(
@@ -322,30 +306,26 @@ class CharacterSeoService
         ]);
     }
 
-    /**
-     * @param  array<string, string|int|bool>  $charData
-     */
-    private function getCharacterJsonLd(array $charData, string $url): string
+    private function getCharacterJsonLd(CharacterProfileDTO $characterProfileDTO, string $url): string
     {
         /** @var string $appUrl */
         $appUrl = config('app.url', '');
-        $characterName = (string) $charData['name'];
 
         return StructuredData::encode(StructuredData::profilePage(
             rtrim($appUrl, '/'),
             $url,
             AppLocale::current()->value,
             [
-                'name' => $characterName,
+                'name' => $characterProfileDTO->name,
                 'description' => __('seo.character.json_ld_description', [
-                    'race' => (string) ($charData['race'] ?? ''),
-                    'class' => (string) ($charData['class'] ?? ''),
-                    'level' => (string) ($charData['level'] ?? ''),
-                    'realm' => (string) ($charData['realm'] ?? ''),
+                    'race' => $characterProfileDTO->race,
+                    'class' => $characterProfileDTO->class,
+                    'level' => (string) $characterProfileDTO->level,
+                    'realm' => $characterProfileDTO->realm,
                 ]),
-                'image' => ((string) ($charData['avatarUrl'] ?? '')) ?: null,
+                'image' => $characterProfileDTO->avatarUrl ?: null,
             ],
-            $this->breadcrumbTo($characterName, $url),
+            $this->breadcrumbTo($characterProfileDTO->name, $url),
         ));
     }
 

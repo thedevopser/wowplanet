@@ -41,7 +41,7 @@ test('the volume section names how many catalogue tables are empty', function ()
 
     expect($volumes['status'])->toBe('critical')
         ->and($volumes['issue'])->toBe('9 tables du catalogue vides.')
-        ->and($volumes['tables'])->toHaveCount(15);
+        ->and($volumes['tables'])->toHaveCount(14);
 });
 
 test('a volume section with every catalogue table populated is healthy', function (): void {

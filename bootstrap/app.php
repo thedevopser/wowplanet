@@ -3,6 +3,7 @@
 use App\Http\Exceptions\RenderTooManyRequests;
 use App\Http\Localization\AppLocale;
 use App\Http\Middleware\EnsureIsAdmin;
+use App\Http\Middleware\EnsureOwnsCharacter;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordVisitDay;
 use App\Http\Middleware\RedirectTrailingSlash;
@@ -52,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'admin' => EnsureIsAdmin::class,
+            'character.owner' => EnsureOwnsCharacter::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

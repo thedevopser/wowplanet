@@ -37,6 +37,12 @@ describe('UiShowcasePage', () => {
         expect(notices.map((notice) => notice.props('accountDataAt') === null)).toEqual([false, true]);
     });
 
+    it('shows both sides of the access gate of a sheet', async () => {
+        const gates = (await mountPage()).findAllComponents({ name: 'AccessGate' });
+
+        expect(gates.map((gate) => gate.props('variant'))).toEqual(['anonymous', 'refused']);
+    });
+
     it('relies on the single toast stack of the layout', async () => {
         const wrapper = await mountPage();
 

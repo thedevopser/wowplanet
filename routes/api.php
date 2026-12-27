@@ -16,7 +16,7 @@ use App\Http\Controllers\TalentController;
 use App\Http\Controllers\UserCharacterController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('throttle:api')->group(function (): void {
+Route::middleware(['throttle:api', 'character.owner'])->group(function (): void {
     Route::get('/character/{realm}/{name}/talents', [TalentController::class, 'show']);
     Route::get('/character/{realm}/{name}/pvp', [PvpController::class, 'show']);
     Route::get('/character/{realm}/{name}', [CharacterController::class, 'show']);

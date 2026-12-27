@@ -49,22 +49,6 @@ La table `player_visit_days` (`bnet_user_id`, `visited_on`) n'a pas de modèle :
 
 ---
 
-## `CharacterVisit`
-
-Enregistre les personnages consultés (pour le sitemap et les statistiques).
-
-| Colonne | Type | Description |
-|---|---|---|
-| `realm_slug` | `string` | Slug du royaume (ex. : `hyjal`) |
-| `character_name` | `string` | Nom en minuscules |
-| `display_name` | `string` | Nom avec casse d'origine |
-| `display_realm` | `string` | Nom du royaume affiché |
-| `class_name` | `string` | Nom de la classe |
-| `level` | `int` | Niveau au moment de la visite |
-| `last_visited_at` | `datetime` | Horodatage de la dernière consultation |
-
----
-
 ## `CharacterTask`
 
 Tâche récurrente créée par un utilisateur pour suivre une activité sur un personnage donné.

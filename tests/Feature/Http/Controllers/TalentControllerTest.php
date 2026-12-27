@@ -75,7 +75,7 @@ test('show returns talent data for character', function (): void {
             'hero_talent_trees' => [],
         ]);
 
-    $this->getJson('/api/character/hyjal/thrall/talents')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/talents')
         ->assertOk()
         ->assertJsonFragment([
             'spec_name' => 'Fureur',
@@ -103,7 +103,7 @@ test('show returns 404 when no active specialization', function (): void {
             'specializations' => [],
         ]);
 
-    $this->getJson('/api/character/hyjal/unknown/talents')
+    $this->withSession(ownerSession(name: 'Unknown'))->getJson('/api/character/hyjal/unknown/talents')
         ->assertNotFound();
 });
 
@@ -116,7 +116,7 @@ test('show returns 500 on API error', function (): void {
         ->with('profile/wow/character/hyjal/thrall/specializations', [])
         ->andThrow(new RuntimeException('API error'));
 
-    $this->getJson('/api/character/hyjal/thrall/talents')
+    $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/talents')
         ->assertStatus(500)
         ->assertJsonStructure(['error']);
 });
@@ -227,7 +227,7 @@ test('show renders the whole talent tab unchanged', function (): void {
         return new FulfilledPromise(new Response(200, [], json_encode(['assets' => $assets], JSON_THROW_ON_ERROR)));
     });
 
-    $content = $this->getJson('/api/character/hyjal/thrall/talents')->assertOk()->getContent();
+    $content = $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/talents')->assertOk()->getContent();
 
     expect(json_encode(json_decode((string) $content), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
         ->toMatchSnapshot();
@@ -252,8 +252,8 @@ test('the talent tree is fetched once, then read back from the cache', function 
         'assets' => [['key' => 'icon', 'value' => 'https://render.com/'.basename($endpoint).'.jpg']],
     ], JSON_THROW_ON_ERROR))));
 
-    $first = $this->getJson('/api/character/hyjal/thrall/talents')->assertOk()->json();
-    $second = $this->getJson('/api/character/hyjal/thrall/talents')->assertOk()->json();
+    $first = $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/talents')->assertOk()->json();
+    $second = $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/talents')->assertOk()->json();
 
     expect($second)->toBe($first)
         ->and($first['class_nodes'][0]['entries'][0]['icon_url'])->toBe('https://render.com/100.jpg');

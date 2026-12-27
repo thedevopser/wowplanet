@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Services\CharacterProfileService;
 use App\Application\Services\PvpLeaderboardService;
-use App\Application\Services\UserCharacterService;
 use Illuminate\Testing\TestResponse;
 use Mockery\Expectation;
 
@@ -51,11 +50,6 @@ function stubStructuredDataLeaderboard(): void
 
 function stubStructuredDataCharacter(): void
 {
-    $auth = test()->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
     $profiles = test()->mock(CharacterProfileService::class);
     /** @var Expectation $profileExp */
     $profileExp = $profiles->shouldReceive('getProfile');
@@ -129,7 +123,7 @@ test('a static page exposes a web page named after its title, with its breadcrum
 test('a character profile page carries its breadcrumb', function (): void {
     stubStructuredDataCharacter();
 
-    ['meta' => $meta, 'jsonLd' => $jsonLd] = structuredDataOf($this->get('/character/hyjal/thrall'));
+    ['meta' => $meta, 'jsonLd' => $jsonLd] = structuredDataOf($this->withSession(ownerSession())->get('/character/hyjal/thrall'));
 
     expect($jsonLd['@type'])->toBe('ProfilePage')
         ->and($jsonLd['mainEntity']['@type'])->toBe('Person')

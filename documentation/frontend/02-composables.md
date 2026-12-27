@@ -45,7 +45,7 @@ Dit si la page doit prévenir que les données du compte ne sont plus à jour, e
 const { visible, accountDataAt, refreshUrl, dismiss } = useAccountDataNotice();
 ```
 
-`visible` demande que `auth.blizzardAccess` vaille `expired`, que la page figure dans `ACCOUNT_DATA_PAGES` et que la notice n'ait pas été masquée. Une page qui se met à lire les données du compte s'ajoute à cette liste. `refreshUrl` suit la vue affichée, pour que le joueur y revienne. `dismiss()` masque la notice pour la session du navigateur (`sessionStorage`) ; si le navigateur refuse son stockage, elle revient au chargement suivant.
+`visible` demande que `auth.blizzardAccess` vaille `expired`, que la page figure dans `ACCOUNT_DATA_PAGES` et que la notice n'ait pas été masquée. Une page qui se met à lire les données du compte s'ajoute à cette liste. `refreshUrl` vient de `useAccountRefreshUrl()` et suit la vue affichée, pour que le joueur y revienne ; le refus d'une fiche s'en sert aussi. `dismiss()` masque la notice pour la session du navigateur (`sessionStorage`) ; si le navigateur refuse son stockage, elle revient au chargement suivant.
 
 ---
 
@@ -211,7 +211,7 @@ Les textes vivent dans `resources/lang/fr.json` et `resources/lang/en.json`, par
 - `useLocaleFormat()` rend `formatNumber`, `formatScore`, `formatDate` et `compareNames` dans la langue de la page : plus aucun composant n'écrit `fr-FR` en dur.
 - `useScoreLabels()` rend `rankLabel(rang)` et `dimensionLabel(clé)`. Le serveur nomme le rang en français, ce qui sert aussi de clé à sa couleur : seul son libellé est traduit.
 
-Le lien de connexion se construit par `loginUrl(locale, origin)` (`utils/auth.js`), qui ajoute `?lang=en` sur une page anglaise pour que le joueur y revienne après Battle.net. `loginOrigin(component, url)` rend l'origine de la page courante telle que le serveur l'enregistre : `from=database` et la `list` de la liste de la base, `from=character` pour une fiche, `from=account` pour le compte, et dans tous les cas `return`, le chemin de la page, sauf sur l'accueil, d'où une connexion mène au hub du compte. `trigger: 'refresh'` marque une actualisation du compte, et `remember: true` ajoute `remember=1` pour que l'appareil soit mémorisé. Le menu de connexion du bandeau, `RememberMeLogin` et le toast de session expirée passent par elle ; `watchFlashMessages(page, toasts, { t, loginUrl })` reçoit de même la traduction et ce lien.
+Le lien de connexion se construit par `loginUrl(locale, origin)` (`utils/auth.js`), qui ajoute `?lang=en` sur une page anglaise pour que le joueur y revienne après Battle.net. `loginOrigin(component, url)` rend l'origine de la page courante telle que le serveur l'enregistre : `from=database` et la `list` de la liste de la base, `from=character` pour une fiche ou son écran de seuil, `from=account` pour le compte, et dans tous les cas `return`, le chemin de la page, sauf sur l'accueil, d'où une connexion mène au hub du compte. `trigger: 'refresh'` marque une actualisation du compte, et `remember: true` ajoute `remember=1` pour que l'appareil soit mémorisé. Le menu de connexion du bandeau, `RememberMeLogin` et le toast de session expirée passent par elle ; `watchFlashMessages(page, toasts, { t, loginUrl })` reçoit de même la traduction et ce lien.
 
 Les appels XHR vers `/api` portent la langue de la page dans l'en-tête `X-App-Locale`, posé sur axios par `applyPageLocale()` (`resources/js/i18n/pageLocale.js`) au démarrage et à chaque changement de langue, qui règle aussi la langue des infobulles Wowhead.
 

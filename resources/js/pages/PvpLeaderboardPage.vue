@@ -88,13 +88,8 @@
                 :busy="busy"
             >
                 <template #cell-rank="{ row }"><span class="tabular-nums text-muted">{{ row.rank }}</span></template>
-                <template #cell-player="{ row, linkClass }">
-                    <Link
-                        :href="localizedUrl(`/character/${row.realm_slug}/${row.name.toLowerCase()}`)"
-                        class="font-medium hover:underline"
-                        :class="linkClass"
-                        :style="factionStyle(row.faction)"
-                    >{{ row.name }}</Link>
+                <template #cell-player="{ row }">
+                    <span data-player class="font-medium" :style="factionStyle(row.faction)">{{ row.name }}</span>
                     <span class="ml-1 text-xs text-muted sm:hidden">{{ row.realm }}</span>
                 </template>
                 <template #cell-realm="{ row }"><span class="text-muted">{{ row.realm }}</span></template>
@@ -128,7 +123,7 @@ export default {
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { SearchX } from 'lucide-vue-next';
 import CatalogTable from '../components/CatalogTable.vue';
 import DatabasePagination from '../components/DatabasePagination.vue';

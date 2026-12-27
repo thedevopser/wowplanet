@@ -83,7 +83,7 @@ test('full pvp profile flow', function (): void {
         'data/wow/pvp-tier/12' => ['name' => 'Duelliste'],
     ]);
 
-    $response = $this->getJson('/api/character/hyjal/thrall/pvp')->assertOk();
+    $response = $this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')->assertOk();
 
     $pvp = $response->json('pvp');
 
@@ -97,13 +97,13 @@ test('full pvp profile flow', function (): void {
         ->and($pvp['groups'][1]['brackets'][0]['label'])->toBe('Mêlée solo — Amélioration');
 
     // Deuxième visite : servie par le cache, aucune donnée perdue.
-    expect($this->getJson('/api/character/hyjal/thrall/pvp')->json('pvp'))->toBe($pvp);
+    expect($this->withSession(ownerSession())->getJson('/api/character/hyjal/thrall/pvp')->json('pvp'))->toBe($pvp);
 });
 
 test('a character without pvp data degrades to an empty tab', function (): void {
     fakeBlizzard(['/pvp-summary' => ['honor_level' => 0, 'honorable_kills' => 0, 'brackets' => []]]);
 
-    $this->getJson('/api/character/hyjal/nopvp/pvp')
+    $this->withSession(ownerSession(name: 'Nopvp'))->getJson('/api/character/hyjal/nopvp/pvp')
         ->assertOk()
         ->assertExactJson(['pvp' => null]);
 });

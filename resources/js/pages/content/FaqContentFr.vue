@@ -93,13 +93,10 @@
             <li>
                 Les <a href="/classements-pvp">classements PvP</a> de la saison en cours
             </li>
-            <li>
-                La fiche publique d&rsquo;un personnage, depuis le lien de sa fiche ou depuis les classements PvP
-            </li>
         </ul>
         <p>
-            La connexion Battle.net est n&eacute;cessaire uniquement pour importer vos propres personnages,
-            acc&eacute;der au score compte et g&eacute;rer vos t&acirc;ches.
+            La connexion Battle.net est n&eacute;cessaire pour importer vos personnages, ouvrir leur fiche,
+            acc&eacute;der au score compte et g&eacute;rer vos t&acirc;ches. La fiche d&rsquo;un personnage n&rsquo;est visible que de son propri&eacute;taire.
         </p>
 
     </section>

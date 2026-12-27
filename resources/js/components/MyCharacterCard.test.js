@@ -76,6 +76,19 @@ describe('MyCharacterCard', () => {
         expect(wrapper.find('img').attributes('src')).toBe('https://example.test/a.jpg');
     });
 
+    it('keeps to the name, the realm and the level when compact', async () => {
+        const { name, realm, realmSlug, level, classId } = character;
+        const wrapper = await mountCard({ character: { name, realm, realmSlug, level, classId }, compact: true });
+
+        expect(wrapper.text()).toContain('Thrall');
+        expect(wrapper.text()).toContain('Hyjal');
+        expect(wrapper.text()).toContain('Niveau 80');
+        expect(wrapper.text()).not.toContain('·');
+        expect(wrapper.find('button').exists()).toBe(false);
+        expect(wrapper.find('[data-faction]').exists()).toBe(false);
+        expect(wrapper.find('a').attributes('href')).toBe('/character/hyjal/thrall');
+    });
+
     it('labels the star for adding when not a favorite', async () => {
         const wrapper = await mountCard();
         const button = wrapper.find('button');

@@ -51,3 +51,21 @@ test('a roster is stored as one entry per character', function (): void {
         ['id' => 202, 'name' => 'Jaina', 'realm' => 'Kirin Tor', 'realmSlug' => 'kirin-tor', 'level' => 70, 'classId' => 8, 'raceId' => 1, 'faction' => 'ALLIANCE'],
     ]);
 });
+
+test('a roster names its highest characters first, by name at the same level', function (): void {
+    $character = fn (string $name, int $level): RosterCharacter => new RosterCharacter(1, $name, 'Hyjal', 'hyjal', $level, 7, 2, 'HORDE');
+    $accountRoster = new AccountRoster([
+        $character('Zuljin', 90),
+        $character('Baine', 12),
+        $character('arthas', 90),
+        $character('Jaina', 90),
+        $character('Thrall', 80),
+    ]);
+
+    expect(array_column($accountRoster->highestLevels(3), 'name'))->toBe(['arthas', 'Jaina', 'Zuljin'])
+        ->and(array_column($accountRoster->highestLevels(9), 'name'))->toBe(['arthas', 'Jaina', 'Zuljin', 'Thrall', 'Baine']);
+});
+
+test('an empty roster has no highest character', function (): void {
+    expect(new AccountRoster([])->highestLevels(3))->toBe([]);
+});

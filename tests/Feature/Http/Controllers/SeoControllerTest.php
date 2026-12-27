@@ -134,13 +134,14 @@ test('addons page renders AddonsPage via inertia with unique meta and json-ld', 
         );
 });
 
-test('faq json-ld no longer promises a character search', function (): void {
+test('faq json-ld promises neither a character search nor public sheets', function (): void {
     /** @var array{props: array{meta: array{jsonLd: string}}} $page */
     $page = $this->get('/faq')->viewData('page');
 
     expect($page['props']['meta']['jsonLd'])
         ->not->toContain('recherche de personnages')
-        ->toContain('fiches publiques des personnages');
+        ->not->toContain('fiches publiques')
+        ->toContain('visible de leur seul propriétaire');
 });
 
 test('faq json-ld announces the three task resets at 4am UTC, with the hour in Paris', function (): void {

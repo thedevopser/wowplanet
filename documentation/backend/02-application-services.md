@@ -81,7 +81,7 @@ Les noms français des raids du tier courant viennent de `data/wow/journal-insta
 
 ## `CharacterProfileLookup`
 
-La porte d'entrée de la fiche personnage, par laquelle passent `CharacterController::page()` et `show()`. Elle retire les appels Blizzard qu'une rafale de visites répéterait. `find($realm, $name)` sert pendant cinq minutes le profil déjà construit par `CharacterProfileService`, sous la clé `character_profile:{langue}:{royaume}:{nom}` : la langue en fait partie parce que Blizzard traduit les noms de la fiche dans celle de la requête. `refresh($realm, $name)` reconstruit le profil chez Blizzard quel que soit le cache, et le remet en cache pour les visiteurs suivants ; le contrôleur la réserve au propriétaire connecté, qui doit voir un butin à l'instant où il l'obtient. Les deux écartent les appels voués à l'échec : un personnage auquel Blizzard a répondu 404 est retenu quinze minutes dans le cache (`character_not_found:{royaume}:{nom}`, en minuscules), pendant lesquelles la fiche lève `CharacterNotFoundException` sans rien demander. Un 429, Blizzard saturé, devient `BlizzardUnavailableException`, avec le délai que Blizzard indique dans `Retry-After` quand il est en secondes, trente secondes sinon ; il n'est pas retenu, la visite suivante redemande. Toute autre erreur, réponse 5xx, 403 ou panne réseau, remonte telle quelle et n'est pas retenue : elle ne dit rien de l'existence du personnage.
+La porte d'entrée de la fiche personnage, par laquelle passent `CharacterController::page()` et `show()`. `find($realm, $name)` construit toujours le profil chez Blizzard : seul le propriétaire ouvre une fiche, et il doit voir un butin à l'instant où il l'obtient. Elle écarte les appels voués à l'échec : un personnage auquel Blizzard a répondu 404 est retenu quinze minutes dans le cache (`character_not_found:{royaume}:{nom}`, en minuscules), pendant lesquelles la fiche lève `CharacterNotFoundException` sans rien demander. Un 429, Blizzard saturé, devient `BlizzardUnavailableException`, avec le délai que Blizzard indique dans `Retry-After` quand il est en secondes, trente secondes sinon ; il n'est pas retenu, la visite suivante redemande. Toute autre erreur, réponse 5xx, 403 ou panne réseau, remonte telle quelle et n'est pas retenue : elle ne dit rien de l'existence du personnage.
 
 ## `CharacterSeoService`
 
@@ -95,8 +95,9 @@ Génère les métadonnées SEO et les sitemaps pour les pages personnage et les 
 | `getStaticPageMeta` | `string $page` | `array<string, string\|null>` | Méta pour une page statique (`faq`, `privacy`, `cgu`). Celle de la FAQ porte le JSON-LD `FAQPage`, dont les réponses reprennent les compteurs de `DatabaseQueryService::cachedCounts()` et le nombre et les noms des dimensions de `ScoreWeights`, comme la page. |
 | `buildCharacterMeta` | `CharacterProfileDTO $profile, string $realm, string $name` | `array<string, string\|null>` | Méta OG + Twitter d'un personnage, construites sur le profil déjà chargé par la page : aucun appel à l'API en plus. |
 | `buildNotFoundCharacterMeta` | `string $realm, string $name` | `array<string, string\|null>` | Méta de la page d'un personnage introuvable, servie avec le 404. |
+| `buildCharacterGateMeta` | `SheetAccess $sheetAccess, string $realm, string $name` | `array<string, string\|null>` | Méta de la page servie à la place d'une fiche à qui n'en est pas propriétaire : ni JSON-LD, ni avatar, ni nom du personnage, que seule l'adresse porte. |
 
-Les deux méta d'une fiche personnage portent `robots` à `noindex`, trouvée ou non, en français comme en anglais : une fiche affiche le nom réel d'un joueur sur une centaine de mots de chiffres. Le JSON-LD `ProfilePage` reste.
+Les méta d'une fiche personnage portent `robots` à `noindex`, trouvée, introuvable ou réservée, en français comme en anglais : une fiche affiche le nom réel d'un joueur sur une centaine de mots de chiffres. Le JSON-LD `ProfilePage` reste.
 | `generateSitemapIndex` | — | `string` | Génère le sitemap index XML. |
 | `generatePagesSitemap` | — | `string` | Génère le sitemap des pages statiques. |
 
@@ -242,7 +243,6 @@ Dit si la session est identifiée et récupère la liste des personnages du comp
 | Méthode | Retour | Description |
 |---|---|---|
 | `isAuthenticated()` | `bool` | Vérifie que la session nomme un joueur connu. |
-| `ownsCharacter(string $realmSlug, string $name)` | `bool` | Dit si le personnage appartient au compte connecté, sans tenir compte de la casse, sur la liste enregistrée au dernier passage par Battle.net : une fiche ne coûte aucun appel à Blizzard. Un visiteur rend `false`. |
 | `getUserCharacters()` | `list<AccountCharacter>` | Retourne la liste des personnages avec avatars, classe, race, faction. Sans jeton valide, rend la liste enregistrée au dernier passage par Battle.net, sans avatars (`avatarUrl` vide), les classes et les races nommées par `PlayableNameService`. |
 | `getUserCharactersWithoutAvatars()` | `list<AccountCharacter>` | La même liste en un seul appel, ou aucun sans jeton valide, sans l'avatar qui en coûte un par personnage (`avatarUrl` vide). |
 | `getClassIcons()` | `array<int, string>` | Icône de chacune des treize classes, par identifiant. |

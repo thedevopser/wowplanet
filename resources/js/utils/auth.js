@@ -19,6 +19,7 @@ const DATABASE_LISTS = {
 const ORIGINS = {
     DatabaseIndexPage: 'database',
     CharacterPage: 'character',
+    CharacterGatePage: 'character',
     AccountPage: 'account',
     AccountSignInPage: 'account',
 };

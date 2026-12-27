@@ -3,14 +3,25 @@
 declare(strict_types=1);
 
 use App\Application\DTOs\CharacterProfileDTO;
+use App\Application\Player\AccountRoster;
+use App\Application\Player\RosterCharacter;
 use App\Application\Services\CharacterProfileService;
 use App\Application\Services\CrossCharacterService;
-use App\Application\Services\UserCharacterService;
 use App\Domain\Exceptions\BlizzardUnavailableException;
 use App\Domain\Exceptions\CharacterNotFoundException;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\Expectation;
+
+// The sheet only opens to its owner: CharacterSheetAccessTest covers everybody else.
+beforeEach(function (): void {
+    $this->mock(CrossCharacterService::class)->shouldIgnoreMissing();
+
+    $this->withSession(playerSession(attributes: ['characters' => new AccountRoster(array_map(
+        fn (array $character): RosterCharacter => new RosterCharacter(1, $character[1], ucfirst($character[0]), $character[0], 80, 7, 2, 'HORDE'),
+        [['hyjal', 'Thrall'], ['hyjal', 'Unknown'], ['ravencrest', 'Varimâ'], ['ravencrest', 'Fîññ'], ['ravencrest', 'Jåime']],
+    ))]));
+});
 
 function characterPageDTO(): CharacterProfileDTO
 {
@@ -82,11 +93,6 @@ test('page redirects to lowercase url', function (): void {
 });
 
 test('page renders Inertia component with character and meta', function (): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
     $profiles = $this->mock(CharacterProfileService::class);
     /** @var Expectation $profileExp */
     $profileExp = $profiles->shouldReceive('getProfile');
@@ -105,11 +111,6 @@ test('page renders Inertia component with character and meta', function (): void
 });
 
 test('page returns 404 when profile cannot be fetched', function (): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
     $profiles = $this->mock(CharacterProfileService::class);
     /** @var Expectation $profileExp */
     $profileExp = $profiles->shouldReceive('getProfile');
@@ -124,96 +125,30 @@ test('page returns 404 when profile cannot be fetched', function (): void {
         );
 });
 
-test('page tells whether the character belongs to the signed-in user', function (bool $owned): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnTrue();
-
-    $cross = $this->mock(CrossCharacterService::class);
-    $cross->shouldIgnoreMissing();
-    /** @var Expectation $ownsExp */
-    $ownsExp = $auth->shouldReceive('ownsCharacter');
-    $ownsExp->once()->with('hyjal', 'thrall')->andReturn($owned);
-
-    $profiles = $this->mock(CharacterProfileService::class);
-    /** @var Expectation $profileExp */
-    $profileExp = $profiles->shouldReceive('getProfile');
-    $profileExp->andReturn(characterPageDTO());
-
-    $this->get('/character/hyjal/thrall')
-        ->assertOk()
-        ->assertInertia(fn (Assert $assert): Assert => $assert->where('isOwner', $owned));
-})->with([true, false]);
-
-test('page never marks a character as owned for a visitor', function (): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
-    $auth->shouldNotReceive('ownsCharacter');
-
-    $profiles = $this->mock(CharacterProfileService::class);
-    /** @var Expectation $profileExp */
-    $profileExp = $profiles->shouldReceive('getProfile');
-    $profileExp->andReturn(characterPageDTO());
-
-    $this->get('/character/hyjal/thrall')
-        ->assertInertia(fn (Assert $assert): Assert => $assert->where('isOwner', false));
-});
-
-test('page merges only an owned character into the account cross-character data', function (bool $owned): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnTrue();
-    /** @var Expectation $ownsExp */
-    $ownsExp = $auth->shouldReceive('ownsCharacter');
-    $ownsExp->andReturn($owned);
-
-    $profiles = $this->mock(CharacterProfileService::class);
-    /** @var Expectation $profileExp */
-    $profileExp = $profiles->shouldReceive('getProfile');
-    $profileExp->andReturn(characterPageDTO());
+test('the sheet is merged into the cross-character data of the account', function (string $url): void {
+    stubSheet();
 
     $cross = $this->mock(CrossCharacterService::class);
     /** @var Expectation $mergeExp */
     $mergeExp = $cross->shouldReceive('mergeCurrentCharacter');
-    $mergeExp->times($owned ? 1 : 0);
+    $mergeExp->once();
 
-    $this->get('/character/hyjal/thrall')->assertOk();
-})->with(['owned character' => true, 'another player character' => false]);
+    $this->get($url)->assertOk();
+})->with(['page' => '/character/hyjal/thrall', 'json' => '/api/character/hyjal/thrall']);
 
-test('show merges only an owned character into the account cross-character data', function (bool $owned): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnTrue();
-    /** @var Expectation $ownsExp */
-    $ownsExp = $auth->shouldReceive('ownsCharacter');
-    $ownsExp->with('hyjal', 'thrall')->andReturn($owned);
-
-    $profiles = $this->mock(CharacterProfileService::class);
-    /** @var Expectation $profileExp */
-    $profileExp = $profiles->shouldReceive('getProfile');
-    $profileExp->andReturn(characterPageDTO());
+test('a failed merge never takes the sheet away', function (string $url): void {
+    stubSheet();
 
     $cross = $this->mock(CrossCharacterService::class);
     /** @var Expectation $mergeExp */
     $mergeExp = $cross->shouldReceive('mergeCurrentCharacter');
-    $mergeExp->times($owned ? 1 : 0);
+    $mergeExp->once()->andThrow(new RuntimeException('No stored data'));
 
-    $this->getJson('/api/character/hyjal/thrall')->assertOk();
-})->with(['owned character' => true, 'another player character' => false]);
+    $this->get($url)->assertOk();
+})->with(['page' => '/character/hyjal/thrall', 'json' => '/api/character/hyjal/thrall']);
 
-function stubVisitorSheet(): void
+function stubSheet(): void
 {
-    $auth = test()->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
     $profiles = test()->mock(CharacterProfileService::class);
     /** @var Expectation $profileExp */
     $profileExp = $profiles->shouldReceive('getProfile');
@@ -221,14 +156,14 @@ function stubVisitorSheet(): void
 }
 
 test('page opens the overview without segment', function (): void {
-    stubVisitorSheet();
+    stubSheet();
 
     $this->get('/character/hyjal/thrall')
         ->assertInertia(fn (Assert $assert): Assert => $assert->where('section', null)->where('sub', null));
 });
 
 test('page opens the requested section and sub-tab', function (string $url, string $section, string $sub): void {
-    stubVisitorSheet();
+    stubSheet();
 
     $this->get($url)
         ->assertOk()
@@ -243,7 +178,7 @@ test('page opens the requested section and sub-tab', function (string $url, stri
 ]);
 
 test('a sub-route keeps the sheet as its canonical page', function (): void {
-    stubVisitorSheet();
+    stubSheet();
 
     $this->get('/character/hyjal/thrall/collections/montures')
         ->assertInertia(fn (Assert $assert): Assert => $assert
@@ -251,7 +186,7 @@ test('a sub-route keeps the sheet as its canonical page', function (): void {
 });
 
 test('an unknown segment renders the not found sheet', function (string $url): void {
-    stubVisitorSheet();
+    stubSheet();
 
     $this->get($url)
         ->assertNotFound()
@@ -281,30 +216,13 @@ test('page renders the not found sheet without asking Blizzard for a name that c
 ]);
 
 test('page asks Blizzard for an accented name', function (string $name): void {
-    stubVisitorSheet();
+    stubSheet();
 
     $this->get('/character/ravencrest/'.rawurlencode($name))->assertOk();
 })->with(['varimâ', 'fîññ', 'jåime']);
 
-test('show returns 404 without asking Blizzard for a name that cannot exist', function (string $url): void {
-    $this->mock(CharacterProfileService::class)->shouldNotReceive('getProfile');
-
-    $this->getJson($url)
-        ->assertNotFound()
-        ->assertJsonStructure(['error']);
-})->with([
-    'one letter' => '/api/character/stormscale/d',
-    'digits' => '/api/character/hyjal/abc123',
-    'realm with underscore' => '/api/character/tarren_mill/thrall',
-]);
-
 function profileFails(Throwable $throwable): void
 {
-    $auth = test()->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
     $profiles = test()->mock(CharacterProfileService::class);
     /** @var Expectation $profileExp */
     $profileExp = $profiles->shouldReceive('getProfile');
@@ -368,19 +286,6 @@ test('a saturated Blizzard is logged as a warning, not as an error', function (s
     Log::shouldNotHaveReceived('error');
 })->with(['page' => '/character/ravencrest/varim%C3%A2', 'json' => '/api/character/ravencrest/varim%C3%A2']);
 
-function signedInViewer(bool $owner): void
-{
-    $auth = test()->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnTrue();
-    /** @var Expectation $ownsExp */
-    $ownsExp = $auth->shouldReceive('ownsCharacter');
-    $ownsExp->andReturn($owner);
-
-    test()->mock(CrossCharacterService::class)->shouldIgnoreMissing();
-}
-
 function expectSheetBuilds(int $times): void
 {
     $profiles = test()->mock(CharacterProfileService::class);
@@ -389,33 +294,12 @@ function expectSheetBuilds(int $times): void
     $profileExp->times($times)->andReturn(characterPageDTO());
 }
 
-test('visitors share the sheet built for the first of them, page and JSON alike', function (): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-    expectSheetBuilds(1);
-
-    $this->get('/character/hyjal/thrall')->assertOk();
-    $this->get('/character/hyjal/thrall')->assertOk();
-    $this->getJson('/api/character/hyjal/thrall')->assertOk();
-});
-
 test('the owner always sees a sheet freshly built from Blizzard', function (string $url): void {
-    signedInViewer(owner: true);
     expectSheetBuilds(2);
 
     $this->get($url)->assertOk();
     $this->get($url)->assertOk();
 })->with(['page' => '/character/hyjal/thrall', 'json' => '/api/character/hyjal/thrall']);
-
-test('a signed-in player looking at another sheet is served the cache', function (): void {
-    signedInViewer(owner: false);
-    expectSheetBuilds(1);
-
-    $this->get('/character/hyjal/thrall')->assertOk();
-    $this->get('/character/hyjal/thrall')->assertOk();
-});
 
 test('each log of the sheet names the visitor address seen behind the proxy', function (Throwable $failure, string $level, string $url): void {
     profileFails($failure);

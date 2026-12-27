@@ -48,8 +48,8 @@ describe('loginOrigin', () => {
         expect(loginOrigin('DatabaseIndexPage', '/base-de-donnees')).toEqual({ from: 'database', return: '/base-de-donnees' });
     });
 
-    it('names a character sheet', () => {
-        expect(loginOrigin('CharacterPage', '/character/hyjal/thrall')).toEqual({ from: 'character', return: '/character/hyjal/thrall' });
+    it.each(['CharacterPage', 'CharacterGatePage'])('names a character sheet from %s', (component) => {
+        expect(loginOrigin(component, '/character/hyjal/thrall')).toEqual({ from: 'character', return: '/character/hyjal/thrall' });
     });
 
     it.each(['AccountSignInPage', 'AccountPage'])('names the account from %s', (component) => {

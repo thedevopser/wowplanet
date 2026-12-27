@@ -2,32 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Application\Services\CharacterProfileService;
-use App\Application\Services\UserCharacterService;
 use App\Providers\AppServiceProvider;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
-use Mockery\Expectation;
-
-beforeEach(function (): void {
-    $auth = $this->mock(UserCharacterService::class);
-    /** @var Expectation $authExp */
-    $authExp = $auth->shouldReceive('isAuthenticated');
-    $authExp->andReturnFalse();
-
-    $profiles = $this->mock(CharacterProfileService::class);
-    /** @var Expectation $profileExp */
-    $profileExp = $profiles->shouldReceive('getProfile');
-    $profileExp->andThrow(new RuntimeException('Blizzard stays out of this test'));
-});
 
 function openSheets(int $count, string $prefix = '', string $ip = '203.0.113.7'): void
 {
     foreach (range(1, $count) as $sheet) {
         test()->withServerVariables(['REMOTE_ADDR' => $ip])
             ->get($prefix.'/character/hyjal/thrall')
-            ->assertNotFound();
+            ->assertOk();
     }
 }
 
@@ -92,10 +77,10 @@ test('visitors behind the reverse proxy are told apart by their forwarded addres
     foreach (range(1, AppServiceProvider::CHARACTER_PAGES_PER_MINUTE) as $sheet) {
         $this->withServerVariables($traefik + ['HTTP_X_FORWARDED_FOR' => '203.0.113.7'])
             ->get('/character/hyjal/thrall')
-            ->assertNotFound();
+            ->assertOk();
     }
 
     $this->withServerVariables($traefik + ['HTTP_X_FORWARDED_FOR' => '198.51.100.4'])
         ->get('/character/hyjal/thrall')
-        ->assertNotFound();
+        ->assertOk();
 });

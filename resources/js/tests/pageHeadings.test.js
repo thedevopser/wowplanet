@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 
 const PAGES_DIR = resolve(__dirname, '../pages');
 // Components that render the h1 of the page that uses them.
-const H1_COMPONENTS = ['DatabasePageHeader', 'EditorialPage', 'AdminPageHeader'];
+const H1_COMPONENTS = ['DatabasePageHeader', 'EditorialPage', 'AdminPageHeader', 'AccessGate'];
 
 const pages = readdirSync(PAGES_DIR).filter((file) => file.endsWith('.vue'));
 

@@ -250,23 +250,3 @@ test('getClassIcons skips failed responses', function (): void {
     expect($icons)->toHaveKey(1);
     expect($icons[1])->toBe('https://icon1.jpg');
 });
-
-// ─── ownsCharacter ──────────────────────────────────────────
-
-test('ownsCharacter is false for a visitor', function (): void {
-    expect(resolve(UserCharacterService::class)->ownsCharacter('hyjal', 'thrall'))->toBeFalse();
-});
-
-test('ownsCharacter recognises a character stored for the account, whatever its case, without calling Blizzard', function (): void {
-    Session::put(playerSession('42', ['characters' => new AccountRoster([
-        new RosterCharacter(1, 'Thrall', 'Hyjal', 'hyjal', 80, 7, 2, 'HORDE'),
-        new RosterCharacter(2, 'Jaina', 'Kirin Tor', 'kirin-tor', 80, 8, 1, 'ALLIANCE'),
-    ])]));
-    $this->mock(BlizzardApiClient::class)->shouldNotReceive('getWithUserToken');
-
-    $userCharacterService = resolve(UserCharacterService::class);
-
-    expect($userCharacterService->ownsCharacter('hyjal', 'thrall'))->toBeTrue()
-        ->and($userCharacterService->ownsCharacter('Kirin-Tor', 'JAINA'))->toBeTrue()
-        ->and($userCharacterService->ownsCharacter('hyjal', 'arthas'))->toBeFalse();
-});
