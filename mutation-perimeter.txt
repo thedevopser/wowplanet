@@ -133,3 +133,14 @@ app/Application/Player/PlayerDataEraser.php
 app/Application/Returns/ReturnsPeriod.php
 app/Application/Returns/ReturnsObjective.php
 app/Application/Returns/ReturnsReportBuilder.php
+
+# Dating an element by the game clients: the first client that holds it, the refusal of a missing
+# expansion, and the single rule that turns evidence into a proposed expansion.
+app/Domain/Services/ClientDating.php
+app/Domain/Services/ExpansionClassifier.php
+
+# What a reclassification would change: the nature of each change, the totals that must add up
+# to the active catalogue, and which filters of the address are kept.
+app/Domain/ValueObjects/ExpansionChange.php
+app/Application/Expansion/ExpansionReportTotals.php
+app/Application/Expansion/ChangesFilter.php

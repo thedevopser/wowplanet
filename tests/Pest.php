@@ -3,6 +3,7 @@
 use App\Application\Player\AccountRoster;
 use App\Application\Player\RosterCharacter;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
+use App\Infrastructure\Expansion\ExpansionEvidenceStore;
 use App\Infrastructure\Reference\ReferenceCatalog;
 use App\Infrastructure\Taxonomy\CollectionTaxonomySnapshot;
 use App\Infrastructure\Taxonomy\TaxonomyEntry;
@@ -144,6 +145,19 @@ function seedCollectionTaxonomy(): void
 function archiveSuccessfulImport(string $finishedAt = '2026-10-11 22:00:00'): void
 {
     ImportHistoryEntry::factory()->create(['status' => 'completed', 'finished_at' => $finishedAt]);
+}
+
+/**
+ * Points the evidence store to a directory of the test: the evidence of the repository is
+ * versioned, and no test may write it. The caller removes the directory.
+ */
+function useTestExpansionEvidence(): string
+{
+    $directory = testTempPath('expansion-evidence');
+    mkdir($directory.'/blizzard', 0o777, true);
+    app()->bind(ExpansionEvidenceStore::class, fn (): ExpansionEvidenceStore => new ExpansionEvidenceStore($directory));
+
+    return $directory;
 }
 
 function useRedisQueue(): void

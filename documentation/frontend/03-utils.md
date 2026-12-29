@@ -94,6 +94,17 @@ Libellés et formats de l'historique des imports : `MODES` nomme les deux modes,
 
 ---
 
+## `expansionReport.js`
+
+Libellés et adresses du rapport des extensions.
+
+- `expansionLabel(value, names)` nomme une extension, « Sans extension » pour `null`, et « Invalide (−3) » pour une valeur qui n'existe pas. `isInvalidExpansion()` reconnaît cette dernière.
+- `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », ou « Aucune preuve ». `clientLabel(version)` retire le build de la version.
+- `shareRoundedUp(part, total)` : une part en pour cent arrondie au centième supérieur, pour que zéro ne s'affiche que s'il ne manque rien.
+- `reportUrl(target)` : l'adresse d'une vue du rapport, sans les valeurs par défaut.
+
+---
+
 ## `contrast.js`
 
 Rapport de contraste selon la formule WCAG 2, en fonctions pures.

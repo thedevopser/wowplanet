@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Application\Expansion\ExpansionReportTotals;
+use App\Application\Expansion\ReportCount;
+use App\Domain\ValueObjects\ClassifiedType;
+use App\Domain\ValueObjects\EvidenceSource;
+
+function questCount(?int $current, int $proposed, int $elements): ReportCount
+{
+    return new ReportCount(
+        ClassifiedType::Quest,
+        $current,
+        $proposed,
+        $proposed === 99 ? EvidenceSource::None : EvidenceSource::Blizzard,
+        $elements,
+    );
+}
+
+function reportTotals(): ExpansionReportTotals
+{
+    return new ExpansionReportTotals([
+        questCount(0, 0, 100),
+        questCount(3, 3, 20),
+        questCount(0, 3, 40),
+        questCount(10, 11, 5),
+        questCount(99, 5, 7),
+        questCount(null, 6, 2),
+        questCount(4, 99, 9),
+        questCount(null, 99, 1),
+        questCount(-3, 11, 3),
+        questCount(-3, 99, 4),
+    ]);
+}
+
+test('the natures of a type add up to its active elements', function (): void {
+    expect(reportTotals()->byType())->toBe([[
+        'type' => 'quest',
+        'active' => 191,
+        'datedByBlizzard' => 177,
+        'unchanged' => 120,
+        'moved' => 45,
+        'firstDated' => 9,
+        'unclassified' => 10,
+        'invalid' => 7,
+        'proposedUnclassified' => 14,
+    ]]);
+});
+
+test('every expansion is counted before and after, the other rows only when they hold something', function (): void {
+    expect(reportTotals()->byExpansion())->toBe([
+        ['expansion' => 0, 'before' => 140, 'after' => 100],
+        ['expansion' => 1, 'before' => 0, 'after' => 0],
+        ['expansion' => 2, 'before' => 0, 'after' => 0],
+        ['expansion' => 3, 'before' => 20, 'after' => 60],
+        ['expansion' => 4, 'before' => 9, 'after' => 0],
+        ['expansion' => 5, 'before' => 0, 'after' => 7],
+        ['expansion' => 6, 'before' => 0, 'after' => 2],
+        ['expansion' => 7, 'before' => 0, 'after' => 0],
+        ['expansion' => 8, 'before' => 0, 'after' => 0],
+        ['expansion' => 9, 'before' => 0, 'after' => 0],
+        ['expansion' => 10, 'before' => 5, 'after' => 0],
+        ['expansion' => 11, 'before' => 0, 'after' => 8],
+        ['expansion' => 99, 'before' => 7, 'after' => 14],
+        ['expansion' => null, 'before' => 3, 'after' => 0],
+        ['expansion' => -3, 'before' => 7, 'after' => 0],
+    ]);
+    expect(new ExpansionReportTotals([questCount(0, 0, 1)])->byExpansion())->toHaveCount(12);
+});
+
+test('the invalid expansions come last, in order', function (): void {
+    $rows = new ExpansionReportTotals([questCount(14, 0, 1), questCount(-3, 0, 1)])->byExpansion();
+
+    expect(array_column(array_slice($rows, 12), 'expansion'))->toBe([-3, 14]);
+});
+
+test('the largest moves come first, six at most, and only moves', function (): void {
+    $totals = new ExpansionReportTotals([
+        questCount(0, 0, 900),
+        questCount(-3, 11, 800),
+        questCount(99, 5, 700),
+        questCount(0, 1, 10),
+        questCount(5, 6, 30),
+        questCount(0, 3, 30),
+        questCount(0, 2, 30),
+        questCount(1, 2, 60),
+        questCount(2, 3, 50),
+        questCount(3, 4, 40),
+    ]);
+
+    expect($totals->largestMoves())->toBe([
+        ['type' => 'quest', 'from' => 1, 'to' => 2, 'elements' => 60],
+        ['type' => 'quest', 'from' => 2, 'to' => 3, 'elements' => 50],
+        ['type' => 'quest', 'from' => 3, 'to' => 4, 'elements' => 40],
+        ['type' => 'quest', 'from' => 0, 'to' => 2, 'elements' => 30],
+        ['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 30],
+        ['type' => 'quest', 'from' => 5, 'to' => 6, 'elements' => 30],
+    ]);
+});
+
+test('a move counts all its sources together', function (): void {
+    $totals = new ExpansionReportTotals([
+        questCount(0, 3, 4),
+        new ReportCount(ClassifiedType::Quest, 0, 3, EvidenceSource::None, 2),
+    ]);
+
+    expect($totals->largestMoves())->toBe([['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 6]])
+        ->and($totals->byType()[0]['datedByBlizzard'])->toBe(4);
+});
+
+test('two opposite moves are never counted as one', function (): void {
+    expect(new ExpansionReportTotals([questCount(1, 11, 5), questCount(11, 1, 4)])->largestMoves())->toBe([
+        ['type' => 'quest', 'from' => 1, 'to' => 11, 'elements' => 5],
+        ['type' => 'quest', 'from' => 11, 'to' => 1, 'elements' => 4],
+    ]);
+});
+
+test('each listed nature gives its number of elements, even when it is empty', function (): void {
+    expect(reportTotals()->listedNatures())->toBe(['moved' => 45, 'invalid' => 7, 'unclassified' => 10])
+        ->and(new ExpansionReportTotals([])->listedNatures())->toBe(['moved' => 0, 'invalid' => 0, 'unclassified' => 0]);
+});

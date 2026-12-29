@@ -111,6 +111,17 @@ Les façons d'obtenir un objet de collection qu'une introduction de liste sait n
 
 Énumération des difficultés de raid, dans les termes que Blizzard envoie (`LFR`, `NORMAL`, `HEROIC`, `MYTHIC`). `fromBlizzard()` refuse une difficulté inconnue par `InvalidWeeklyActivityException` ; `rank()` les ordonne de la plus facile (0) à la plus dure (3).
 
+### Preuves d'extension
+
+Une preuve date un élément du catalogue par les données de Blizzard, indépendamment du catalogue lui-même.
+
+- `ClassifiedType` : les types d'éléments que les preuves datent. Seules les quêtes (`quest`) le sont aujourd'hui.
+- `ClientVersion` : la version complète d'un client, comme `4.4.2.60895`. Sa version majeure donne l'extension (`expansion()`), à un près, pour les clients Retail comme pour les clients Classic. Une version mal formée ou d'une extension inconnue lève `InvalidArgumentException`.
+- `ClientContents` : les identifiants que porte un client.
+- `BlizzardEvidence` : ce que les clients disent d'un élément, soit son premier client (`firstClient()`, méthode `client`), soit rien de décisif (`undecided()`, méthode `undecided`). `EvidenceMethod` énumère ces méthodes.
+- `ExpansionVerdict` : l'extension proposée pour un élément et la source qui la prouve, une `EvidenceSource` (`blizzard`, ou `none` quand rien ne le date).
+- `ExpansionChange` : ce qu'un reclassement ferait à un élément. `between()` tranche dans cet ordre : `invalid` quand l'extension actuelle n'existe pas, `unclassified` quand rien ne le date, `first_dated` quand il n'avait pas d'extension, `moved`, puis `unchanged`. L'ordre garde visible une extension invalide même si l'élément n'est pas daté.
+
 ## Services (`app/Domain/Services/`)
 
 ### `ScoreCalculator`
@@ -186,7 +197,19 @@ Range les sources de la taxonomie curée, écrites en anglais et en quelque troi
 
 ---
 
+### `ClientDating`
+
+Date des identifiants par le premier client qui les porte. Les archives du client Retail commencent à la 7.3.5 : un identifiant déjà présent dans ce premier client majeur ne dit rien de ce qui précède, il est donc cherché dans les clients Classic, chacun figé sur son extension, du plus ancien au plus récent. Sans client Classic, la preuve est `undecided`, jamais Legion par défaut. Une extension absente de la liste des clients lève `IncompleteClientHistoryException` : les identifiants qu'elle a ajoutés seraient sinon datés de l'extension suivante.
+
+### `ExpansionClassifier`
+
+La seule règle de classement : une preuve de Blizzard qui donne une extension l'emporte, et tout le reste est non classé. Ni la zone, ni la catégorie, ni l'extension actuelle n'entrent dans la décision.
+
 ## Exceptions (`app/Domain/Exceptions/`)
+
+### `IncompleteClientHistoryException`
+
+Levée par `ClientDating` quand aucun client d'une extension n'est fourni. `app:expansion-evidence-build` s'arrête sans écrire de fichier.
 
 ### `FavoriteLimitReachedException`
 

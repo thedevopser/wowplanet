@@ -57,6 +57,28 @@ final class WagoClient
         return $body;
     }
 
+    /**
+     * A table of a past client. Only `build` is sent: next to `product`, wago ignores it and
+     * answers 200 with the live client.
+     */
+    public function fetchArchive(string $table, string $build): string
+    {
+        $response = Http::timeout($this->timeout())
+            ->get(sprintf('%s/db2/%s/csv', $this->baseUrl(), $table), ['build' => $build]);
+
+        if (! $response->ok()) {
+            throw DownloadFailedException::archive($table, $build, $response->status());
+        }
+
+        $body = $response->body();
+
+        if (trim($body) === '') {
+            throw DownloadFailedException::empty($table);
+        }
+
+        return $body;
+    }
+
     private function baseUrl(): string
     {
         /** @var string $baseUrl */

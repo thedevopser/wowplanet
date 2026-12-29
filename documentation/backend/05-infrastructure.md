@@ -575,6 +575,20 @@ Un libellé vide est un rangement nul et non une chaîne vide : c'est la distinc
 
 ---
 
+## Preuves d'extension (`app/Infrastructure/Expansion/`)
+
+Les preuves vivent dans `database/data/expansion-evidence/`, versionnées. `manifest.json` épingle les versions de clients, listes `retail` et `classic` séparées, et `blizzard/quest.csv` porte une ligne par quête : identifiant, extension, méthode, version. Le site ne lit que ces fichiers ; seule la commande `app:expansion-evidence-build` va sur le réseau.
+
+- `ExpansionEvidenceStore` lit le manifeste et les preuves (`load()`), et remplace le fichier des quêtes d'un seul coup : une écriture qui échoue laisse l'ancien intact.
+- `LoadedEvidence` : les preuves lues et l'empreinte de ce qui a été lu. `EvidenceFingerprint` calcule cette empreinte, un SHA-256 des fichiers dans l'ordre de leurs chemins, qui rattache un rapport à ses preuves.
+- `BlizzardEvidenceFile` : le format du fichier. À la lecture, chaque ligne est reconstruite depuis sa méthode et sa version puis comparée : une extension qui contredit sa version, un identifiant en double ou en désordre, une fin de fichier coupée sont refusés.
+- `ClientManifest` : les versions de clients du manifeste, chacune complète.
+- `QuestEvidenceBuilder` télécharge la table `QuestV2` de chaque client et la confie à `ClientDating`. `ClientTableIdentifiers` y lit la colonne `ID`, et refuse une table vide ou un identifiant qui n'est pas un nombre.
+
+`UnreadableEvidenceException` nomme le fichier de preuves refusé et sa raison. `InvalidManifestException` dit ce qui manque au manifeste.
+
+---
+
 ## Mappings (`app/Infrastructure/Mappings/`)
 
 ### `FrozenAreaExpansionMap`
@@ -759,7 +773,7 @@ Le disque porte `throw` (`config/filesystems.php`), contrairement au disque `loc
 
 ### `WagoClient`
 
-Frontière wago.tools. `liveBuild()` lit la version LIVE sur `/api/builds`, `fetch()` télécharge une table sur `/db2/{table}/csv`. Le produit est épinglé sur `wow` dans les deux cas : sans lui, wago sert son dernier build tous produits confondus, souvent un PTR dont la localisation française est incomplète.
+Frontière wago.tools. `liveBuild()` lit la version LIVE sur `/api/builds`, `fetch()` télécharge une table sur `/db2/{table}/csv`. Le produit est épinglé sur `wow` dans les deux cas : sans lui, wago sert son dernier build tous produits confondus, souvent un PTR dont la localisation française est incomplète. `fetchArchive()` télécharge une table d'un ancien client, désigné par sa version complète et sans produit : les clients Classic n'appartiennent pas à `wow`, et la version suffit à les désigner.
 
 ### `RaceMask`
 
@@ -833,8 +847,8 @@ Toutes descendent de `ReferenceSyncException`, ce qui permet à la commande de r
 | Exception | Levée quand |
 |---|---|
 | `BuildUnavailableException` | wago ne rend pas de version pour le produit configuré. |
-| `DownloadFailedException` | Téléchargement refusé, ou corps vide. |
-| `MalformedSourceException` | Fichier servi sans ligne d'en-tête. |
+| `DownloadFailedException` | Téléchargement refusé, corps vide, ou version de client que wago n'a pas archivée. |
+| `MalformedSourceException` | Fichier servi sans ligne d'en-tête, sans ligne de données, ou avec un identifiant qui n'est pas un nombre. |
 | `MissingColumnException` | Une colonne déclarée a disparu de la source. |
 | `TruncatedSourceException` | Volumétrie effondrée sous la moitié du dernier chargement. |
 | `UnknownTableException` | `--table` désigne une table absente du catalogue. |

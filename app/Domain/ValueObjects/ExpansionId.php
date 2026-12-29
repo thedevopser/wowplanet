@@ -62,6 +62,11 @@ readonly class ExpansionId
         }
     }
 
+    public static function exists(int $value): bool
+    {
+        return array_key_exists($value, self::SLUG_MAP);
+    }
+
     // @pest-mutate-ignore
     private const array SLUG_MAP = [
         self::CLASSIC => 'classic',

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExpansionsController;
 use App\Http\Controllers\Admin\HealthController;
 use App\Http\Controllers\Admin\HistoryController;
 use App\Http\Controllers\Admin\ImportsController;
@@ -62,6 +63,7 @@ Route::middleware(['throttle:admin', 'admin'])->prefix('admin')->group(function 
     Route::get('/imports', [ImportsController::class, 'page']);
     Route::get('/reference', [ReferenceController::class, 'page']);
     Route::get('/taxonomy', [TaxonomyController::class, 'page']);
+    Route::get('/expansions', [ExpansionsController::class, 'page']);
     Route::get('/health', [HealthController::class, 'page']);
     Route::get('/history', [HistoryController::class, 'page']);
     // Déclarée avant la route à paramètre, qui prendrait sinon « compare » pour un jobId.

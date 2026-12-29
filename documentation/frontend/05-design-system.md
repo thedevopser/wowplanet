@@ -82,7 +82,7 @@ Modifier une valeur sans respecter ces seuils fait échouer `make test-js`.
 
 ### Accessibilité vérifiée par axe
 
-Les pages principales (accueil, fiche, hub, catalogue et montures, PvP, FAQ, 404, santé et taxonomie de l'administration) ont chacune un test qui les passe à [axe](https://github.com/dequelabs/axe-core) par `vitest-axe`, avec `expectNoAxeViolations()` de `resources/js/tests/axe.js`. Le test échoue en listant chaque règle enfreinte et l'élément fautif. Deux exclusions : `color-contrast`, que happy-dom ne sait pas calculer et que couvre le test des tokens ci-dessus ; et, pour une page montée seule, les règles de points de repère, vérifiées une fois sur `AppLayout` avec l'option `{ landmarks: true }`. Une nouvelle page principale reçoit le même test.
+Les pages principales (accueil, fiche, hub, catalogue et montures, PvP, FAQ, 404, santé, taxonomie et extensions de l'administration) ont chacune un test qui les passe à [axe](https://github.com/dequelabs/axe-core) par `vitest-axe`, avec `expectNoAxeViolations()` de `resources/js/tests/axe.js`. Le test échoue en listant chaque règle enfreinte et l'élément fautif. Deux exclusions : `color-contrast`, que happy-dom ne sait pas calculer et que couvre le test des tokens ci-dessus ; et, pour une page montée seule, les règles de points de repère, vérifiées une fois sur `AppLayout` avec l'option `{ landmarks: true }`. Une nouvelle page principale reçoit le même test.
 
 ### Couleurs de marque
 

@@ -123,6 +123,18 @@ La sortie rend, par collection, le nombre d'entrées à arbitrer sur le total du
 
 ---
 
+## `app:expansion-evidence-build`
+
+Construit les preuves d'extension des quêtes depuis les anciens clients de Blizzard.
+
+**Signature** : `app:expansion-evidence-build`, **Classe** : `ExpansionEvidenceBuildCommand`
+
+La commande lit `database/data/expansion-evidence/manifest.json`, télécharge la table des quêtes de chaque client listé sur wago.tools et réécrit `blizzard/quest.csv`. Elle ne lit ni la base ni le catalogue : le même manifeste rend le même fichier, à l'octet près, sur n'importe quelle machine. Un téléchargement refusé, une table vide ou une extension absente du manifeste l'arrête, et le fichier précédent reste en place.
+
+Elle se lance à la main, à la sortie d'une extension ou d'une nouvelle version de client : ajouter la version au manifeste, relancer, relire le diff, puis commiter les deux fichiers.
+
+---
+
 ## `coverage:crap`
 
 Liste les méthodes dont le CRAP dépasse un seuil, lues dans un rapport clover de PHPUnit.
