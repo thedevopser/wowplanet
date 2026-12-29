@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\HealthController;
 use App\Http\Controllers\Admin\HistoryController;
 use App\Http\Controllers\Admin\ImportsController;
 use App\Http\Controllers\Admin\ReferenceController;
+use App\Http\Controllers\Admin\ReturnsController;
 use App\Http\Controllers\Admin\TaxonomyController;
 use App\Http\Controllers\Admin\ToolsController;
 use App\Http\Controllers\AuthController;
@@ -57,6 +58,7 @@ Route::permanentRedirect('/class-stats', '/mon-compte/classes');
 
 Route::middleware(['throttle:admin', 'admin'])->prefix('admin')->group(function (): void {
     Route::get('/', [DashboardController::class, 'page']);
+    Route::get('/returns', [ReturnsController::class, 'page']);
     Route::get('/imports', [ImportsController::class, 'page']);
     Route::get('/reference', [ReferenceController::class, 'page']);
     Route::get('/taxonomy', [TaxonomyController::class, 'page']);

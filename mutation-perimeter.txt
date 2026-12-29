@@ -127,3 +127,9 @@ app/Application/Player/RememberedLoginRegistry.php
 app/Application/Player/ErasureConfirmation.php
 app/Application/Player/PlayerCacheKeys.php
 app/Application/Player/PlayerDataEraser.php
+
+# Returning players: the twelve months and their ninety-day windows, the thresholds, and what is
+# unmeasured, at zero, still running or underestimated.
+app/Application/Returns/ReturnsPeriod.php
+app/Application/Returns/ReturnsObjective.php
+app/Application/Returns/ReturnsReportBuilder.php

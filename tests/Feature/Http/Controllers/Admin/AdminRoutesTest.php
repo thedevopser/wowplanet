@@ -9,6 +9,7 @@ use Tests\TestCase;
 
 dataset('admin pages', [
     'dashboard' => ['/admin'],
+    'returns' => ['/admin/returns'],
     'imports' => ['/admin/imports'],
     'reference' => ['/admin/reference'],
     'health' => ['/admin/health'],

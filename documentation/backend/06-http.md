@@ -276,13 +276,14 @@ C'est ce qui explique que `documentation/` reste en français seul : elle n'est 
 
 ## Controllers d'administration (`app/Http/Controllers/Admin/`)
 
-Le panneau est découpé en sept sous-pages Inertia, une par domaine. Chaque contrôleur a une méthode `page()` qui rend son composant, et l'historique en a deux de plus, pour le détail et la comparaison, sans garde interne : le groupe de routes porte `throttle:admin` et le middleware `admin`, qui redirige vers l'accueil un visiteur non administrateur.
+Le panneau est découpé en huit sous-pages Inertia, une par domaine. Chaque contrôleur a une méthode `page()` qui rend son composant, et l'historique en a deux de plus, pour le détail et la comparaison, sans garde interne : le groupe de routes porte `throttle:admin` et le middleware `admin`, qui redirige vers l'accueil un visiteur non administrateur.
 
 Le panneau a son propre limiteur, `admin`, à 180 requêtes par minute et par session, là où le reste du site connecté s'en tient à 30. Le suivi d'un import interroge le serveur chaque seconde : sous le limiteur commun, trente secondes de suivi épuisaient le budget de la session et fermaient tout le panneau en 429. Le plafond couvre une minute de suivi, un second onglet et la navigation. Pages et endpoints du panneau partagent ce même compteur.
 
 | Contrôleur | Route | Composant | Contenu |
 |---|---|---|---|
 | `DashboardController` | `GET /admin` | `AdminDashboardPage` | Tableau de bord. Passe `pendingTaxonomy`, le nombre d'entrées de collection restant à arbitrer, et `buildStatus` **en prop différée** — la comparaison des builds coûte jusqu'à deux requêtes sortantes, et un amont lent doit retarder un bandeau, jamais le panneau. |
+| `ReturnsController` | `GET /admin/returns` | `AdminReturnsPage` | Retours des joueurs. Passe `returns`, le rapport de `ReturnsReport` sur douze mois, ou `{ state: 'empty' }` tant qu'aucune visite n'est enregistrée. Une requête en échec (`QueryException`) est journalisée au niveau `error` et rend `{ state: 'unavailable' }` au lieu d'une 500 ; toute autre exception remonte. |
 | `ImportsController` | `GET /admin/imports` | `AdminImportsPage` | Lancement et suivi des imports. Passe `entities`, l'inventaire des sept entités de catalogue. |
 | `ReferenceController` | `GET /admin/reference` | `AdminReferencePage` | Socle de référence et fichiers téléchargés. |
 | `HealthController` | `GET /admin/health` | `AdminHealthPage` | Diagnostic de l'application. Passe `health`, le rapport de `HealthReport` : services, quota Blizzard, queue et jobs échoués, volumétries, erreurs récentes. Chaque section porte son statut, et une section qu'on n'a pas pu mesurer rend `unavailable` au lieu de faire tomber la page. |
@@ -306,7 +307,7 @@ Ces routes se déclarent avant la route catch-all de `routes/web.php`, qui avale
 
 ### `EnsureIsAdmin`
 
-Alias `admin`. Demande `CurrentPlayer::isAdmin()` : le drapeau `is_admin` que le callback OAuth pose en session, valable seulement pour un joueur identifié. Au refus, la réponse dépend de ce que la requête attend : un 403 JSON pour un appel XHR, une redirection vers l'accueil pour une visite de page, avec le message flash d'erreur `REFUSAL_MESSAGE` que l'accueil affiche en toast. Utilisé sur les routes `/api/admin/*` et sur les sept pages `/admin`.
+Alias `admin`. Demande `CurrentPlayer::isAdmin()` : le drapeau `is_admin` que le callback OAuth pose en session, valable seulement pour un joueur identifié. Au refus, la réponse dépend de ce que la requête attend : un 403 JSON pour un appel XHR, une redirection vers l'accueil pour une visite de page, avec le message flash d'erreur `REFUSAL_MESSAGE` que l'accueil affiche en toast. Utilisé sur les routes `/api/admin/*` et sur les huit pages `/admin`.
 
 ### `EnsureOwnsCharacter`
 

@@ -78,6 +78,16 @@ Utilisé par `AdminReferencePage.vue` et `admin/ReferenceFileList.vue`, où l'es
 
 ---
 
+## `monthlyColumns.js`
+
+Calculs du graphique des retours (`admin/MonthlyColumnsChart.vue`), sans rendu.
+
+- `columnScale(values, goodThreshold)` : le haut de l'axe, soit la plus grande valeur ou le seuil bon augmenté de 15 %, et au plus quatre graduations entières.
+- `areCrowded(positions)` : vrai quand deux repères sont à moins de trois mois l'un de l'autre.
+- `spreadLabels(heights, gap)` : relève les étiquettes qui se chevaucheraient, la plus basse restant en place.
+
+---
+
 ## `importHistory.js`
 
 Libellés et formats de l'historique des imports : `MODES` nomme les deux modes, `triggerLabel()` nomme la console et laisse tout autre déclencheur tel que le serveur l'a enregistré, `formatHistoryDate()` date à la minute, et `formatSigned()` signe un écart de volume avec le vrai signe moins, qu'on ne confond pas avec un tiret.
