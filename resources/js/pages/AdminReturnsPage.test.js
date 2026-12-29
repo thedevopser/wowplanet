@@ -72,6 +72,12 @@ describe('AdminReturnsPage', () => {
         expect(wrapper.findAll('[data-objective]')).toHaveLength(3);
     });
 
+    it('marks the same milestones on every objective', async () => {
+        const wrapper = await mountPage({ ...measured(), milestones: [{ month: '2027-04', label: 'admin.returns.milestone.missing' }] });
+
+        expect(wrapper.findAll('[data-objective] [data-milestone]')).toHaveLength(3);
+    });
+
     it('only says that nothing is measured yet before the first visit', async () => {
         const wrapper = await mountPage({ state: 'empty' });
 

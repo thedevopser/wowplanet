@@ -33,6 +33,7 @@
                 :key="objective.key"
                 :objective="objective"
                 :measured-since="returns.measuredSince"
+                :milestones="returns.milestones"
             />
         </template>
     </div>

@@ -11,6 +11,15 @@
         </ul>
         <p v-if="hasUnmeasuredMonth" class="mt-1 text-sm text-muted">{{ $t('admin.returns.since', { month: formatMonth(measuredSince) }) }}</p>
 
+        <MonthlyColumnsChart
+            class="mt-4"
+            :title="$t(`admin.returns.${objective.key}.title`)"
+            :months="objective.months"
+            :thresholds="objective.thresholds"
+            :baseline="objective.baseline"
+            :milestones="milestones"
+        />
+
         <Button
             variant="ghost"
             size="sm"
@@ -34,15 +43,20 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="entry in measuredMonths" :key="entry.month" class="border-b border-default align-top last:border-0">
-                        <th scope="row" class="py-2 pr-4 text-left font-normal text-default">
-                            {{ formatMonth(entry.month) }}<template v-if="entry.status === 'current'"> ({{ $t('admin.returns.current_month') }})</template>
-                        </th>
-                        <td class="py-2 pr-4 tabular-nums text-default">
-                            {{ `${formatNumber(entry.value)} ` }}<small v-if="entry.partialWindow" class="whitespace-nowrap text-sm text-muted">({{ $t('admin.returns.okr2.underestimated') }})</small>
-                        </td>
-                        <td class="whitespace-nowrap py-2 text-default">{{ $t(`admin.returns.reached.${entry.reached}`) }}</td>
-                    </tr>
+                    <template v-for="entry in measuredMonths" :key="entry.month">
+                        <tr class="border-t border-default align-top">
+                            <th scope="row" class="py-2 pr-4 text-left font-normal text-default">
+                                {{ formatMonth(entry.month) }}<template v-if="entry.status === 'current'"> ({{ $t('admin.returns.current_month') }})</template>
+                            </th>
+                            <td class="py-2 pr-4 tabular-nums text-default">
+                                {{ `${formatNumber(entry.value)} ` }}<small v-if="entry.partialWindow" class="whitespace-nowrap text-sm text-muted">({{ $t('admin.returns.okr2.underestimated') }})</small>
+                            </td>
+                            <td class="whitespace-nowrap py-2 text-default">{{ $t(`admin.returns.reached.${entry.reached}`) }}</td>
+                        </tr>
+                        <tr v-for="milestone in milestonesOf(entry.month)" :key="milestone.label">
+                            <td colspan="3" class="pb-2 text-muted">{{ $t('admin.returns.milestone.row', { label: $t(milestone.label) }) }}</td>
+                        </tr>
+                    </template>
                 </tbody>
             </table>
             <p v-if="expanded && hasPartialWindow" data-role="partial-window" class="mt-2 text-sm text-muted">{{ $t('admin.returns.okr2.partial_window') }}</p>
@@ -55,11 +69,13 @@ import { computed, ref, useId } from 'vue';
 import { ChevronDown, ChevronUp } from 'lucide-vue-next';
 import Button from '../ui/Button.vue';
 import Icon from '../ui/Icon.vue';
+import MonthlyColumnsChart from './MonthlyColumnsChart.vue';
 import { useLocaleFormat } from '../../composables/useLocaleFormat';
 
 const props = defineProps({
     objective: { type: Object, required: true },
     measuredSince: { type: String, required: true },
+    milestones: { type: Array, required: true },
 });
 
 const { formatNumber, formatDay, formatMonth } = useLocaleFormat();
@@ -72,4 +88,6 @@ const measuredMonths = computed(() => props.objective.months.filter((entry) => e
 const hasUnmeasuredMonth = computed(() => measuredMonths.value.length < props.objective.months.length);
 const hasPartialWindow = computed(() => measuredMonths.value.some((entry) => entry.partialWindow));
 const hasNoLogin = computed(() => props.objective.key === 'okr3' && measuredMonths.value.every((entry) => entry.value === 0));
+
+const milestonesOf = (month) => props.milestones.filter((milestone) => milestone.month === month);
 </script>

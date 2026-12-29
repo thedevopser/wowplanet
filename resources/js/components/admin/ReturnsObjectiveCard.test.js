@@ -29,7 +29,7 @@ const logins = (...values) => returning({
     months: [unmeasured('2027-01'), ...values.map((value, index) => complete(`2027-0${index + 2}`, value, 'below'))],
 });
 
-const mountCard = (objective = returning()) => mountWithPlugins(ReturnsObjectiveCard, { props: { objective, measuredSince: '2027-02' } });
+const mountCard = (objective = returning(), milestones = []) => mountWithPlugins(ReturnsObjectiveCard, { props: { objective, measuredSince: '2027-02', milestones } });
 
 const openValues = async (wrapper) => {
     await wrapper.get('button').trigger('click');
@@ -110,6 +110,23 @@ describe('ReturnsObjectiveCard', () => {
         const wrapper = await mountCard(returning({ months: [complete('2027-02', 0, 'below')] }));
 
         expect(wrapper.text()).not.toContain('Aucune connexion');
+    });
+
+    it('draws the objective above its values', async () => {
+        const wrapper = await mountCard();
+
+        expect(wrapper.get('svg[role="img"]').attributes('aria-label')).toContain('Comptes qui reviennent, douze derniers mois. mars 2027, dernier mois complet : 7.');
+    });
+
+    it('names under its month, on the whole width of the table, the feature that went live', async () => {
+        const rows = await openValues(await mountCard(returning(), [
+            { month: '2027-03', label: 'admin.returns.milestone.missing' },
+            { month: '2027-04', label: 'admin.returns.milestone.last_visit' },
+            { month: '2025-01', label: 'admin.returns.milestone.missing' },
+        ]));
+
+        expect(rows.map(([month]) => month)).toEqual(['février 2027', 'mars 2027', 'repère « Manquantes »', 'avril 2027 (en cours)', 'repère « Dernière visite »']);
+        expect(rows[2]).toHaveLength(1);
     });
 
     it('shows no accessibility violation that axe can detect, values unfolded', async () => {
