@@ -131,6 +131,25 @@ Le jour est ensuite retenu en session par `CurrentPlayer`, et les autres pages d
 
 ---
 
+## Retours des joueurs : `app/Application/Returns/`
+
+`/admin/returns` dit, mois par mois, si les joueurs reviennent. `ReturnsReport::measure()` lit `player_visit_days` et `player_logins` à chaque affichage, sans appel à Blizzard et sans cache : un chiffre en cache survivrait à la suppression d'un joueur qu'il compte.
+
+| Objectif | `ReturnsObjective` | Ce qui compte | Passable | Bon |
+|---|---|---|---|---|
+| Comptes qui reviennent | `ReturningAccounts` (`okr1`) | au moins deux jours de visite distincts dans le mois | 5 | 12 |
+| Comptes actifs | `ActiveAccounts` (`okr2`) | une visite dans les 90 jours qui finissent le dernier jour du mois, ou aujourd'hui pour le mois en cours ; référence de 42 comptes au 26/12/2026 | 50 | 65 |
+| Connexions depuis la base | `DatabaseLogins` (`okr3`) | une connexion d'origine `database` et de déclencheur `login`, au mois de Paris | 5 | 15 |
+
+- `ReturnsPeriod` porte les douze mois, du onzième mois précédent au mois en cours, et la fenêtre de 90 jours de chacun.
+- `ReturnsQueries` est la seule classe qui touche la base. Elle écarte le compte `ADMIN_BNET_ID` des trois comptages. Rien n'écarte un joueur supprimé : ses lignes sont parties en cascade.
+- `ReturnsReportBuilder` transforme les comptes bruts en rapport, sans accès à la base : statut de chaque mois (`MonthStatus`), seuil atteint (`ReachedThreshold`), dernier mois complet et son écart, fenêtre incomplète. Le front n'en recalcule rien.
+- `ReturnsMilestone::declared()` liste les mois de mise en ligne à repérer. La pull request qui livre la fonctionnalité y ajoute le sien.
+
+La mesure commence au mois de la première visite enregistrée, administrateur compris. Avant lui, un mois est « sans mesure » et sa valeur est nulle ; à partir de lui, un mois sans ligne vaut 0. Une fenêtre de 90 jours ouverte avant ce mois sous-estime les comptes actifs : `partialWindow` le signale.
+
+---
+
 ## Jeton expiré et actualisation
 
 Un jeton échu ou absent ne déconnecte pas le joueur et ne le renvoie jamais de lui-même vers Battle.net. Le compte reste servi :

@@ -21,6 +21,11 @@ describe('StatTile', () => {
         expect(mountTile({ value: 87, suffix: '%' }).find('dd').text()).toContain('87\u202f%');
     });
 
+    it('says under the value what it covers, only when told', () => {
+        expect(mountTile({ note: 'mars 2027, dernier mois complet' }).get('[data-stat-note]').text()).toBe('mars 2027, dernier mois complet');
+        expect(mountTile().find('[data-stat-note]').exists()).toBe(false);
+    });
+
     it('has no variation unless given one', () => {
         expect(mountTile().find('[data-stat-delta]').exists()).toBe(false);
     });

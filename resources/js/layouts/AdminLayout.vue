@@ -23,13 +23,16 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import { useTranslate } from '../composables/useTranslate';
 
 const page = usePage();
+const t = useTranslate();
 
 const currentPath = computed(() => page.url.split('?')[0]);
 
 const sections = [
     { path: '/admin', label: 'Tableau de bord', exact: true },
+    { path: '/admin/returns', label: t('admin.returns.nav') },
     { path: '/admin/imports', label: 'Imports' },
     { path: '/admin/history', label: 'Historique' },
     { path: '/admin/reference', label: 'Socle de référence' },

@@ -21,12 +21,12 @@ const activeLink = wrapper => wrapper.findAll('a').find(a => a.attributes('aria-
 beforeEach(() => vi.clearAllMocks());
 
 describe('AdminLayout', () => {
-    it('links to the seven sections of the panel', async () => {
+    it('links to the eight sections of the panel', async () => {
         const wrapper = await mountLayout();
 
         const targets = wrapper.findAll('nav a').map(a => a.attributes('href'));
 
-        expect(targets).toEqual(['/admin', '/admin/imports', '/admin/history', '/admin/reference', '/admin/taxonomy', '/admin/health', '/admin/tools']);
+        expect(targets).toEqual(['/admin', '/admin/returns', '/admin/imports', '/admin/history', '/admin/reference', '/admin/taxonomy', '/admin/health', '/admin/tools']);
     });
 
     it('renders the page inside the layout', async () => {
@@ -37,6 +37,7 @@ describe('AdminLayout', () => {
 
     it.each([
         ['/admin', 'Tableau de bord'],
+        ['/admin/returns', 'Retours'],
         ['/admin/imports', 'Imports'],
         ['/admin/history', 'Historique'],
         ['/admin/history/job-1', 'Historique'],

@@ -21,3 +21,9 @@ describe.each(ADMINISTRATION)('%s', (file) => {
         expect(readFileSync(resolve(ROOT, file), 'utf8')).not.toMatch(LEGACY_PALETTE);
     });
 });
+
+describe.each(vueFiles('pages', (file) => file.startsWith('Admin')))('%s', (file) => {
+    it('sits in the administration layout, itself in the one of the site', () => {
+        expect(readFileSync(resolve(ROOT, file), 'utf8')).toMatch(/layout: \[AppLayout, AdminLayout\]/);
+    });
+});
