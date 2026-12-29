@@ -174,6 +174,8 @@ La directive doit être la dernière chose sur sa ligne. Le plugin lit ce qui la
 
 Ce sont les tests qui protègent ces valeurs, pas la mutation : `ScoreCalculatorTest` vérifie par exemple que les poids somment à 1, et les calculs du score assertent leurs effets. Une constante ajoutée au périmètre sans la directive se voit tout de suite, par des mutants non couverts sur sa ligne.
 
+Le `true` d'un `match (true)` est parfois compté comme un mutant non couvert, alors que les tests vérifient chaque branche : c'est le cas dans `CharacterSheetGate` et `ReturnsObjective`. Il se justifie par écrit et ne demande pas de test supplémentaire, une fois vérifié que chaque branche a le sien.
+
 ---
 
 ## La suite en parallèle
