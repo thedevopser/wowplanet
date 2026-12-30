@@ -25,27 +25,30 @@ const NAMES = {
 const KNOWN = Array.from({ length: 12 }, (_, index) => String(index));
 
 const item = (overrides = {}) => ({
-    type: 'quest', id: 25205, name: 'Le loup et le kodo', current: 0, proposed: 3, source: 'blizzard', method: 'client', version: '4.4.2.60895', arrival: null, wowheadId: 25205, ...overrides,
+    type: 'quest', id: 25205, name: 'Le loup et le kodo', current: 0, proposed: 3, source: 'blizzard', method: 'client', version: '4.4.2.60895', blizzard: 3, attPatch: null, att: null, arrival: null, wowheadId: 25205, ...overrides,
 });
 
 const base = () => ({
     view: 'summary',
     expansionNames: NAMES,
-    report: { id: 7, createdAt: '2026-12-29T18:40:00', fingerprint: '3f9a21c8', missingTypes: [] },
-    totals: { active: 95237, datedByBlizzard: 89489, moved: 4791, proposedUnclassified: 5748 },
+    report: { id: 7, createdAt: '2026-12-29T18:40:00', fingerprint: '3f9a21c8', missingTypes: [], hasSample: true },
+    totals: { active: 95237, moved: 5124, proposedUnclassified: 28 },
     summary: null,
     changes: null,
+    disagreements: null,
+    draenorLegion: null,
+    sample: null,
 });
 
 const figures = (overrides = {}) => ({
-    active: 0, datedByBlizzard: 0, unchanged: 0, moved: 0, firstDated: 0, unclassified: 0, invalid: 0, proposedUnclassified: 0, ...overrides,
+    active: 0, unchanged: 0, moved: 0, firstDated: 0, unclassified: 0, invalid: 0, proposedUnclassified: 0, ...overrides,
 });
 
 const onSummary = () => ({
     ...base(),
     summary: {
         types: [
-            { type: 'quest', ...figures({ active: 22148, datedByBlizzard: 18628, unchanged: 14587, moved: 4037, unclassified: 3519, invalid: 5, proposedUnclassified: 3520 }) },
+            { type: 'quest', ...figures({ active: 22148, unchanged: 14587, moved: 4037, unclassified: 3519, invalid: 5, proposedUnclassified: 3520 }) },
             { type: 'achievement', ...figures({ active: 8706, unchanged: 3000 }) },
             { type: 'appearance', ...figures({ active: 49464, firstDated: 48817, unclassified: 647, proposedUnclassified: 647 }) },
             { type: 'mount', ...figures({ active: 1687 }) },
@@ -83,9 +86,61 @@ const withoutReport = () => ({ ...base(), report: null, totals: null });
 const mountPage = (props = onSummary()) => mountWithPlugins(AdminExpansionsPage, { props });
 const produceButton = (wrapper) => wrapper.get('[data-action="produce"]');
 const tabNamed = (wrapper, name) => wrapper.findAll('[role="tab"]').find((tab) => tab.text() === name);
+// The texts of an element, one space between two of them whatever the markup.
+const spaced = (wrapper) => {
+    const walker = document.createTreeWalker(wrapper.element, NodeFilter.SHOW_TEXT);
+    const texts = [];
+
+    while (walker.nextNode()) {
+        texts.push(walker.currentNode.textContent);
+    }
+
+    return texts.join(' ').replace(/\s+/g, ' ').trim();
+};
 const visitedUrl = () => visit.mock.calls.at(-1)[0];
 
-beforeEach(() => vi.clearAllMocks());
+const paging = (overrides = {}) => ({ total: 1, page: 1, pageCount: 1, perPage: 50, ...overrides });
+
+const onDisagreements = (overrides = {}) => ({
+    ...base(),
+    view: 'disagreements',
+    disagreements: {
+        type: null,
+        counts: { quest: 89, achievement: 322, appearance: 3703, mount: 79, pet: 0, recipe: 159 },
+        items: [
+            item({ proposed: 2, blizzard: 2, version: '3.4.5.63697', attPatch: 40003, att: 3 }),
+            item({ type: 'recipe', id: 100, name: 'Sabre', proposed: 0, source: 'tier', blizzard: 7, version: '8.0.1.26926', attPatch: 90001, att: 8, wowheadId: 3000 }),
+        ],
+        ...paging({ total: 4352, pageCount: 88 }),
+        ...overrides,
+    },
+});
+
+const compared = (id, att, byIdentifier) => item({ type: 'achievement', id, name: `Haut fait ${id}`, proposed: att ?? 99, source: att === null ? 'none' : 'att', attPatch: att === null ? null : (att + 1) * 10000 + 3, att, blizzard: null, byIdentifier, isSame: att === byIdentifier });
+
+const onDraenorLegion = (overrides = {}) => ({
+    ...base(),
+    view: 'draenor-legion',
+    draenorLegion: {
+        scope: 'different',
+        counts: { same: 684, other: 12, neither: 11 },
+        items: [compared(10397, 6, 5), compared(10398, 6, 6), compared(10401, null, 6)],
+        ...paging({ total: 23 }),
+        ...overrides,
+    },
+});
+
+const SAMPLED = ['quest', 'achievement', 'appearance', 'mount', 'pet', 'recipe'];
+const sampled = SAMPLED.flatMap((type) => Array.from({ length: 10 }, (_, index) => ({
+    type, id: index + 1, name: `${type} ${index + 1}`, proposed: 3, source: type === 'recipe' ? 'tier' : 'att', method: null, version: null, attPatch: 40003, wowheadId: index + 1,
+})));
+
+const onSample = (overrides = {}) => ({ ...base(), view: 'sample', sample: { type: 'quest', items: sampled, ...overrides } });
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+});
 
 describe('AdminExpansionsPage', () => {
     it('gives the date of the report and its evidence, and offers a new one', async () => {
@@ -96,50 +151,47 @@ describe('AdminExpansionsPage', () => {
         expect(produceButton(wrapper).text()).toBe('Produire un nouveau rapport');
     });
 
-    it('leads with what Blizzard dates, what would move and what stays unclassified', async () => {
-        const tiles = (await mountPage()).findAll('[data-tile]').map((tile) => tile.text().replace(/\s/g, ' '));
+    it('leads with the share that is proved, the share that is not and what would move', async () => {
+        const tiles = (await mountPage()).findAll('[data-tile]').map(spaced);
 
-        expect(tiles).toHaveLength(3);
-        expect(tiles[0]).toContain('Datés par Blizzard');
-        expect(tiles[0]).toContain('89 489');
-        expect(tiles[0]).toContain('sur 95 237 éléments');
-        expect(tiles[1]).toContain('Déplacés');
-        expect(tiles[2]).toContain('5 748');
-        expect(tiles[2]).toContain('sans ATT');
+        expect(tiles).toEqual([
+            'Origine vérifiable 99,97 % objectif : 99 %',
+            'Non classés 0,03 % 28 éléments · arrêt au-delà de 1 %',
+            'Changeraient d’extension 5 124 sur 95 237 éléments actifs',
+        ]);
     });
 
-    it('warns on every tab that the report still lacks its second source', async () => {
-        for (const props of [onSummary(), onChanges()]) {
-            const notice = (await mountPage(props)).get('[data-role="partial"]').text().replace(/\s+/g, ' ');
+    it.each([
+        [2, 'Objectif non tenu', 'Arrêt', true],
+        [1, 'objectif : 99 %', 'arrêt au-delà de 1 %', false],
+    ])('with %i unclassified out of 100, says « %s » and « %s »', async (proposedUnclassified, verifiable, unclassified, isStop) => {
+        const props = onSummary();
+        props.totals = { active: 100, moved: 0, proposedUnclassified };
+        const notes = (await mountPage(props)).findAll('[data-stat-note]');
 
-            expect(notice).toContain('Rapport partiel');
-            expect(notice).toContain('5 748 éléments attendent la deuxième source (ATT)');
-            expect(notice).toContain('Ne pas s’en servir pour reclasser.');
-        }
+        expect(spaced(notes[0])).toContain(verifiable);
+        expect(spaced(notes[1])).toContain(unclassified);
+        expect(notes.slice(0, 2).map((note) => note.classes().includes('text-danger'))).toEqual([isStop, isStop]);
     });
 
-    it('does not call partial a report that classifies everything, nor an absent one', async () => {
-        const complete = onSummary();
-        complete.totals.proposedUnclassified = 0;
-
-        expect((await mountPage(complete)).find('[data-role="partial"]').exists()).toBe(false);
-        expect((await mountPage(withoutReport())).find('[data-role="partial"]').exists()).toBe(false);
+    it('no longer calls the report partial', async () => {
+        expect((await mountPage()).text()).not.toContain('Rapport partiel');
     });
 
-    it('only offers the tabs of what the report holds', async () => {
-        expect((await mountPage()).findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Synthèse', 'Écarts']);
+    it('offers the five tabs', async () => {
+        expect((await mountPage()).findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Synthèse', 'Écarts', 'Désaccords', 'Draenor ou Légion', 'Échantillon']);
     });
 
     it('sums each type and the whole base up by nature, then a type by expansion before and after', async () => {
         const wrapper = await mountPage();
         const cells = (row) => row.findAll('th, td').map((cell) => cell.text().replace(/\s/g, ' '));
 
-        expect(cells(wrapper.get('[data-type="quest"]'))).toEqual(['Quêtes', '22 148', '14 587', '4 037', '0', '3 519 (15,90 %)', '5']);
+        expect(cells(wrapper.get('[data-type="quest"]'))).toEqual(['Quêtes', '22 148', '14 587', '4 037', '0', '3 519 (15,90 %)', '5', '84,10 %']);
 
         expect(wrapper.findAll('[data-type]').map((row) => row.get('th').text())).toEqual([
             'Quêtes', 'Hauts faits', 'Garde-robe', 'Montures', 'Mascottes', 'Recettes', 'Base entière',
         ]);
-        expect(cells(wrapper.get('[data-type="whole"]'))).toEqual(['Base entière', '95 237', '28 629', '4 791', '56 064', '5 747 (6,04 %)', '5']);
+        expect(cells(wrapper.get('[data-type="whole"]'))).toEqual(['Base entière', '95 237', '28 629', '4 791', '56 064', '5 747 (6,04 %)', '5', '93,96 %']);
 
         const rows = wrapper.findAll('[data-expansion]').map((row) => cells(row).slice(0, 4));
 
@@ -423,10 +475,225 @@ describe('AdminExpansionsPage', () => {
         expect(wrapper.text()).toContain('Aucun rapport produit');
     });
 
-    it.each([['the summary', onSummary()], ['the changes', onChanges()], ['no report', withoutReport()]])(
+    it.each([
+        ['the summary', onSummary()], ['the changes', onChanges()], ['the disagreements', onDisagreements()],
+        ['Draenor or Legion', onDraenorLegion()], ['the sample', onSample()], ['no report', withoutReport()],
+    ])(
         'shows no accessibility violation that axe can detect on %s',
         async (_, props) => {
             await expectNoAxeViolations((await mountPage(props)).element);
         },
     );
+
+    it('puts the two dates of a disagreement side by side, each with its proof', async () => {
+        const wrapper = await mountPage(onDisagreements());
+        const cells = (index) => wrapper.findAll('tbody tr')[index].findAll('td').slice(1).map(spaced);
+
+        expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(['Élément', 'D’après Blizzard', 'D’après ATT', 'Proposée']);
+        expect(cells(0)).toEqual(['Wrath of the Lich King premier client 3.4.5', 'Cataclysm patch 4.0.3', 'Wrath of the Lich King']);
+        expect(cells(1)).toEqual(['Battle for Azeroth premier client 8.0.1', 'Shadowlands patch 9.0.1', 'Classic']);
+        expect(wrapper.text()).toContain('Blizzard et AllTheThings (ATT) ne donnent pas la même extension. Blizzard l’emporte ; une recette reste à son palier.');
+        expect(wrapper.get('[role="status"]').text().replace(/\s/g, ' ')).toBe('4 352 éléments, 50 par page');
+    });
+
+    it('keeps the disagreements of one type, by its address', async () => {
+        const wrapper = await mountPage(onDisagreements({ type: 'mount' }));
+        const chips = wrapper.findAll('[data-choose-type]');
+
+        expect(chips.map((chip) => chip.text().replace(/\s+/g, ' '))).toEqual(['Tous 4 352', 'Quêtes 89', 'Hauts faits 322', 'Garde-robe 3 703', 'Montures 79', 'Mascottes 0', 'Recettes 159']);
+        expect(chips.map((chip) => chip.attributes('aria-pressed'))).toEqual(['false', 'false', 'false', 'false', 'true', 'false', 'false']);
+
+        await chips[6].trigger('click');
+        expect(visitedUrl()).toBe('/admin/expansions?view=disagreements&type=recipe');
+        await chips[0].trigger('click');
+        expect(visitedUrl()).toBe('/admin/expansions?view=disagreements');
+        await wrapper.get('button[aria-label="Page 2"]').trigger('click');
+        expect(visitedUrl()).toBe('/admin/expansions?view=disagreements&type=mount&page=2');
+    });
+
+    it('compares the two answers on the achievements between Draenor and Legion', async () => {
+        const wrapper = await mountPage(onDraenorLegion());
+        const rows = wrapper.findAll('tbody tr').map((row) => row.findAll('td').slice(1).map(spaced));
+
+        expect(wrapper.text().replace(/\s/g, ' ')).toContain('Blizzard situe ces 707 hauts faits dans l’une des deux extensions, sans dire laquelle. L’ordre des identifiants place Draenor avant 10398 et Légion à partir de 10398.');
+        expect(rows).toEqual([
+            ['Legion patch 7.0.3', 'Warlords of Draenor', 'Différent'],
+            ['Legion patch 7.0.3', 'Legion', 'Même réponse'],
+            ['Non classé aucune date', 'Legion', 'Différent'],
+        ]);
+        expect(wrapper.findAll('[data-answer]').map(spaced)).toEqual([
+            'Même réponse 684', 'ATT dit l’autre extension 12', 'ATT ne dit ni Draenor ni Légion 11',
+        ]);
+
+        const [different, all] = wrapper.findAll('[data-scope]');
+        expect([different.text(), all.text()].map((text) => text.replace(/\s+/g, ' '))).toEqual(['Réponses différentes 23', 'Tous 707']);
+        expect([different, all].map((chip) => chip.attributes('aria-pressed'))).toEqual(['true', 'false']);
+        await all.trigger('click');
+        expect(visitedUrl()).toBe('/admin/expansions?view=draenor-legion&scope=all');
+    });
+
+    it('says when a tab has nothing to show, without any action', async () => {
+        const nothing = { items: [], total: 0 };
+
+        for (const props of [onDisagreements(nothing), onDraenorLegion({ ...nothing, counts: { same: 0, other: 0, neither: 0 } }), onSample({ type: 'pet', items: sampled.slice(0, 10) })]) {
+            const wrapper = await mountPage(props);
+
+            expect(wrapper.text()).toContain('Aucun élément');
+            expect(wrapper.findAll('tbody tr')).toHaveLength(0);
+        }
+    });
+
+    it('says that an older report holds neither ATT nor a sample', async () => {
+        for (const props of [onDisagreements({ items: [] }), onDraenorLegion({ items: [] }), onSample({ items: [] })]) {
+            props.report.hasSample = false;
+            const wrapper = await mountPage(props);
+
+            expect(wrapper.text()).toContain('Ce rapport ne contient pas ces données. Produisez-en un nouveau.');
+            expect(wrapper.findAll('[data-choose-type], [data-scope], [data-action="copy"]')).toHaveLength(0);
+        }
+    });
+
+    describe('sample', () => {
+        const rowOf = (wrapper, index) => wrapper.findAll('tbody tr')[index];
+        const give = (wrapper, index, answer) => rowOf(wrapper, index).get(`[data-answer-as="${answer}"]`).trigger('click');
+        const bar = (wrapper) => wrapper.findAll('[data-role="verdict"] [role="status"] p').map((line) => line.text()).join(' ');
+        const answers = (count, wrong) => Object.fromEntries(sampled.slice(0, count).map(({ type, id }, index) => [`${type}:${id}`, index < wrong ? 'wrong' : 'right']));
+        const withAnswers = async (count, wrong, props = onSample()) => {
+            localStorage.setItem('wowplanet-expansion-sample:7:2026-12-29T18:40:00', JSON.stringify(answers(count, wrong)));
+
+            return mountPage(props);
+        };
+
+        it('asks whether each proposal is right, without the current expansion', async () => {
+            const wrapper = await mountPage(onSample());
+
+            expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(['Élément', 'Proposée', 'Origine', 'Est-ce juste ?']);
+            expect(wrapper.findAll('tbody tr')).toHaveLength(10);
+            expect(rowOf(wrapper, 0).text()).toContain('ATT · patch 4.0.3');
+            expect(rowOf(wrapper, 0).get('[role="group"]').attributes('aria-label')).toBe('quest 1');
+            expect(wrapper.text()).toContain('Ouvrez la fiche Wowhead, comparez, notez. Au-delà de 2 erreurs, le verdict est l’arrêt.');
+            expect(wrapper.text()).not.toContain('palier de métier');
+            expect((await mountPage(onSample({ type: 'recipe' }))).text()).toContain('Pour une recette, contrôlez l’extension du palier de métier, pas la date d’ajout.');
+        });
+
+        it('keeps an answer, finds it again, then removes it, without telling the server', async () => {
+            const wrapper = await mountPage(onSample());
+            await give(wrapper, 0, 'right');
+            await give(wrapper, 1, 'wrong');
+
+            expect(rowOf(wrapper, 0).get('[data-answer-as="right"]').attributes('aria-pressed')).toBe('true');
+            expect(rowOf(wrapper, 0).get('[data-answer-as="right"]').find('svg').exists()).toBe(true);
+            expect(rowOf(wrapper, 0).get('[data-answer-as="wrong"]').attributes('aria-pressed')).toBe('false');
+            expect(rowOf(wrapper, 0).get('[data-answer-as="wrong"]').find('svg').exists()).toBe(false);
+            expect(bar(wrapper)).toBe('2 contrôlés sur 60 · 1 juste, 1 erreur 58 à contrôler');
+
+            const reopened = await mountPage(onSample());
+            expect(rowOf(reopened, 1).get('[data-answer-as="wrong"]').attributes('aria-pressed')).toBe('true');
+            expect(reopened.get('[data-choose-type="quest"]').text().replace(/\s+/g, ' ')).toBe('Quêtes 2/10');
+            await give(reopened, 1, 'wrong');
+            expect(bar(reopened)).toBe('1 contrôlé sur 60 · 1 juste, 0 erreur 59 à contrôler');
+
+            expect(axios.post).not.toHaveBeenCalled();
+            expect(visit).not.toHaveBeenCalled();
+        });
+
+        it('stops at the third error, before the end', async () => {
+            const wrapper = await withAnswers(9, 2);
+            expect(bar(wrapper)).toContain('51 à contrôler');
+
+            await give(wrapper, 9, 'wrong');
+            expect(bar(wrapper)).toContain('Arrêt : plus de 2 erreurs');
+            expect(wrapper.get('[data-role="verdict"] .text-danger').text()).toBe('Arrêt : plus de 2 erreurs');
+        });
+
+        it('holds once everything is checked with two errors', async () => {
+            expect(bar(await withAnswers(60, 2))).toBe('60 contrôlés sur 60 · 58 justes, 2 erreurs Seuil tenu');
+        });
+
+        it('shows another type by its address', async () => {
+            const wrapper = await mountPage(onSample());
+
+            await wrapper.get('[data-choose-type="pet"]').trigger('click');
+            expect(visitedUrl()).toBe('/admin/expansions?view=sample&type=pet');
+            await wrapper.get('[data-choose-type="quest"]').trigger('click');
+            expect(visitedUrl()).toBe('/admin/expansions?view=sample');
+        });
+
+        it('warns above the list when the browser cannot keep the answers', async () => {
+            const message = 'Ce navigateur ne garde pas vos réponses : copiez le bilan avant de quitter la page.';
+            expect((await mountPage(onSample())).text()).not.toContain(message);
+
+            vi.stubGlobal('localStorage', {
+                length: 0,
+                getItem: () => null,
+                setItem: () => {
+                    throw new DOMException('full', 'QuotaExceededError');
+                },
+            });
+            const wrapper = await mountPage(onSample());
+            vi.unstubAllGlobals();
+
+            expect(wrapper.text()).toContain(message);
+            expect(wrapper.text().indexOf(message)).toBeLessThan(wrapper.text().indexOf('Est-ce juste ?'));
+        });
+
+        it('copies the results, at any time', async () => {
+            const writeText = vi.fn().mockResolvedValue();
+            vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+            const wrapper = await withAnswers(2, 1);
+
+            await wrapper.get('[data-action="copy"]').trigger('click');
+            await flushPromises();
+
+            expect(writeText.mock.calls[0][0]).toContain('Contrôle de l’échantillon, rapport du 29/12/2026 à 18:40, preuves 3f9a21c8\n2 contrôlés sur 60 : 1 juste, 1 erreur. 58 à contrôler.');
+            expect(writeText.mock.calls[0][0]).toContain('- Quête 1, quest 1, proposé Cataclysm');
+            expect(useToastStore().show).toHaveBeenCalledWith({ title: 'Bilan copié', tone: 'success' });
+            vi.unstubAllGlobals();
+        });
+
+        it.each([
+            ['refuses the copy', { writeText: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')) }],
+            ['has no clipboard', undefined],
+        ])('gives the results in a selected field when the browser %s', async (_, clipboard) => {
+            vi.stubGlobal('navigator', { ...navigator, clipboard });
+            const wrapper = await mountWithPlugins(AdminExpansionsPage, { props: onSample(), attachTo: document.body });
+
+            await wrapper.get('[data-action="copy"]').trigger('click');
+            await flushPromises();
+            const field = document.querySelector('[role="dialog"] textarea');
+
+            expect(field.readOnly).toBe(true);
+            expect(field.value).toContain('0 contrôlé sur 60');
+            expect(document.activeElement).toBe(field);
+            expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
+            expect(useToastStore().show).not.toHaveBeenCalled();
+            wrapper.unmount();
+            vi.unstubAllGlobals();
+        });
+
+        it('asks before producing a report that would erase the answers', async () => {
+            axios.post.mockResolvedValue({ data: { id: 8 } });
+            localStorage.setItem('wowplanet-expansion-sample:7:2026-12-29T18:40:00', JSON.stringify(answers(20, 0)));
+            const wrapper = await mountWithPlugins(AdminExpansionsPage, { props: onSummary(), attachTo: document.body });
+            const dialog = () => document.querySelector('[role="dialog"]');
+            const button = (label) => [...dialog().querySelectorAll('button')].find((candidate) => candidate.textContent.trim() === label);
+
+            await produceButton(wrapper).trigger('click');
+            await flushPromises();
+            expect(axios.post).not.toHaveBeenCalled();
+            expect(dialog().textContent).toContain('Produire un nouveau rapport ?');
+            expect(dialog().textContent).toContain('Il tire un autre échantillon : vos 20 réponses seront effacées. Copiez d’abord le bilan si vous voulez les garder.');
+
+            button('Annuler').click();
+            await flushPromises();
+            expect(axios.post).not.toHaveBeenCalled();
+
+            await produceButton(wrapper).trigger('click');
+            await flushPromises();
+            button('Produire et effacer').click();
+            await flushPromises();
+            expect(axios.post).toHaveBeenCalledOnce();
+            wrapper.unmount();
+        });
+    });
 });

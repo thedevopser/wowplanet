@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace App\Application\Expansion;
 
 use App\Domain\ValueObjects\ClassifiedType;
-use App\Domain\ValueObjects\EvidenceSource;
 use App\Domain\ValueObjects\ExpansionChange;
 use App\Domain\ValueObjects\ExpansionId;
 
 /**
  * Every total of the page, added up from the counts of a report.
  *
- * @phpstan-type Summary array{active: int, datedByBlizzard: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, proposedUnclassified: int}
- * @phpstan-type TypeSummary array{type: string, active: int, datedByBlizzard: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, proposedUnclassified: int}
+ * @phpstan-type Summary array{active: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, proposedUnclassified: int}
+ * @phpstan-type TypeSummary array{type: string, active: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, proposedUnclassified: int}
  * @phpstan-type ExpansionRow array{expansion: int|null, before: int, after: int}
  * @phpstan-type Move array{type: string, from: int|null, to: int, elements: int}
  * @phpstan-type NatureCounts array{moved: int, invalid: int, unclassified: int}
@@ -61,15 +60,12 @@ final readonly class ExpansionReportTotals
     }
 
     /**
-     * The tier of a recipe is read in the files of Blizzard too: it counts as one of its dates.
-     *
      * @return Summary
      */
     public function whole(): array
     {
         return [
             'active' => $this->sum(static fn (): bool => true),
-            'datedByBlizzard' => $this->sum(static fn (ReportCount $reportCount): bool => in_array($reportCount->source, [EvidenceSource::Blizzard, EvidenceSource::Tier], true)),
             'unchanged' => $this->sum($this->isChange(ExpansionChange::Unchanged)),
             'moved' => $this->sum($this->isChange(ExpansionChange::Moved)),
             'firstDated' => $this->sum($this->isChange(ExpansionChange::FirstDated)),

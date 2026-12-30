@@ -21,7 +21,7 @@
                             <th scope="row" class="py-2.5 pr-4 text-left" :class="row.value === WHOLE ? 'font-semibold' : 'font-medium'">{{ row.label }}</th>
                             <template v-if="row.figures">
                                 <td v-for="column in COLUMNS" :key="column.key" class="py-2.5 pr-4 last:pr-0">
-                                    {{ formatNumber(row.figures[column.key]) }}
+                                    {{ column.key === VERIFIABLE ? verifiableShare(row.figures) : formatNumber(row.figures[column.key]) }}
                                     <span v-if="column.key === 'unclassified'" class="font-normal text-subtle">({{ unclassifiedShare(row.figures) }})</span>
                                 </td>
                             </template>
@@ -34,19 +34,7 @@
 
         <Card as="section" class="space-y-4 p-4 sm:p-6">
             <h2 id="summary-expansions" class="font-display text-2xl font-semibold text-default">Par extension, avant et après</h2>
-            <div role="group" aria-label="Type" class="flex flex-wrap gap-2">
-                <Button
-                    v-for="type in ELEMENT_TYPES"
-                    :key="type.value"
-                    :data-choose-type="type.value"
-                    size="sm"
-                    :variant="type.value === summary.type ? 'primary' : 'secondary'"
-                    :aria-pressed="String(type.value === summary.type)"
-                    @click="emit('choose-type', type.value)"
-                >
-                    {{ type.label }}
-                </Button>
-            </div>
+            <ExpansionReportTypeChips :type="summary.type" @choose="emit('choose-type', $event)" />
             <EmptyState v-if="missingTypes.includes(summary.type)" :title="MISSING_DATA" />
             <div v-else class="relative overflow-x-auto" tabindex="0" role="region" aria-labelledby="summary-expansions">
                 <table class="w-full whitespace-nowrap text-sm" aria-labelledby="summary-expansions">
@@ -91,14 +79,16 @@
 
 <script setup>
 import { computed } from 'vue';
-import Button from '../ui/Button.vue';
 import Card from '../ui/Card.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ExpansionName from './ExpansionName.vue';
-import { ELEMENT_TYPES, MISSING_DATA, shareRoundedUp } from '../../utils/expansionReport';
+import ExpansionReportTypeChips from './ExpansionReportTypeChips.vue';
+import { ELEMENT_TYPES, MISSING_DATA, shareRoundedDown, shareRoundedUp } from '../../utils/expansionReport';
 import { formatSigned } from '../../utils/importHistory';
 
 const WHOLE = 'whole';
+
+const VERIFIABLE = 'verifiable';
 
 const COLUMNS = Object.freeze([
     { key: 'active', label: 'Actifs' },
@@ -107,6 +97,7 @@ const COLUMNS = Object.freeze([
     { key: 'firstDated', label: 'Datés pour la première fois' },
     { key: 'unclassified', label: 'Non classés' },
     { key: 'invalid', label: 'Invalides' },
+    { key: VERIFIABLE, label: 'Origine vérifiable' },
 ]);
 
 const props = defineProps({
@@ -126,6 +117,8 @@ const rows = computed(() => [
 // The share counts every element proposed as unclassified, the invalid ones included: it is
 // the figure the project is held to, unlike the count, which adds up with the other natures.
 const unclassifiedShare = (row) => shareRoundedUp(row.proposedUnclassified, row.active);
+
+const verifiableShare = (row) => shareRoundedDown(row.active - row.proposedUnclassified, row.active);
 
 const formatNumber = (value) => value.toLocaleString('fr-FR');
 

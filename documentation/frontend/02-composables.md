@@ -216,3 +216,17 @@ Le lien de connexion se construit par `loginUrl(locale, origin)` (`utils/auth.js
 Les appels XHR vers `/api` portent la langue de la page dans l'en-tête `X-App-Locale`, posé sur axios par `applyPageLocale()` (`resources/js/i18n/pageLocale.js`) au démarrage et à chaque changement de langue, qui règle aussi la langue des infobulles Wowhead.
 
 En test, `tests/setup.js` installe la traduction en français pour tout montage ; `mountWithPlugins(composant, { locale: 'en' })` monte en anglais.
+
+---
+
+## `useSampleAnswers` (`composables/useSampleAnswers.js`)
+
+Garde les réponses données sur l'échantillon d'un rapport des extensions dans le `localStorage`, sous une clé formée de l'identifiant et de la date du rapport. Elles ne partent jamais au serveur.
+
+```javascript
+import { useSampleAnswers } from '../composables/useSampleAnswers';
+
+const { answers, isKept, answer } = useSampleAnswers(() => props.report);
+```
+
+`answer(element, value)` note `right` ou `wrong`, et retire une réponse donnée deux fois. Ouvrir un rapport efface les réponses des plus anciens, jamais celles d'un plus récent : un retour arrière du navigateur peut réafficher un ancien rapport. Quand le navigateur refuse d'écrire, `isKept` passe à `false` et les réponses vivent le temps de la page.

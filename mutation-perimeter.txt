@@ -142,10 +142,15 @@ app/Domain/Services/ClassicPresence.php
 app/Domain/Services/DeclaredExpansions.php
 app/Domain/ValueObjects/ClientHistory.php
 app/Domain/ValueObjects/RecipeTier.php
+app/Domain/Services/DraenorLegionOrder.php
 app/Domain/Services/ExpansionClassifier.php
 
 # What a reclassification would change: the nature of each change, the totals that must add up
 # to the active catalogue, and which filters of the address are kept.
+app/Domain/ValueObjects/AttEvidence.php
 app/Domain/ValueObjects/ExpansionChange.php
 app/Application/Expansion/ExpansionReportTotals.php
 app/Application/Expansion/ChangesFilter.php
+app/Application/Expansion/ClassifiedElement.php
+app/Application/Expansion/DraenorLegionAnswer.php
+app/Application/Expansion/ExpansionSampleDraw.php

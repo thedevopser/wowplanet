@@ -17,13 +17,14 @@ use App\Models\ExpansionReport;
 use App\Models\ExpansionReportCount;
 use App\Models\ExpansionReportItem;
 use Illuminate\Support\Facades\DB;
+use Random\Randomizer;
 
 /**
  * Compares the active catalogue with the versioned evidence and records what would change. It
  * writes nothing in the catalogue, and a report exists whole or not at all.
  *
  * @phpstan-type CountRow array{report_id: int, type: string, current_expansion: int|null, proposed_expansion: int, source: string, elements: int}
- * @phpstan-type ItemRow array{report_id: int, type: string, element_id: int, name_fr: string, current_expansion: int|null, proposed_expansion: int, source: string, change: string, blizzard_expansion: int|null, blizzard_method: string|null, blizzard_version: string|null, tier_id: int|null}
+ * @phpstan-type ItemRow array{report_id: int, type: string, element_id: int, name_fr: string, current_expansion: int|null, proposed_expansion: int, source: string, change: string, blizzard_expansion: int|null, blizzard_method: string|null, blizzard_version: string|null, att_patch: int|null, tier_id: int|null, is_disagreement: bool, in_sample: bool}
  */
 final readonly class ExpansionReportProducer
 {
@@ -35,6 +36,7 @@ final readonly class ExpansionReportProducer
         private ActiveCatalogue $activeCatalogue,
         private ExpansionClassifier $expansionClassifier,
         private AdminAudit $adminAudit,
+        private Randomizer $randomizer,
     ) {}
 
     /**
@@ -75,6 +77,7 @@ final readonly class ExpansionReportProducer
     private function write(LoadedEvidence $loadedEvidence): ExpansionReport
     {
         $report = ExpansionReport::query()->create(['evidence_fingerprint' => $loadedEvidence->fingerprint]);
+        $draw = new ExpansionSampleDraw($this->randomizer);
         $counts = [];
         $items = [];
 
@@ -82,7 +85,15 @@ final readonly class ExpansionReportProducer
             $classifiedElement = $this->classify($catalogueElement, $loadedEvidence->evidence);
             $key = $classifiedElement->countKey();
             $counts[$key] = $this->countRow($report, $classifiedElement, ($counts[$key]['elements'] ?? 0) + 1);
-            array_push($items, ...$this->itemRows($report, $classifiedElement));
+            $draw->offer($classifiedElement);
+
+            if ($classifiedElement->isListed()) {
+                $items[$classifiedElement->key()] = $this->itemRow($report, $classifiedElement, inSample: false);
+            }
+        }
+
+        foreach ($draw->elements() as $drawn) {
+            $items[$drawn->key()] = $this->itemRow($report, $drawn, inSample: true);
         }
 
         ExpansionReportCount::query()->insert(array_values($counts));
@@ -96,15 +107,19 @@ final readonly class ExpansionReportProducer
 
     private function classify(CatalogueElement $catalogueElement, CatalogueEvidence $catalogueEvidence): ClassifiedElement
     {
-        $evidence = $catalogueEvidence->blizzardOf($catalogueElement->type, $catalogueElement->id);
+        $blizzard = $catalogueEvidence->blizzardOf($catalogueElement->type, $catalogueElement->id);
+        $att = $catalogueEvidence->attOf($catalogueElement->type, $catalogueElement->id);
+        $isRecipe = $catalogueElement->type === ClassifiedType::Recipe;
+        $tier = $isRecipe ? $catalogueEvidence->recipeTiers[$catalogueElement->id] ?? null : null;
 
-        if ($catalogueElement->type !== ClassifiedType::Recipe) {
-            return new ClassifiedElement($catalogueElement, $evidence, null, $this->expansionClassifier->classify($evidence));
-        }
-
-        $tier = $catalogueEvidence->recipeTiers[$catalogueElement->id] ?? null;
-
-        return new ClassifiedElement($catalogueElement, $evidence, $tier, $this->expansionClassifier->classifyRecipe($tier));
+        return new ClassifiedElement(
+            $catalogueElement,
+            $blizzard,
+            $att,
+            $tier,
+            $isRecipe ? $this->expansionClassifier->classifyRecipe($tier, $blizzard, $att) : $this->expansionClassifier->classify($blizzard, $att),
+            $this->expansionClassifier->arrival($blizzard, $att),
+        );
     }
 
     /**
@@ -123,18 +138,14 @@ final readonly class ExpansionReportProducer
     }
 
     /**
-     * @return list<ItemRow>
+     * @return ItemRow
      */
-    private function itemRows(ExpansionReport $expansionReport, ClassifiedElement $classifiedElement): array
+    private function itemRow(ExpansionReport $expansionReport, ClassifiedElement $classifiedElement, bool $inSample): array
     {
-        if (! $classifiedElement->isListed()) {
-            return [];
-        }
-
         $element = $classifiedElement->element;
-        $evidence = $classifiedElement->evidence;
+        $blizzard = $classifiedElement->blizzardEvidence;
 
-        return [[
+        return [
             'report_id' => $expansionReport->id,
             'type' => $element->type->value,
             'element_id' => $element->id,
@@ -143,10 +154,13 @@ final readonly class ExpansionReportProducer
             'proposed_expansion' => $classifiedElement->verdict->expansion->value,
             'source' => $classifiedElement->verdict->source->value,
             'change' => $classifiedElement->change->value,
-            'blizzard_expansion' => $evidence?->expansion?->value,
-            'blizzard_method' => $evidence?->method->value,
-            'blizzard_version' => $evidence?->version->value,
+            'blizzard_expansion' => $blizzard?->expansion?->value,
+            'blizzard_method' => $blizzard?->method->value,
+            'blizzard_version' => $blizzard?->version->value,
+            'att_patch' => $classifiedElement->attEvidence?->patch,
             'tier_id' => $classifiedElement->tier?->id,
-        ]];
+            'is_disagreement' => $classifiedElement->verdict->isDisagreement,
+            'in_sample' => $inSample,
+        ];
     }
 }

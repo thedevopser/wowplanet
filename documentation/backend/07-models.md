@@ -394,4 +394,4 @@ Table `expansion_report_counts`. Nombre d'éléments d'un rapport par type, exte
 
 ## `ExpansionReportItem`
 
-Table `expansion_report_items`. Un élément déplacé, invalide ou non classé, ou une recette arrivée hors de son palier, avec son nom et sa preuve au moment du rapport. Pour une recette, `tier_id` est son palier et `blizzard_expansion` l'extension de son arrivée dans le jeu. Les colonnes `att_patch`, `is_disagreement` et `in_sample` ne sont pas encore alimentées : elles attendent la deuxième source de preuves.
+Table `expansion_report_items`. Un élément à lire un par un, avec son nom et sa preuve au moment du rapport : déplacé, invalide, non classé, daté différemment par les deux sources (`is_disagreement`), haut fait que Blizzard laisse entre Draenor et Legion, recette arrivée hors de son palier, ou élément tiré pour l'échantillon (`in_sample`). Pour une recette, `tier_id` est son palier et `blizzard_expansion` l'extension de son arrivée dans le jeu. `att_patch` est le patch donné par ATT, dont `attExpansion()` tire l'extension.

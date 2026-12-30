@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clientLabel, elementUrl, expansionLabel, isInvalidExpansion, originLabel, reportUrl, shareRoundedUp } from './expansionReport';
+import { clientLabel, elementUrl, expansionLabel, isInvalidExpansion, originLabel, patchLabel, producedAt, reportUrl, shareRoundedDown, shareRoundedUp } from './expansionReport';
 
 const NAMES = { 0: 'Classic', 3: 'Cataclysm', 99: 'Non classé' };
 
@@ -13,6 +13,34 @@ describe('shareRoundedUp', () => {
         [0, 0, '0,00 %'],
     ])('never makes %i out of %i look smaller than it is', (part, total, expected) => {
         expect(shareRoundedUp(part, total)).toBe(expected);
+    });
+});
+
+describe('shareRoundedDown', () => {
+    it.each([
+        [95209, 95237, '99,97 %'],
+        [95236, 95237, '99,99 %'],
+        [95237, 95237, '100,00 %'],
+        [29, 100, '29,00 %'],
+        [0, 0, '0,00 %'],
+    ])('never makes %i out of %i look larger than it is', (part, total, expected) => {
+        expect(shareRoundedDown(part, total)).toBe(expected);
+    });
+
+    it('completes the share of what is missing', () => {
+        expect(shareRoundedUp(28, 95237)).toBe('0,03 %');
+    });
+});
+
+describe('patchLabel', () => {
+    it.each([[40003, '4.0.3'], [10100, '1.1.0'], [120105, '12.1.5'], [70300, '7.3.0']])('spells the patch %i', (patch, expected) => {
+        expect(patchLabel(patch)).toBe(expected);
+    });
+});
+
+describe('producedAt', () => {
+    it('gives the day and the time of a report', () => {
+        expect(producedAt('2026-12-27T18:40:00')).toBe('27/12/2026 à 18:40');
     });
 });
 
@@ -47,6 +75,10 @@ describe('originLabel', () => {
         expect(originLabel({ source: 'blizzard', method, version: '2.5.6.71321' })).toBe(expected);
     });
 
+    it('gives the patch when ATT alone dates the element', () => {
+        expect(originLabel({ source: 'att', method: 'undecided', version: '7.3.5.25848', attPatch: 40003 })).toBe('ATT · patch 4.0.3');
+    });
+
     it('gives the tier of a recipe, not the client it arrived with', () => {
         expect(originLabel({ source: 'tier', method: 'client', version: '10.0.0.46181' })).toBe('Palier de métier');
     });
@@ -79,6 +111,11 @@ describe('reportUrl', () => {
         expect(reportUrl({ type: 'mount' })).toBe('/admin/expansions?type=mount');
         expect(reportUrl({ view: 'changes', type: 'quest', nature: 'invalid' })).toBe('/admin/expansions?view=changes&type=quest&nature=invalid');
         expect(reportUrl({ view: 'changes', type: null })).toBe('/admin/expansions?view=changes');
+    });
+
+    it('carries the scope of the comparison, unless it is the default one', () => {
+        expect(reportUrl({ view: 'draenor-legion', scope: 'all', page: 2 })).toBe('/admin/expansions?view=draenor-legion&scope=all&page=2');
+        expect(reportUrl({ view: 'draenor-legion', scope: 'different' })).toBe('/admin/expansions?view=draenor-legion');
     });
 
     it('carries only what differs from the default', () => {

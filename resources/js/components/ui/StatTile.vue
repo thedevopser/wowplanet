@@ -24,7 +24,7 @@
                     <span class="sr-only">{{ trend.spoken }}</span>
                     {{ formatSigned(delta) }}
                 </span>
-                <span v-if="note" data-stat-note class="mt-1 block text-sm text-muted">{{ note }}</span>
+                <span v-if="note" data-stat-note class="mt-1 block text-sm" :class="alert ? 'font-semibold text-danger' : 'text-muted'">{{ note }}</span>
             </dd>
         </dl>
     </div>
@@ -48,6 +48,8 @@ const props = defineProps({
     suffix: { type: String, default: '' },
     delta: { type: Number, default: null },
     note: { type: String, default: '' },
+    // The value crossed a limit the note names.
+    alert: { type: Boolean, default: false },
     // A game colour: the readable variant for the value, the base one for the rule.
     valueColor: { type: String, default: '' },
     ruleColor: { type: String, default: '' },

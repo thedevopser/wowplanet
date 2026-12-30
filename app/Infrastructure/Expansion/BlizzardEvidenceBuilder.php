@@ -52,18 +52,38 @@ final readonly class BlizzardEvidenceBuilder
 
     public function __construct(private WagoClient $wagoClient) {}
 
-    public function build(ClientManifest $clientManifest): CatalogueEvidence
+    /**
+     * @return array<value-of<ClassifiedType>, array<int, BlizzardEvidence>>
+     */
+    public function dates(ClientManifest $clientManifest): array
     {
         $spells = ClientHistory::classic($this->contents(self::SPELLS, $clientManifest->classic));
 
-        return new CatalogueEvidence([
+        return [
             ClassifiedType::Quest->value => $this->quests($clientManifest),
             ClassifiedType::Achievement->value => $this->achievements($clientManifest),
             ClassifiedType::Appearance->value => $this->appearances($clientManifest),
             ClassifiedType::Mount->value => $this->bySpell($clientManifest, $spells, self::MOUNTS, 'SourceSpellID'),
             ClassifiedType::Pet->value => $this->bySpell($clientManifest, $spells, self::PETS, 'SummonSpellID'),
             ClassifiedType::Recipe->value => $this->bySpell($clientManifest, $spells, self::RECIPES, 'Spell'),
-        ], $this->recipeTiers($clientManifest));
+        ];
+    }
+
+    /**
+     * @return array<int, RecipeTier>
+     */
+    public function recipeTiers(ClientManifest $clientManifest): array
+    {
+        $latest = $clientManifest->latestRetail();
+        $indexes = $this->table(self::PROFESSION_TIERS, $latest)->integers('ParentTierIndex');
+
+        return array_map(
+            static fn (int $tier): RecipeTier => new RecipeTier(
+                $tier,
+                $tier !== RecipeTier::NONE && isset($indexes[$tier]) ? $indexes[$tier] - self::FIRST_TIER_INDEX : null,
+            ),
+            $this->table(self::RECIPES, $latest)->integers('SkillupSkillLineID'),
+        );
     }
 
     /**
@@ -125,23 +145,6 @@ final readonly class BlizzardEvidenceBuilder
             $this->retail($table, $clientManifest),
             ClassicPresence::ofSpell($spells, $this->table($table, $clientManifest->latestRetail())->integers($spellColumn)),
         )->evidence();
-    }
-
-    /**
-     * @return array<int, RecipeTier>
-     */
-    private function recipeTiers(ClientManifest $clientManifest): array
-    {
-        $latest = $clientManifest->latestRetail();
-        $indexes = $this->table(self::PROFESSION_TIERS, $latest)->integers('ParentTierIndex');
-
-        return array_map(
-            static fn (int $tier): RecipeTier => new RecipeTier(
-                $tier,
-                $tier !== RecipeTier::NONE && isset($indexes[$tier]) ? $indexes[$tier] - self::FIRST_TIER_INDEX : null,
-            ),
-            $this->table(self::RECIPES, $latest)->integers('SkillupSkillLineID'),
-        );
     }
 
     private function retail(string $table, ClientManifest $clientManifest): ClientHistory

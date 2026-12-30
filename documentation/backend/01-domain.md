@@ -120,8 +120,9 @@ Une preuve date un élément du catalogue par les données de Blizzard, indépen
 - `ClientContents` : les identifiants que porte un client.
 - `ClientHistory` : les clients d'une famille, `retail()` ou `classic()`, du plus ancien au plus récent. `firstHolding()` rend la version du premier qui porte l'un des identifiants demandés. Une extension absente lève `IncompleteClientHistoryException` : les identifiants qu'elle a ajoutés seraient sinon datés de l'extension suivante.
 - `BlizzardEvidence` : ce que les clients disent d'un élément, soit le premier client qui le porte (`firstClient()`, méthodes `client`, `spell` ou `item` selon ce qui a été cherché), soit l'extension qu'un client écrit à côté de son objet ou de sa catégorie (`declared()`, méthodes `item_expansion` et `category`), soit rien de décisif (`undecided()`). `declared()` refuse toute extension autre que Draenor et Legion : ailleurs, la présence dans un client tranche mieux. `EvidenceMethod` énumère ces méthodes.
+- `AttEvidence` : ce qu'AllTheThings (ATT) sait d'un élément, son plus ancien patch et les fichiers où il est rangé. `expansionOf()` tire l'extension du patch : `40003`, le patch 4.0.3, donne Cataclysm. Un élément connu sans patch n'a pas d'extension. `mergedWith()` réunit deux mentions du même élément et garde le patch le plus ancien.
 - `RecipeTier` : le palier de métier d'une recette et l'extension que Blizzard lui donne, gardée telle qu'elle est lue. `expansion()` rend `null` pour un palier absent ou d'extension inconnue.
-- `ExpansionVerdict` : l'extension proposée pour un élément et la source qui la prouve, une `EvidenceSource` (`blizzard`, `tier` pour le palier d'une recette, ou `none` quand rien ne le date).
+- `ExpansionVerdict` : l'extension proposée pour un élément, la source qui la prouve, une `EvidenceSource` (`blizzard`, `att`, `tier` pour le palier d'une recette, ou `none` quand rien ne le date), et le désaccord éventuel entre les deux premières.
 - `ExpansionChange` : ce qu'un reclassement ferait à un élément. `between()` tranche dans cet ordre : `invalid` quand l'extension actuelle n'existe pas, `unclassified` quand rien ne le date, `first_dated` quand il n'avait pas d'extension, `moved`, puis `unchanged`. L'ordre garde visible une extension invalide même si l'élément n'est pas daté.
 
 ## Services (`app/Domain/Services/`)
@@ -208,7 +209,11 @@ Date des identifiants par le premier client Retail qui les porte. Les archives d
 
 ### `ExpansionClassifier`
 
-La seule règle de classement. `classify()` retient l'extension que prouve Blizzard, et tout le reste est non classé. Ni la zone, ni l'extension actuelle n'entrent dans la décision. `classifyRecipe()` donne à une recette l'extension de son palier de métier, quelle que soit son arrivée dans le jeu ; un palier non reconnu la laisse non classée, jamais en Classic.
+La seule règle de classement. `classify()` retient l'extension que prouve Blizzard, à défaut celle d'ATT, et tout le reste est non classé. Ni la zone, ni l'extension actuelle n'entrent dans la décision. `classifyRecipe()` donne à une recette l'extension de son palier de métier, quelle que soit son arrivée dans le jeu ; un palier non reconnu la laisse non classée, jamais en Classic. `arrival()` donne cette arrivée, de Blizzard ou à défaut d'ATT. Il y a désaccord quand les deux donnent une extension différente ; une preuve `undecided` n'en crée jamais.
+
+### `DraenorLegionOrder`
+
+Place un haut fait en Draenor ou en Legion d'après son seul identifiant, Legion à partir de 10398. C'est un point de comparaison pour le mainteneur : aucune extension n'est proposée sur cette base.
 
 ### `IncompleteClientHistoryException`
 

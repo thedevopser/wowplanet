@@ -39,11 +39,12 @@ afterEach(function (): void {
 });
 
 /**
+ * @param  array<string, string>  $attLines
  * @return array<string, string>
  */
-function writeQuestEvidence(string $lines): array
+function writeQuestEvidence(string $lines, array $attLines = []): array
 {
-    return writeTestEvidence(test()->evidenceDirectory, ['quest' => $lines]);
+    return writeTestEvidence(test()->evidenceDirectory, ['quest' => $lines], $attLines);
 }
 
 function activeQuest(int $id, int $expansion, string $name = 'Quest', bool $active = true): void
@@ -150,6 +151,9 @@ test('a quest takes the expansion Blizzard proves, whatever its zone', function 
         'source' => 'blizzard',
         'method' => 'client',
         'version' => '4.4.2.60895',
+        'blizzard' => 3,
+        'attPatch' => null,
+        'att' => null,
         'arrival' => null,
         'wowheadId' => KALIMDOR_QUEST,
     ]]);
@@ -187,7 +191,6 @@ test('the natures add up to the active quests, and the inactive ones are counted
     expect($props['summary']['types'])->toBe([[
         'type' => 'quest',
         'active' => 5,
-        'datedByBlizzard' => 3,
         'unchanged' => 1,
         'moved' => 1,
         'firstDated' => 0,
@@ -195,7 +198,7 @@ test('the natures add up to the active quests, and the inactive ones are counted
         'invalid' => 1,
         'proposedUnclassified' => 2,
     ]])
-        ->and($props['totals'])->toBe(['active' => 5, 'datedByBlizzard' => 3, 'moved' => 1, 'proposedUnclassified' => 2])
+        ->and($props['totals'])->toBe(['active' => 5, 'moved' => 1, 'proposedUnclassified' => 2])
         ->and($props['summary']['expansions'][0])->toBe(['expansion' => 0, 'before' => 2, 'after' => 1])
         ->and($props['summary']['expansions'][3])->toBe(['expansion' => 3, 'before' => 0, 'after' => 1])
         ->and(ExpansionReportItem::query()->pluck('element_id')->all())->not->toContain(1, 2);
@@ -215,7 +218,7 @@ test('producing a report leaves every line of the catalogue as it was, without a
 
 test('evidence that is missing or broken refuses the report and names the file', function (string $file, ?string $contents): void {
     questsOfEveryNature();
-    $path = sprintf('%s/blizzard/%s.csv', $this->evidenceDirectory, $file);
+    $path = sprintf('%s/%s.csv', $this->evidenceDirectory, $file);
     $contents === null ? File::delete($path) : file_put_contents($path, $contents);
 
     produceReport($this)
@@ -225,16 +228,19 @@ test('evidence that is missing or broken refuses the report and names the file',
     expect(ExpansionReport::query()->count())->toBe(0)
         ->and(auditTrail())->toBe([]);
 })->with([
-    'missing' => ['quest', null],
-    'empty' => ['quest', ''],
-    'wrong header' => ['quest', "id,expansion\n1,0\n"],
-    'expansion out of range' => ['quest', "id,expansion,method,version\n1,12,client,4.4.2.60895\n"],
-    'tiers missing' => ['recipe_tier', null],
-    'mounts unreadable' => ['mount', "id,expansion,method,version\n6,0,spell\n"],
-    'achievements missing' => ['achievement', null],
-    'appearances missing' => ['appearance', null],
-    'pets missing' => ['pet', null],
-    'recipes missing' => ['recipe', null],
+    'missing' => ['blizzard/quest', null],
+    'empty' => ['blizzard/quest', ''],
+    'wrong header' => ['blizzard/quest', "id,expansion\n1,0\n"],
+    'expansion out of range' => ['blizzard/quest', "id,expansion,method,version\n1,12,client,4.4.2.60895\n"],
+    'tiers missing' => ['blizzard/recipe_tier', null],
+    'mounts unreadable' => ['blizzard/mount', "id,expansion,method,version\n6,0,spell\n"],
+    'achievements missing' => ['blizzard/achievement', null],
+    'appearances missing' => ['blizzard/appearance', null],
+    'pets missing' => ['blizzard/pet', null],
+    'recipes missing' => ['blizzard/recipe', null],
+    'ATT pets missing' => ['att/pet', null],
+    'ATT quests empty' => ['att/quest', ''],
+    'ATT patch out of range' => ['att/mount', "id,patch,filing\n6,130000,Zones\n"],
 ]);
 
 test('a running import refuses the report', function (): void {
@@ -359,7 +365,7 @@ test('the six types are reported, and add up to the whole base', function (): vo
         'recipe' => [5, 2, 0, 0, 3, 0],
     ])
         ->and($props['summary']['whole'])->toMatchArray(['active' => 18, 'unchanged' => 3, 'moved' => 2, 'firstDated' => 4, 'unclassified' => 8, 'invalid' => 1])
-        ->and($props['totals'])->toBe(['active' => 18, 'datedByBlizzard' => 10, 'moved' => 2, 'proposedUnclassified' => 8])
+        ->and($props['totals'])->toBe(['active' => 18, 'moved' => 2, 'proposedUnclassified' => 8])
         ->and($props['report']['missingTypes'])->toBe([]);
 });
 
@@ -397,6 +403,9 @@ test('a recipe stays at its tier, and the ones that arrived with another expansi
             'source' => 'tier',
             'method' => 'client',
             'version' => '10.0.0.46181',
+            'blizzard' => 9,
+            'attPatch' => null,
+            'att' => null,
             'arrival' => 9,
             'wowheadId' => 3000,
         ]])
@@ -485,4 +494,163 @@ test('the filters offer every expansion, and the odd values the report holds', f
         ->and($props['expansionNames'][3])->toBe('Cataclysm')
         ->and($props['changes']['moves'])->toBe([['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 1]])
         ->and($props['changes']['natures'])->toBe(['moved' => 1, 'invalid' => 1, 'unclassified' => 2, 'off_tier' => 0]);
+});
+
+/**
+ * What a list shows of each element, reduced to the columns of the test.
+ *
+ * @param  list<array<string, mixed>>  $items
+ * @return list<list<mixed>>
+ */
+function columnsOf(array $items, string ...$columns): array
+{
+    return array_map(fn (array $item): array => array_map(fn (string $column): mixed => $item[$column], $columns), $items);
+}
+
+test('ATT dates what Blizzard does not, and what no source dates stays unclassified', function (): void {
+    questsOfEveryNature();
+    activeQuest(50000, 0, 'Known to ATT without a patch');
+    writeQuestEvidence(REPORT_EVIDENCE, ['quest' => "30000,70003,Zones\n40000,40003,Zones\n50000,,Unsorted\n"]);
+
+    produceReport($this)->assertCreated();
+
+    expect(columnsOf(expansionsPage($this, '?view=changes')['changes']['items'], 'id', 'proposed', 'source', 'attPatch', 'att'))->toBe([
+        [KALIMDOR_QUEST, 3, 'blizzard', null, null],
+        [UNDECIDED_QUEST, 6, 'att', 70003, 6],
+        [QUEST_WITHOUT_EVIDENCE, 3, 'att', 40003, 3],
+    ])->and(columnsOf(expansionsPage($this, '?view=changes&nature=unclassified')['changes']['items'], 'id', 'source'))->toBe([[50000, 'none']]);
+});
+
+test('two sources that give two expansions are listed, and Blizzard wins', function (): void {
+    elementsOfEveryType();
+    writeTestEvidence($this->evidenceDirectory, [
+        'quest' => "1,2,client,3.4.5.63697\n25205,3,client,4.4.2.60895\n30000,,undecided,7.3.5.25848\n",
+        'mount' => "6,0,spell,1.14.4.51829\n",
+        'recipe' => "100,7,client,8.0.1.26926\n",
+        'recipe_tier' => "100,2437,0\n",
+    ], [
+        'quest' => "1,40003,Zones\n25205,40300,Zones\n30000,70003,Zones\n",
+        'mount' => "6,20001,Zones\n",
+        'recipe' => "100,90001,Craftables\n",
+    ]);
+    produceReport($this)->assertCreated();
+
+    $disagreements = expansionsPage($this, '?view=disagreements')['disagreements'];
+
+    expect(columnsOf($disagreements['items'], 'type', 'id', 'blizzard', 'att', 'attPatch', 'proposed'))->toBe([
+        ['quest', 1, 2, 3, 40003, 2],
+        ['mount', 6, 0, 1, 20001, 0],
+        ['recipe', 100, 7, 8, 90001, 0],
+    ])
+        ->and($disagreements)->toMatchArray(['type' => null, 'total' => 3, 'page' => 1, 'pageCount' => 1, 'perPage' => 50])
+        ->and($disagreements['counts'])->toBe(['quest' => 1, 'achievement' => 0, 'appearance' => 0, 'mount' => 1, 'pet' => 0, 'recipe' => 1]);
+
+    $mounts = expansionsPage($this, '?view=disagreements&type=mount')['disagreements'];
+
+    expect($mounts['type'])->toBe('mount')
+        ->and(array_column($mounts['items'], 'id'))->toBe([6])
+        ->and($mounts['counts']['quest'])->toBe(1)
+        ->and(expansionsPage($this, '?view=disagreements&type=decor')['disagreements']['total'])->toBe(3);
+});
+
+test('a recipe Blizzard leaves undecided is outside its tier when ATT says so', function (): void {
+    elementsOfEveryType();
+    writeTestEvidence($this->evidenceDirectory, [
+        'recipe' => "100,,undecided,7.3.5.25848\n101,,undecided,7.3.5.25848\n",
+        'recipe_tier' => "100,2437,0\n101,2437,0\n",
+    ], ['recipe' => "100,60002,Craftables\n101,10001,Craftables\n"]);
+    produceReport($this)->assertCreated();
+
+    $changes = expansionsPage($this, '?view=changes&nature=off_tier')['changes'];
+
+    expect(columnsOf($changes['items'], 'id', 'proposed', 'arrival'))->toBe([[100, 0, 5]])
+        ->and($changes['natures']['off_tier'])->toBe(1);
+});
+
+/**
+ * Achievements no client settles: ATT gives Legion, Legion, Draenor, Midnight, then nothing.
+ */
+function achievementsBetweenDraenorAndLegion(): void
+{
+    foreach ([10397, 10398, 10399, 10400, 10401] as $id) {
+        WowAchievement::factory()->create(['id' => $id, 'expansion_id' => 99]);
+    }
+
+    WowAchievement::factory()->create(['id' => 10402, 'expansion_id' => 6]);
+    WowAchievement::factory()->create(['id' => 10403, 'expansion_id' => 99]);
+    writeTestEvidence(test()->evidenceDirectory, [
+        'achievement' => implode('', array_map(fn (int $id): string => $id.",,undecided,7.3.5.25848\n", range(10397, 10402)))."10403,6,category,12.1.7.71586\n",
+    ], ['achievement' => "10397,70003,Zones\n10398,70003,Zones\n10399,60002,Zones\n10400,120001,Zones\n10401,,Zones\n10402,60002,Zones\n10403,60002,Zones\n"]);
+}
+
+test('the achievements no client settles are compared with the order of their identifiers', function (): void {
+    achievementsBetweenDraenorAndLegion();
+    produceReport($this)->assertCreated();
+
+    $all = expansionsPage($this, '?view=draenor-legion&scope=all')['draenorLegion'];
+
+    expect(columnsOf($all['items'], 'id', 'att', 'proposed', 'byIdentifier', 'isSame'))->toBe([
+        [10397, 6, 6, 5, false],
+        [10398, 6, 6, 6, true],
+        [10399, 5, 5, 6, false],
+        [10400, 11, 11, 6, false],
+        [10401, null, 99, 6, false],
+    ])
+        ->and($all)->toMatchArray(['scope' => 'all', 'total' => 5, 'counts' => ['same' => 1, 'other' => 2, 'neither' => 2]]);
+
+    $different = expansionsPage($this, '?view=draenor-legion')['draenorLegion'];
+
+    expect(array_column($different['items'], 'id'))->toBe([10397, 10399, 10400, 10401])
+        ->and($different)->toMatchArray(['scope' => 'different', 'total' => 4, 'counts' => ['same' => 1, 'other' => 2, 'neither' => 2]])
+        ->and(expansionsPage($this, '?view=draenor-legion&scope=same')['draenorLegion']['scope'])->toBe('different');
+});
+
+test('the sample holds ten classified elements of each type, the same at every reading', function (): void {
+    foreach (range(1, 30) as $id) {
+        activeQuest($id, 0);
+        WowMount::factory()->create(['id' => $id]);
+    }
+
+    $dated = implode('', array_map(fn (int $id): string => $id.",0,client,1.14.4.51829\n", range(1, 15)));
+    writeTestEvidence($this->evidenceDirectory, ['quest' => $dated, 'mount' => $dated]);
+    produceReport($this)->assertCreated();
+
+    $sample = expansionsPage($this, '?view=sample')['sample'];
+
+    expect(array_count_values(array_column($sample['items'], 'type')))->toBe(['quest' => 10, 'mount' => 10])
+        ->and(array_column($sample['items'], 'proposed'))->not->toContain(99)
+        ->and($sample['type'])->toBe('quest')
+        ->and(expansionsPage($this, '?view=sample')['sample'])->toBe($sample)
+        ->and(expansionsPage($this, '?view=sample&type=mount')['sample'])->toBe([...$sample, 'type' => 'mount']);
+});
+
+test('the sample hides the current expansion of its elements', function (): void {
+    elementsOfEveryType();
+    produceReport($this)->assertCreated();
+
+    $props = expansionsPage($this, '?view=sample');
+
+    expect($props['sample']['items'])->toHaveCount(10)
+        ->and($props['sample']['items'])->each->toHaveKeys(['type', 'id', 'name', 'proposed', 'source', 'method', 'version', 'attPatch', 'wowheadId'])
+        ->and($props['sample']['items'])->each->toHaveCount(9)
+        ->and([$props['summary'], $props['changes'], $props['disagreements'], $props['draenorLegion']])->toBe([null, null, null, null]);
+});
+
+test('a listed element that is drawn appears once', function (): void {
+    activeQuest(KALIMDOR_QUEST, 0);
+    produceReport($this)->assertCreated();
+
+    expect(ExpansionReportItem::query()->where('in_sample', true)->pluck('element_id')->all())->toBe([KALIMDOR_QUEST])
+        ->and(expansionsPage($this, '?view=changes')['changes']['total'])->toBe(1);
+});
+
+test('a report made without ATT nor a sample says so', function (): void {
+    questsOfEveryNature();
+    produceReport($this)->assertCreated();
+    $before = expansionsPage($this)['report']['hasSample'];
+    ExpansionReportItem::query()->update(['in_sample' => false]);
+
+    expect($before)->toBeTrue()
+        ->and(expansionsPage($this)['report']['hasSample'])->toBeFalse()
+        ->and(expansionsPage($this, '?view=sample')['sample']['items'])->toBe([]);
 });

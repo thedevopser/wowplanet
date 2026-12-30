@@ -99,11 +99,22 @@ Libellés et formats de l'historique des imports : `MODES` nomme les deux modes,
 Libellés et adresses du rapport des extensions.
 
 - `expansionLabel(value, names)` nomme une extension, « Sans extension » pour `null`, et « Invalide (−3) » pour une valeur qui n'existe pas. `isInvalidExpansion()` reconnaît cette dernière.
-- `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », « Palier de métier » pour une recette, ou « Aucune preuve ». `clientLabel(version)` retire le build de la version.
-- `shareRoundedUp(part, total)` : une part en pour cent arrondie au centième supérieur, pour que zéro ne s'affiche que s'il ne manque rien.
+- `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », « ATT · patch 4.0.3 », « Palier de métier » pour une recette, ou « Aucune preuve ». `blizzardProof()` et `attProof()` en donnent la preuve seule, `clientLabel(version)` retire le build de la version, `patchLabel(patch)` écrit `40003` « 4.0.3 ».
+- `shareRoundedUp(part, total)` : une part en pour cent arrondie au centième supérieur, pour que zéro ne s'affiche que s'il ne manque rien. `shareRoundedDown()` arrondit au centième inférieur, pour que cent ne s'affiche que si tout est prouvé.
+- `producedAt(createdAt)` date un rapport, `countLabel(page)` compte une liste.
 - `ELEMENT_TYPES` : les six types dans l'ordre du rapport, avec leurs libellés. `elementType(type)` rend l'un d'eux.
 - `elementUrl(element)` : la page Wowhead d'un élément, ou une recherche sur son nom s'il n'a pas d'identifiant.
 - `reportUrl(target)` : l'adresse d'une vue du rapport, sans les valeurs par défaut.
+
+---
+
+## `expansionSample.js`
+
+Le contrôle de l'échantillon, en fonctions pures.
+
+- `sampleTally(items, answers)` compte les éléments contrôlés, justes et faux. `answerKey(element)` nomme une réponse.
+- `sampleVerdict(tally)` : l'arrêt dès la troisième erreur, « Seuil tenu » une fois tout contrôlé, sinon ce qui reste à contrôler.
+- `sampleReport()` : le bilan à copier, avec la date du rapport, l'empreinte des preuves, les éléments justes par type, le verdict et les erreurs.
 
 ---
 

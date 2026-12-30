@@ -25,4 +25,9 @@ final class MalformedSourceException extends ReferenceSyncException
     {
         return new self(sprintf('La table DB2 %s porte une valeur qui n’est pas un nombre : « %s ».', $source, $value));
     }
+
+    public static function attCategory(string $name, string $reason): self
+    {
+        return new self(sprintf('Le fichier ATT %s est illisible : %s.', $name, $reason));
+    }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Expansion;
 
+use App\Domain\ValueObjects\AttEvidence;
 use App\Domain\ValueObjects\BlizzardEvidence;
 use App\Domain\ValueObjects\ClassifiedType;
 use App\Infrastructure\Expansion\Exceptions\InvalidManifestException;
@@ -18,6 +19,10 @@ final readonly class ExpansionEvidenceStore
     private const string MANIFEST = 'manifest.json';
 
     private const string BLIZZARD = 'blizzard/%s.csv';
+
+    private const string ATT = 'att/%s.csv';
+
+    private const string ATT_LICENSE = 'att/LICENSE';
 
     private const string RECIPE_TIERS = 'blizzard/recipe_tier.csv';
 
@@ -41,12 +46,16 @@ final readonly class ExpansionEvidenceStore
     {
         $files = [];
 
-        foreach ([...array_map($this->blizzardFile(...), ClassifiedType::cases()), self::RECIPE_TIERS] as $file) {
+        foreach ($this->files() as $file) {
             $files[$file] = $this->contents($file);
         }
 
         return new LoadedEvidence(
-            new CatalogueEvidence($this->parseBlizzard($files), new RecipeTierFile()->parse($files[self::RECIPE_TIERS], $this->displayed(self::RECIPE_TIERS))),
+            new CatalogueEvidence(
+                $this->parseBlizzard($files),
+                new RecipeTierFile()->parse($files[self::RECIPE_TIERS], $this->displayed(self::RECIPE_TIERS)),
+                $this->parseAtt($files),
+            ),
             EvidenceFingerprint::of($files),
         );
     }
@@ -55,12 +64,19 @@ final readonly class ExpansionEvidenceStore
      * Every file is drafted before the first one is replaced: a write that fails leaves the
      * previous evidence whole.
      */
-    public function write(CatalogueEvidence $catalogueEvidence): void
+    public function write(CatalogueEvidence $catalogueEvidence, string $attLicense): void
     {
-        $files = [self::RECIPE_TIERS => new RecipeTierFile()->render($catalogueEvidence->recipeTiers)];
+        $files = [
+            self::RECIPE_TIERS => new RecipeTierFile()->render($catalogueEvidence->recipeTiers),
+            self::ATT_LICENSE => $attLicense,
+        ];
 
         foreach ($catalogueEvidence->blizzard as $type => $evidence) {
             $files[sprintf(self::BLIZZARD, $type)] = new BlizzardEvidenceFile()->render($evidence);
+        }
+
+        foreach ($catalogueEvidence->att as $type => $evidence) {
+            $files[sprintf(self::ATT, $type)] = new AttEvidenceFile()->render($evidence);
         }
 
         $drafts = [];
@@ -105,6 +121,39 @@ final readonly class ExpansionEvidenceStore
         }
 
         return $evidence;
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     * @return array<value-of<ClassifiedType>, array<int, AttEvidence>>
+     */
+    private function parseAtt(array $files): array
+    {
+        $evidence = [];
+
+        foreach (ClassifiedType::cases() as $type) {
+            $file = $this->attFile($type);
+            $evidence[$type->value] = new AttEvidenceFile()->parse($files[$file], $this->displayed($file));
+        }
+
+        return $evidence;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function files(): array
+    {
+        return [
+            ...array_map($this->blizzardFile(...), ClassifiedType::cases()),
+            self::RECIPE_TIERS,
+            ...array_map($this->attFile(...), ClassifiedType::cases()),
+        ];
+    }
+
+    private function attFile(ClassifiedType $classifiedType): string
+    {
+        return sprintf(self::ATT, $classifiedType->value);
     }
 
     private function blizzardFile(ClassifiedType $classifiedType): string

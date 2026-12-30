@@ -67,13 +67,39 @@ const CLIENT_TABLES = [
         '9.0.1.35917' => "ID\n50\n51\n52\n53\n",
     ],
     'ItemModifiedAppearance' => [
-        '9.0.1.35917' => "ID,ItemID,ItemAppearanceID\n1,700,50\n2,701,50\n3,702,51\n4,703,52\n5,700,53\n",
+        '9.0.1.35917' => "ID,ItemID,ItemAppearanceID\n1,700,50\n2,701,50\n3,702,51\n4,703,52\n5,700,53\n6,704,0\n",
         '1.14.4.51829' => "ID,ItemID\n1,1\n",
         '2.5.6.71321' => "ID,ItemID\n1,701\n",
         '3.4.5.63697' => "ID,ItemID\n1,700\n2,701\n",
         '4.4.2.60895' => "ID,ItemID\n1,700\n2,701\n",
     ],
     'ItemSparse' => ['9.0.1.35917' => "ID,ExpansionID\n700,2\n701,1\n702,6\n703,10\n"],
+];
+
+const PINNED_ATT = 'aaace29b061725785d959be39b628359373d002a';
+
+const ATT_LICENSE = "MIT License\n\nCopyright (c) 2026 AllTheThings WoW Addon\n";
+
+const ATT_CATEGORIES = [
+    'Zones' => <<<'LUA'
+        local ach,h,mnt,p,q,r,s=_.CreateAchievement,_.CreateCustomHeader,_.CreateMount,_.CreateSpecies,_.CreateQuest,_.CreateRecipe,_.CreateItemSource;
+        categories.Zones=
+        h(-1,{g={q(3),h(-2,{awp=30002,g={q(1),q(2,{awp=70300}),ach(6),r(3000),r(999),mnt(458),p(39),s(1,700,{awp=70003}),s(2,701,{awp=40003}),s(3,702),s(6,704),s(88,1)}})}})
+        LUA,
+    'Holidays' => <<<'LUA'
+        local cq,gach,h,hqt,hqtbr,q=_.CreateCharacterUnlockQuest,_.CreateGuildAchievement,_.CreateCustomHeader,_.CreateHQT,_.CreateHQTBonusRep,_.CreateQuest;
+        categories.Holidays=
+        h(-1,{awp=40003,g={q(2),hqt(4,{awp=90001}),cq(5),hqtbr(6),gach(12)}})
+        LUA,
+];
+
+const BUILT_ATT = [
+    'achievement' => "id,patch,filing\n6,30002,Zones\n12,40003,Holidays\n",
+    'appearance' => "id,patch,filing\n50,40003,Zones\n51,30002,Zones\n",
+    'mount' => "id,patch,filing\n6,30002,Zones\n7,30002,Zones\n",
+    'pet' => "id,patch,filing\n39,30002,Zones\n",
+    'quest' => "id,patch,filing\n1,30002,Zones\n2,40003,Holidays|Zones\n3,,Zones\n4,90001,Holidays\n5,40003,Holidays\n6,40003,Holidays\n",
+    'recipe' => "id,patch,filing\n100,30002,Zones\n102,30002,Zones\n103,30002,Zones\n",
 ];
 
 const BUILT_EVIDENCE = [
@@ -88,7 +114,7 @@ const BUILT_EVIDENCE = [
 
 beforeEach(function (): void {
     $this->evidenceDirectory = useTestExpansionEvidence();
-    file_put_contents($this->evidenceDirectory.'/manifest.json', json_encode(['retail' => RETAIL_CLIENTS, 'classic' => CLASSIC_CLIENTS]));
+    file_put_contents($this->evidenceDirectory.'/manifest.json', json_encode(['retail' => RETAIL_CLIENTS, 'classic' => CLASSIC_CLIENTS, 'att' => PINNED_ATT]));
 });
 
 afterEach(function (): void {
@@ -97,8 +123,9 @@ afterEach(function (): void {
 
 /**
  * @param  array<string, array{string, int}>  $answers  Body and status by table and client version
+ * @param  array<string, mixed>  $attAnswers
  */
-function fakeClientArchives(array $answers = []): void
+function fakeClientArchives(array $answers = [], array $attAnswers = []): void
 {
     Http::fake(['wago.tools/db2/*' => function (Request $request) use ($answers) {
         $table = explode('/', (string) parse_url($request->url(), PHP_URL_PATH))[2];
@@ -106,7 +133,34 @@ function fakeClientArchives(array $answers = []): void
         [$body, $status] = $answers[$table.' '.$version] ?? [CLIENT_TABLES[$table][$version] ?? '', isset(CLIENT_TABLES[$table][$version]) ? 200 : 404];
 
         return Http::response($body, $status);
-    }]);
+    }, ...fakeAtt($attAnswers)]);
+}
+
+/**
+ * ReferenceDB.lua is listed but cannot be read: it holds texts and no element.
+ *
+ * @param  array<string, mixed>  $answers
+ * @return array<string, mixed>
+ */
+function fakeAtt(array $answers = []): array
+{
+    $files = [];
+
+    foreach (ATT_CATEGORIES as $name => $lua) {
+        $files['raw.githubusercontent.com/*/'.PINNED_ATT.'/db/Standard/Categories/'.$name.'.lua'] = Http::response($lua);
+    }
+
+    return [
+        ...$answers,
+        ...$files,
+        'raw.githubusercontent.com/*/'.PINNED_ATT.'/LICENSE' => Http::response(ATT_LICENSE),
+        'raw.githubusercontent.com/*' => Http::response('404: Not Found', 404),
+        'api.github.com/*?ref='.PINNED_ATT => Http::response([
+            ['name' => 'Holidays.lua', 'type' => 'file'],
+            ['name' => 'ReferenceDB.lua', 'type' => 'file'],
+            ['name' => 'Zones.lua', 'type' => 'file'],
+        ]),
+    ];
 }
 
 /**
@@ -116,8 +170,8 @@ function builtFiles(string $directory): array
 {
     $files = [];
 
-    foreach (glob($directory.'/blizzard/*') as $path) {
-        $files[basename($path, '.csv')] = (string) file_get_contents($path);
+    foreach (glob($directory.'/*/*') as $path) {
+        $files[basename(dirname($path)).'/'.basename($path, '.csv')] = (string) file_get_contents($path);
     }
 
     return $files;
@@ -128,8 +182,24 @@ test('each type is dated by its own proof', function (string $file): void {
 
     $this->artisan('app:expansion-evidence-build')->assertSuccessful();
 
-    expect(builtFiles($this->evidenceDirectory)[$file])->toBe(BUILT_EVIDENCE[$file]);
+    expect(builtFiles($this->evidenceDirectory)['blizzard/'.$file])->toBe(BUILT_EVIDENCE[$file]);
 })->with(array_keys(BUILT_EVIDENCE));
+
+test('ATT gives the oldest patch and the files of each element, under the identifiers of the catalogue', function (string $type): void {
+    fakeClientArchives();
+
+    $this->artisan('app:expansion-evidence-build')->assertSuccessful();
+
+    expect(builtFiles($this->evidenceDirectory)['att/'.$type])->toBe(BUILT_ATT[$type]);
+})->with(array_keys(BUILT_ATT));
+
+test('the licence of ATT comes with its snapshot', function (): void {
+    fakeClientArchives();
+
+    $this->artisan('app:expansion-evidence-build')->assertSuccessful();
+
+    expect(builtFiles($this->evidenceDirectory)['att/LICENSE'])->toBe(ATT_LICENSE);
+});
 
 test('building twice from the same clients gives the same files, without reading the database', function (): void {
     fakeClientArchives();
@@ -141,7 +211,7 @@ test('building twice from the same clients gives the same files, without reading
     $first = builtFiles($this->evidenceDirectory);
     $this->artisan('app:expansion-evidence-build')->assertSuccessful();
 
-    expect($first)->toHaveCount(7)
+    expect($first)->toHaveCount(14)
         ->and(builtFiles($this->evidenceDirectory))->toBe($first);
 });
 
@@ -150,7 +220,7 @@ test('a past client is asked by its version alone, a product would answer with t
 
     $this->artisan('app:expansion-evidence-build')->assertSuccessful();
 
-    $queries = Http::recorded()->map(fn (array $exchange): array => $exchange[0]->data())->all();
+    $queries = Http::recorded(fn (Request $request): bool => str_contains($request->url(), 'wago.tools'))->map(fn (array $exchange): array => $exchange[0]->data())->all();
 
     expect($queries)->not->toBeEmpty()
         ->each(fn ($query) => $query->toHaveKeys(['build'])->toHaveCount(1));
@@ -177,6 +247,23 @@ test('a client that cannot be read stops the build and leaves every file as it w
     'the tiers of the recipes' => ['SkillLine 9.0.1.35917', "ID\n2500\n", 200],
 ]);
 
+test('a file of ATT that cannot be read stops the build and leaves every file as it was', function (string $url, mixed $body, int $status): void {
+    file_put_contents($this->evidenceDirectory.'/blizzard/quest.csv', "previous\n");
+    fakeClientArchives(attAnswers: [$url => Http::response($body, $status)]);
+
+    $this->artisan('app:expansion-evidence-build')->assertFailed();
+
+    expect(builtFiles($this->evidenceDirectory))->toBe(['blizzard/quest' => "previous\n"]);
+})->with([
+    'the list refused' => ['api.github.com/*', ['message' => 'API rate limit exceeded'], 403],
+    'the list in another shape' => ['api.github.com/*', ['message' => 'moved'], 200],
+    'an empty list' => ['api.github.com/*', [], 200],
+    'a category refused' => ['*/Zones.lua', '', 500],
+    'an empty category' => ['*/Zones.lua', '', 200],
+    'a cut category' => ['*/Zones.lua', "local q=_.CreateQuest;\nq(1,{", 200],
+    'the licence refused' => ['*/LICENSE', '404: Not Found', 404],
+]);
+
 test('a manifest that skips an expansion or cannot be read stops the build', function (?string $manifest): void {
     fakeClientArchives();
     $path = $this->evidenceDirectory.'/manifest.json';
@@ -200,5 +287,12 @@ test('the evidence of the repository is complete and readable', function (): voi
         ->and(array_keys($loaded->evidence->blizzard))->toBe(array_column(ClassifiedType::cases(), 'value'))
         ->and($loaded->evidence->blizzard)->each->not->toBeEmpty()
         ->and($loaded->evidence->recipeTiers)->not->toBeEmpty()
+        ->and(array_keys($loaded->evidence->att))->toBe(array_column(ClassifiedType::cases(), 'value'))
+        ->and($loaded->evidence->att)->each->not->toBeEmpty()
         ->and($loaded->fingerprint)->toHaveLength(64);
+});
+
+test('the repository keeps the licence of ATT next to its snapshot', function (): void {
+    expect(file_get_contents(database_path('data/expansion-evidence/att/LICENSE')))
+        ->toContain('MIT License', 'Copyright (c) 2026 AllTheThings WoW Addon');
 });

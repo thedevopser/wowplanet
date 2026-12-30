@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Application\Expansion\DraenorLegionComparison;
+use App\Application\Expansion\ExpansionDisagreements;
 use App\Application\Expansion\ExpansionReportProducer;
 use App\Application\Expansion\ExpansionReportReader;
+use App\Application\Expansion\ExpansionReportTotals;
+use App\Application\Expansion\ExpansionSample;
+use App\Application\Expansion\ReportView;
 use App\Application\Import\ImportAlreadyRunningException;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Controllers\Concerns\ResolvesBnetUser;
@@ -19,31 +24,42 @@ use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
+/**
+ * @phpstan-import-type ReportHeader from ExpansionReportReader
+ * @phpstan-import-type ReportTiles from ExpansionReportReader
+ * @phpstan-import-type ReportSummary from ExpansionReportReader
+ * @phpstan-import-type ReportChanges from ExpansionReportReader
+ * @phpstan-import-type Disagreements from ExpansionDisagreements
+ * @phpstan-import-type Comparison from DraenorLegionComparison
+ * @phpstan-import-type Sample from ExpansionSample
+ */
 class ExpansionsController extends Controller
 {
     use ResolvesBnetUser;
 
-    private const string VIEW_SUMMARY = 'summary';
-
-    private const string VIEW_CHANGES = 'changes';
-
     public function __construct(
         private readonly ExpansionReportReader $expansionReportReader,
+        private readonly ExpansionDisagreements $expansionDisagreements,
+        private readonly DraenorLegionComparison $draenorLegionComparison,
+        private readonly ExpansionSample $expansionSample,
     ) {}
 
     public function page(Request $request): InertiaResponse
     {
-        $view = $this->parameter($request, 'view') === self::VIEW_CHANGES ? self::VIEW_CHANGES : self::VIEW_SUMMARY;
+        $view = ReportView::tryFrom($this->parameter($request, 'view') ?? '') ?? ReportView::Summary;
         $report = $this->expansionReportReader->latest();
 
         return Inertia::render('AdminExpansionsPage', [
-            'view' => $view,
+            'view' => $view->value,
             'expansionNames' => $this->expansionNames(),
+            'summary' => null,
+            'changes' => null,
+            'disagreements' => null,
+            'draenorLegion' => null,
+            'sample' => null,
             ...$report instanceof ExpansionReport ? $this->reportProps($report, $view, $request) : [
                 'report' => null,
                 'totals' => null,
-                'summary' => null,
-                'changes' => null,
             ],
         ]);
     }
@@ -67,26 +83,43 @@ class ExpansionsController extends Controller
     }
 
     /**
-     * @return array<string, array<string, array<array-key, array<string, int|string|null>|int|string>|int|string|null>|null>
+     * Only the view asked for is read.
+     *
+     * @return array<string, ReportHeader|ReportTiles|ReportSummary|ReportChanges|Disagreements|Comparison|Sample>
      */
-    private function reportProps(ExpansionReport $expansionReport, string $view, Request $request): array
+    private function reportProps(ExpansionReport $expansionReport, ReportView $reportView, Request $request): array
     {
         $totals = $this->expansionReportReader->totals($expansionReport);
+        $type = $this->parameter($request, 'type');
+        $page = (int) $this->parameter($request, 'page');
 
         return [
             'report' => $this->expansionReportReader->header($expansionReport, $totals),
             'totals' => $this->expansionReportReader->tiles($totals),
-            'summary' => $view === self::VIEW_SUMMARY ? $this->expansionReportReader->summary($totals, $this->parameter($request, 'type')) : null,
-            'changes' => $view === self::VIEW_CHANGES ? $this->expansionReportReader->changes(
-                $expansionReport,
-                $totals,
-                $this->parameter($request, 'type'),
-                $this->parameter($request, 'nature'),
-                $this->parameter($request, 'from'),
-                $this->parameter($request, 'to'),
-                (int) $this->parameter($request, 'page'),
-            ) : null,
+            ...match ($reportView) {
+                ReportView::Summary => ['summary' => $this->expansionReportReader->summary($totals, $type)],
+                ReportView::Changes => ['changes' => $this->changes($expansionReport, $totals, $request, $page)],
+                ReportView::Disagreements => ['disagreements' => $this->expansionDisagreements->read($expansionReport, $type, $page)],
+                ReportView::DraenorLegion => ['draenorLegion' => $this->draenorLegionComparison->read($expansionReport, $this->parameter($request, 'scope'), $page)],
+                ReportView::Sample => ['sample' => $this->expansionSample->read($expansionReport, $type)],
+            },
         ];
+    }
+
+    /**
+     * @return ReportChanges
+     */
+    private function changes(ExpansionReport $expansionReport, ExpansionReportTotals $expansionReportTotals, Request $request, int $page): array
+    {
+        return $this->expansionReportReader->changes(
+            $expansionReport,
+            $expansionReportTotals,
+            $this->parameter($request, 'type'),
+            $this->parameter($request, 'nature'),
+            $this->parameter($request, 'from'),
+            $this->parameter($request, 'to'),
+            $page,
+        );
     }
 
     private function parameter(Request $request, string $name): ?string

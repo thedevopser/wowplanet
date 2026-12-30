@@ -26,6 +26,11 @@ describe('StatTile', () => {
         expect(mountTile().find('[data-stat-note]').exists()).toBe(false);
     });
 
+    it('marks a note that calls for a reaction', () => {
+        expect(mountTile({ note: 'Arrêt', alert: true }).get('[data-stat-note]').classes()).toContain('text-danger');
+        expect(mountTile({ note: 'objectif : 99 %' }).get('[data-stat-note]').classes()).not.toContain('text-danger');
+    });
+
     it('has no variation unless given one', () => {
         expect(mountTile().find('[data-stat-delta]').exists()).toBe(false);
     });

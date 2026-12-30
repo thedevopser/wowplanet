@@ -43,7 +43,6 @@ test('the natures of a type add up to its active elements', function (): void {
     expect(reportTotals()->byType())->toBe([[
         'type' => 'quest',
         'active' => 191,
-        'datedByBlizzard' => 177,
         'unchanged' => 120,
         'moved' => 45,
         'firstDated' => 9,
@@ -66,7 +65,6 @@ test('the types come in the order of the report, and add up to the whole base', 
         ->and(array_column($totals->byType(), 'active'))->toBe([6, 5, 12])
         ->and($totals->whole())->toBe([
             'active' => 23,
-            'datedByBlizzard' => 22,
             'unchanged' => 11,
             'moved' => 4,
             'firstDated' => 5,
@@ -169,11 +167,10 @@ test('moves of the same size go by their expansions, whatever the order of the c
 test('a move counts all its sources together', function (): void {
     $totals = new ExpansionReportTotals([
         questCount(0, 3, 4),
-        new ReportCount(ClassifiedType::Quest, 0, 3, EvidenceSource::None, 2),
+        new ReportCount(ClassifiedType::Quest, 0, 3, EvidenceSource::Att, 2),
     ]);
 
-    expect($totals->largestMoves())->toBe([['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 6]])
-        ->and($totals->byType()[0]['datedByBlizzard'])->toBe(4);
+    expect($totals->largestMoves())->toBe([['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 6]]);
 });
 
 test('two opposite moves are never counted as one', function (): void {

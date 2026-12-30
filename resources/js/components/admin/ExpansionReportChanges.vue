@@ -44,7 +44,7 @@
                 <Select label="Extension proposée" :model-value="changes.to ?? ALL" :options="toOptions" @update:model-value="filter({ to: orNothing($event) })" />
             </div>
 
-            <p role="status" class="text-sm tabular-nums text-muted">{{ countLabel }}</p>
+            <p role="status" class="text-sm tabular-nums text-muted">{{ countLabel(changes) }}</p>
 
             <EmptyState v-if="missingTypes.includes(changes.type)" :title="MISSING_DATA" />
 
@@ -54,46 +54,12 @@
                 </template>
             </EmptyState>
 
-            <div v-else data-role="list" :aria-busy="String(busy)" class="transition-opacity duration-fast" :class="{ 'opacity-60': busy }">
-                <table class="hidden w-full text-sm lg:table" aria-labelledby="changes-list">
-                    <thead>
-                        <tr class="border-b border-default text-left text-xs text-muted">
-                            <th scope="col" class="py-2 pr-4 font-medium">Élément</th>
-                            <th scope="col" class="py-2 pr-4 font-medium">Actuelle</th>
-                            <th scope="col" class="py-2 pr-4 font-medium">Proposée</th>
-                            <th v-if="isOffTier" scope="col" class="py-2 pr-4 font-medium">Arrivée dans le jeu</th>
-                            <th scope="col" class="py-2 font-medium">Origine</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="item in changes.items" :key="keyOf(item)" class="border-b border-default text-default last:border-0">
-                            <td class="py-2.5 pr-4"><ExpansionReportElement :element="item" /></td>
-                            <td class="py-2.5 pr-4"><ExpansionName :expansion="item.current" :names="expansionNames" /></td>
-                            <td class="py-2.5 pr-4 font-semibold"><ExpansionName :expansion="item.proposed" :names="expansionNames" /></td>
-                            <td v-if="isOffTier" class="py-2.5 pr-4"><ExpansionName :expansion="item.arrival" :names="expansionNames" /></td>
-                            <td class="py-2.5 text-muted">{{ originLabel(item) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-                <ul class="divide-y divide-default lg:hidden" aria-labelledby="changes-list">
-                    <li v-for="item in changes.items" :key="keyOf(item)" class="space-y-2 py-3 text-sm text-default">
-                        <ExpansionReportElement :element="item" />
-                        <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1">
-                            <dt class="text-subtle">Actuelle</dt>
-                            <dd><ExpansionName :expansion="item.current" :names="expansionNames" /></dd>
-                            <dt class="text-subtle">Proposée</dt>
-                            <dd class="font-semibold"><ExpansionName :expansion="item.proposed" :names="expansionNames" /></dd>
-                            <template v-if="isOffTier">
-                                <dt class="text-subtle">Arrivée dans le jeu</dt>
-                                <dd><ExpansionName :expansion="item.arrival" :names="expansionNames" /></dd>
-                            </template>
-                            <dt class="text-subtle">Origine</dt>
-                            <dd class="text-muted">{{ originLabel(item) }}</dd>
-                        </dl>
-                    </li>
-                </ul>
-            </div>
+            <ExpansionReportList v-else :items="changes.items" :columns="columns" labelledby="changes-list" :busy="busy">
+                <template #current="{ item }"><ExpansionName :expansion="item.current" :names="expansionNames" /></template>
+                <template #proposed="{ item }"><ExpansionName :expansion="item.proposed" :names="expansionNames" /></template>
+                <template #arrival="{ item }"><ExpansionName :expansion="item.arrival" :names="expansionNames" /></template>
+                <template #origin="{ item }">{{ originLabel(item) }}</template>
+            </ExpansionReportList>
 
             <Pagination :page="changes.page" :page-count="changes.pageCount" label="Pages des éléments concernés" @update:page="filter({ page: $event })" />
         </Card>
@@ -108,8 +74,8 @@ import EmptyState from '../ui/EmptyState.vue';
 import Pagination from '../ui/Pagination.vue';
 import Select from '../ui/Select.vue';
 import ExpansionName from './ExpansionName.vue';
-import ExpansionReportElement from './ExpansionReportElement.vue';
-import { DEFAULT_NATURE, ELEMENT_TYPES, MISSING_DATA, OFF_TIER_NATURE, elementType, expansionLabel, originLabel } from '../../utils/expansionReport';
+import ExpansionReportList from './ExpansionReportList.vue';
+import { DEFAULT_NATURE, ELEMENT_TYPES, MISSING_DATA, OFF_TIER_NATURE, countLabel, elementType, expansionLabel, originLabel } from '../../utils/expansionReport';
 
 // A select item cannot carry an empty value: "all of them" needs a value of its own.
 const ALL = 'all';
@@ -135,7 +101,6 @@ const props = defineProps({
 const emit = defineEmits(['filter']);
 
 const formatNumber = (value) => value.toLocaleString('fr-FR');
-const keyOf = (item) => `${item.type}-${item.id}`;
 const orNothing = (value) => (value === ALL ? null : value);
 const labelOf = (value) => expansionLabel(value === WITHOUT_EXPANSION ? null : Number(value), props.expansionNames);
 const optionsOf = (values) => [{ value: ALL, label: 'Toutes' }, ...values.map((value) => ({ value, label: labelOf(value) }))];
@@ -148,12 +113,12 @@ const isOffTier = computed(() => props.changes.nature === OFF_TIER_NATURE);
 
 const isFiltered = computed(() => props.changes.nature !== DEFAULT_NATURE || ['type', 'from', 'to'].some((name) => props.changes[name] !== null));
 
-const countLabel = computed(() => {
-    const { total, perPage } = props.changes;
-    const counted = `${formatNumber(total)} élément${total > 1 ? 's' : ''}`;
-
-    return total > perPage ? `${counted}, ${perPage} par page` : counted;
-});
+const columns = computed(() => [
+    { key: 'current', label: 'Actuelle' },
+    { key: 'proposed', label: 'Proposée', class: 'font-semibold' },
+    ...(isOffTier.value ? [{ key: 'arrival', label: 'Arrivée dans le jeu' }] : []),
+    { key: 'origin', label: 'Origine', class: 'text-muted' },
+]);
 
 // Any change of filter goes back to the first page; only turning the page names one.
 // The nature of the recipes outside their tier implies their type: the address leaves it out,

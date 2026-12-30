@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Expansion;
 
+use App\Domain\ValueObjects\AttEvidence;
 use App\Domain\ValueObjects\ClassifiedType;
 use App\Domain\ValueObjects\EvidenceSource;
 use App\Domain\ValueObjects\ExpansionId;
@@ -20,21 +21,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @phpstan-import-type TypeSummary from ExpansionReportTotals
  * @phpstan-import-type ExpansionRow from ExpansionReportTotals
  * @phpstan-import-type Move from ExpansionReportTotals
+ * @phpstan-import-type ReportItem from ReportItems
  *
- * @phpstan-type ReportHeader array{id: int, createdAt: string, fingerprint: string, missingTypes: list<string>}
- * @phpstan-type ReportTiles array{active: int, datedByBlizzard: int, moved: int, proposedUnclassified: int}
+ * @phpstan-type ReportHeader array{id: int, createdAt: string, fingerprint: string, missingTypes: list<string>, hasSample: bool}
+ * @phpstan-type ReportTiles array{active: int, moved: int, proposedUnclassified: int}
  * @phpstan-type ReportSummary array{types: list<TypeSummary>, whole: Summary, type: string, expansions: list<ExpansionRow>}
- * @phpstan-type ReportItem array{type: string, id: int, name: string, current: int|null, proposed: int, source: string, method: string|null, version: string|null, arrival: int|null, wowheadId: int|null}
  * @phpstan-type ListedCounts array{moved: int, invalid: int, unclassified: int, off_tier: int}
  * @phpstan-type ReportChanges array{type: string|null, nature: string, from: string|null, to: string|null, natures: ListedCounts, fromValues: list<string>, toValues: list<string>, moves: list<Move>, items: list<ReportItem>, total: int, page: int, pageCount: int, perPage: int}
  */
 final readonly class ExpansionReportReader
 {
-    private const int PER_PAGE = 50;
-
     private const int DISPLAYED_FINGERPRINT = 8;
 
-    public function __construct(private WowheadReferences $wowheadReferences) {}
+    public function __construct(private ReportItems $reportItems) {}
 
     public function latest(): ?ExpansionReport
     {
@@ -51,6 +50,7 @@ final readonly class ExpansionReportReader
             'createdAt' => $expansionReport->created_at->toIso8601String(),
             'fingerprint' => substr($expansionReport->evidence_fingerprint, 0, self::DISPLAYED_FINGERPRINT),
             'missingTypes' => $expansionReportTotals->missingTypes(),
+            'hasSample' => $expansionReport->items()->where('in_sample', true)->exists(),
         ];
     }
 
@@ -76,7 +76,6 @@ final readonly class ExpansionReportReader
 
         return [
             'active' => $whole['active'],
-            'datedByBlizzard' => $whole['datedByBlizzard'],
             'moved' => $whole['moved'],
             'proposedUnclassified' => $whole['proposedUnclassified'],
         ];
@@ -128,10 +127,6 @@ final readonly class ExpansionReportReader
             $query->where('proposed_expansion', (int) $changesFilter->to);
         }
 
-        $total = $query->count();
-        $pageCount = max(1, (int) ceil($total / self::PER_PAGE));
-        $page = min(max(1, $page), $pageCount);
-
         return [
             'type' => $changesFilter->type?->value,
             'nature' => $changesFilter->nature->value,
@@ -141,11 +136,7 @@ final readonly class ExpansionReportReader
             'fromValues' => $fromValues,
             'toValues' => $toValues,
             'moves' => $expansionReportTotals->largestMoves(),
-            'items' => $this->page($query, $page),
-            'total' => $total,
-            'page' => $page,
-            'pageCount' => $pageCount,
-            'perPage' => self::PER_PAGE,
+            ...$this->reportItems->page($query, $page),
         ];
     }
 
@@ -157,34 +148,10 @@ final readonly class ExpansionReportReader
         return match ($listedNature) {
             ListedNature::OffTier => $expansionReport->items()
                 ->where('source', EvidenceSource::Tier->value)
-                ->whereColumn('blizzard_expansion', '<>', 'proposed_expansion'),
+                ->whereRaw('coalesce(blizzard_expansion, att_patch / ? - 1) <> proposed_expansion', [AttEvidence::PATCHES_PER_EXPANSION]),
             ListedNature::Moved, ListedNature::Invalid, ListedNature::Unclassified => $expansionReport->items()
                 ->where('change', $listedNature->value),
         };
-    }
-
-    /**
-     * @param  HasMany<ExpansionReportItem, ExpansionReport>  $query
-     * @return list<ReportItem>
-     */
-    private function page(HasMany $query, int $page): array
-    {
-        $types = '{'.implode(',', array_column(ClassifiedType::cases(), 'value')).'}';
-        $items = array_values($query
-            ->orderByRaw('array_position(?::text[], type::text)', [$types])
-            ->orderBy('element_id')
-            ->forPage($page, self::PER_PAGE)
-            ->get()
-            ->all());
-        $references = $this->wowheadReferences->of($items);
-
-        return array_map(
-            fn (ExpansionReportItem $expansionReportItem): array => $this->item(
-                $expansionReportItem,
-                $references[$expansionReportItem->type->value][$expansionReportItem->element_id] ?? null,
-            ),
-            $items,
-        );
     }
 
     /**
@@ -209,24 +176,5 @@ final readonly class ExpansionReportReader
     private function knownExpansions(): array
     {
         return array_map(strval(...), range(ExpansionId::CLASSIC, ExpansionId::MIDNIGHT));
-    }
-
-    /**
-     * @return ReportItem
-     */
-    private function item(ExpansionReportItem $expansionReportItem, ?int $wowheadId): array
-    {
-        return [
-            'type' => $expansionReportItem->type->value,
-            'id' => $expansionReportItem->element_id,
-            'name' => $expansionReportItem->name_fr,
-            'current' => $expansionReportItem->current_expansion,
-            'proposed' => $expansionReportItem->proposed_expansion,
-            'source' => $expansionReportItem->source->value,
-            'method' => $expansionReportItem->blizzard_method?->value,
-            'version' => $expansionReportItem->blizzard_version,
-            'arrival' => $expansionReportItem->type === ClassifiedType::Recipe ? $expansionReportItem->blizzard_expansion : null,
-            'wowheadId' => $wowheadId,
-        ];
     }
 }

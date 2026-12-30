@@ -5,9 +5,14 @@ const PERCENT = 100;
 
 export const SUMMARY_VIEW = 'summary';
 export const CHANGES_VIEW = 'changes';
+export const DISAGREEMENTS_VIEW = 'disagreements';
+export const DRAENOR_LEGION_VIEW = 'draenor-legion';
+export const SAMPLE_VIEW = 'sample';
+export const DIFFERENT_SCOPE = 'different';
+export const ALL_SCOPE = 'all';
 export const DEFAULT_NATURE = 'moved';
 export const OFF_TIER_NATURE = 'off_tier';
-export const DEFAULT_SUMMARY_TYPE = 'quest';
+export const DEFAULT_TYPE = 'quest';
 export const MISSING_DATA = 'Ce rapport ne contient pas ces données. Produisez-en un nouveau.';
 
 // The types in the order of the report, with the kind of page Wowhead keeps for each.
@@ -20,7 +25,7 @@ export const ELEMENT_TYPES = Object.freeze([
     { value: 'recipe', label: 'Recettes', singular: 'Recette', page: 'spell' },
 ]);
 
-const DEFAULTS = Object.freeze({ view: SUMMARY_VIEW, nature: DEFAULT_NATURE, page: 1 });
+const DEFAULTS = Object.freeze({ view: SUMMARY_VIEW, nature: DEFAULT_NATURE, scope: DIFFERENT_SCOPE, page: 1 });
 
 const ORIGINS = Object.freeze({
     client: 'premier client',
@@ -32,14 +37,21 @@ const ORIGINS = Object.freeze({
 
 const formatNumber = (value, options) => value.toLocaleString('fr-FR', options);
 
+const share = (part, total, round) => {
+    const rounded = total === 0 ? 0 : round((part * PERCENT * PERCENT) / total) / PERCENT;
+
+    return `${formatNumber(rounded, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u202f%`;
+};
+
 /**
  * A share of what is missing is rounded up, so that zero is only shown when nothing is.
  */
-export function shareRoundedUp(part, total) {
-    const share = total === 0 ? 0 : Math.ceil((part * PERCENT * PERCENT) / total) / PERCENT;
+export const shareRoundedUp = (part, total) => share(part, total, Math.ceil);
 
-    return `${formatNumber(share, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
-}
+/**
+ * A share of what is proved is rounded down, so that a hundred is only shown when everything is.
+ */
+export const shareRoundedDown = (part, total) => share(part, total, Math.floor);
 
 export function isInvalidExpansion(value, names) {
     return value !== null && !Object.hasOwn(names, value);
@@ -57,12 +69,41 @@ export function clientLabel(version) {
     return version.split('.').slice(0, 3).join('.');
 }
 
-export function originLabel({ source, method, version }) {
-    if (source === 'tier') {
-        return 'Palier de métier';
-    }
+/**
+ * ATT spells the patch 4.0.3 as 40003.
+ */
+export function patchLabel(patch) {
+    return [Math.floor(patch / 10000), Math.floor(patch / 100) % 100, patch % 100].join('.');
+}
 
-    return source === 'blizzard' ? `Blizzard · ${ORIGINS[method]} ${clientLabel(version)}` : 'Aucune preuve';
+export const blizzardProof = ({ method, version }) => `${ORIGINS[method]} ${clientLabel(version)}`;
+
+export const attProof = ({ attPatch }) => (attPatch === null ? 'aucune date' : `patch ${patchLabel(attPatch)}`);
+
+export function originLabel(element) {
+    switch (element.source) {
+        case 'tier':
+            return 'Palier de métier';
+        case 'blizzard':
+            return `Blizzard · ${blizzardProof(element)}`;
+        case 'att':
+            return `ATT · ${attProof(element)}`;
+        default:
+            return 'Aucune preuve';
+    }
+}
+
+export function producedAt(createdAt) {
+    const date = new Date(createdAt);
+    const time = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+    return `${date.toLocaleDateString('fr-FR')} à ${time}`;
+}
+
+export function countLabel({ total, perPage }) {
+    const counted = `${formatNumber(total)} élément${total > 1 ? 's' : ''}`;
+
+    return total > perPage ? `${counted}, ${perPage} par page` : counted;
 }
 
 export const elementType = (type) => ELEMENT_TYPES.find(({ value }) => value === type);
@@ -74,8 +115,8 @@ export function elementUrl({ type, name, wowheadId }) {
 /**
  * The address of a view of the report. What is worth its default stays out of it.
  */
-export function reportUrl({ view, type, nature, from, to, page } = {}) {
-    const parameters = Object.entries({ view, type, nature, from, to, page })
+export function reportUrl({ view, type, nature, from, to, scope, page } = {}) {
+    const parameters = Object.entries({ view, type, nature, from, to, scope, page })
         .filter(([name, value]) => value !== null && value !== undefined && value !== DEFAULTS[name])
         .map(([name, value]) => [name, String(value)]);
 
