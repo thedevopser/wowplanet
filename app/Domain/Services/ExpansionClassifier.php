@@ -8,6 +8,7 @@ use App\Domain\ValueObjects\BlizzardEvidence;
 use App\Domain\ValueObjects\EvidenceSource;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Domain\ValueObjects\ExpansionVerdict;
+use App\Domain\ValueObjects\RecipeTier;
 
 /**
  * The only rule that turns evidence into an expansion: the report and any write of an
@@ -17,10 +18,21 @@ final readonly class ExpansionClassifier
 {
     public function classify(?BlizzardEvidence $blizzardEvidence): ExpansionVerdict
     {
-        $expansion = $blizzardEvidence?->expansion;
+        return $this->verdict($blizzardEvidence?->expansion, EvidenceSource::Blizzard);
+    }
 
-        return $expansion instanceof ExpansionId
-            ? new ExpansionVerdict($expansion, EvidenceSource::Blizzard)
+    /**
+     * A recipe belongs to its profession tier, whenever it reached the game.
+     */
+    public function classifyRecipe(?RecipeTier $recipeTier): ExpansionVerdict
+    {
+        return $this->verdict($recipeTier?->expansion(), EvidenceSource::Tier);
+    }
+
+    private function verdict(?ExpansionId $expansionId, EvidenceSource $evidenceSource): ExpansionVerdict
+    {
+        return $expansionId instanceof ExpansionId
+            ? new ExpansionVerdict($expansionId, $evidenceSource)
             : new ExpansionVerdict(new ExpansionId(ExpansionId::UNCLASSIFIED), EvidenceSource::None);
     }
 }

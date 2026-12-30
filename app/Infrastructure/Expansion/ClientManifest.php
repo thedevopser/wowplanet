@@ -14,8 +14,8 @@ use InvalidArgumentException;
 final readonly class ClientManifest
 {
     /**
-     * @param  list<ClientVersion>  $retail
-     * @param  list<ClientVersion>  $classic
+     * @param  non-empty-list<ClientVersion>  $retail
+     * @param  non-empty-list<ClientVersion>  $classic
      */
     private function __construct(
         public array $retail,
@@ -27,8 +27,17 @@ final readonly class ClientManifest
         return new self(self::versions($json, 'retail'), self::versions($json, 'classic'));
     }
 
+    public function latestRetail(): ClientVersion
+    {
+        return array_reduce(
+            $this->retail,
+            static fn (ClientVersion $latest, ClientVersion $candidate): ClientVersion => $candidate->compareTo($latest) > 0 ? $candidate : $latest,
+            $this->retail[0],
+        );
+    }
+
     /**
-     * @return list<ClientVersion>
+     * @return non-empty-list<ClientVersion>
      */
     private static function versions(string $json, string $family): array
     {

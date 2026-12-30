@@ -160,6 +160,29 @@ function useTestExpansionEvidence(): string
     return $directory;
 }
 
+/**
+ * Writes the evidence files of the test. A report needs them all: the ones not given hold a
+ * single element no test creates.
+ *
+ * @param  array<string, string>  $lines  Lines after the header, by file
+ * @return array<string, string> Contents of every file, in the order of their path
+ */
+function writeTestEvidence(string $directory, array $lines): array
+{
+    $defaults = [
+        ...array_fill_keys(['achievement', 'appearance', 'mount', 'pet', 'quest', 'recipe'], "999999,0,client,1.14.4.51829\n"),
+        'recipe_tier' => "999999,2437,0\n",
+    ];
+    $files = [];
+
+    foreach (array_replace($defaults, $lines) as $file => $content) {
+        $files[$file] = ($file === 'recipe_tier' ? "id,tier_id,expansion\n" : "id,expansion,method,version\n").$content;
+        file_put_contents(sprintf('%s/blizzard/%s.csv', $directory, $file), $files[$file]);
+    }
+
+    return $files;
+}
+
 function useRedisQueue(): void
 {
     config(['queue.default' => 'redis']);

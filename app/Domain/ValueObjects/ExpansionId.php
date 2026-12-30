@@ -67,6 +67,14 @@ readonly class ExpansionId
         return array_key_exists($value, self::SLUG_MAP);
     }
 
+    /**
+     * An expansion of the game: the bucket of what nothing dates is not one.
+     */
+    public static function isReleased(int $value): bool
+    {
+        return self::exists($value) && $value !== self::UNCLASSIFIED;
+    }
+
     // @pest-mutate-ignore
     private const array SLUG_MAP = [
         self::CLASSIC => 'classic',

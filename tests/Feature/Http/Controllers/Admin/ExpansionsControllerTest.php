@@ -6,7 +6,12 @@ use App\Application\Expansion\ExpansionReportProducer;
 use App\Application\Import\CurrentImport;
 use App\Models\ExpansionReport;
 use App\Models\ExpansionReportItem;
+use App\Models\WowAchievement;
+use App\Models\WowAppearance;
+use App\Models\WowMount;
+use App\Models\WowPet;
 use App\Models\WowQuest;
+use App\Models\WowRecipe;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -22,7 +27,7 @@ const QUEST_WITHOUT_EVIDENCE = 40000;
 
 const INVALID_QUEST = 92715;
 
-const REPORT_EVIDENCE = "id,expansion,method,version\n1,0,client,1.14.4.51829\n25205,3,client,4.4.2.60895\n30000,,undecided,7.3.5.25848\n92715,11,client,12.0.0.65390\n";
+const REPORT_EVIDENCE = "1,0,client,1.14.4.51829\n25205,3,client,4.4.2.60895\n30000,,undecided,7.3.5.25848\n92715,11,client,12.0.0.65390\n";
 
 beforeEach(function (): void {
     $this->evidenceDirectory = useTestExpansionEvidence();
@@ -33,9 +38,12 @@ afterEach(function (): void {
     removeDirectory($this->evidenceDirectory);
 });
 
-function writeQuestEvidence(string $contents): void
+/**
+ * @return array<string, string>
+ */
+function writeQuestEvidence(string $lines): array
 {
-    file_put_contents(test()->evidenceDirectory.'/blizzard/quest.csv', $contents);
+    return writeTestEvidence(test()->evidenceDirectory, ['quest' => $lines]);
 }
 
 function activeQuest(int $id, int $expansion, string $name = 'Quest', bool $active = true): void
@@ -54,6 +62,37 @@ function questsOfEveryNature(): void
     activeQuest(QUEST_WITHOUT_EVIDENCE, 11, 'Unknown');
     activeQuest(INVALID_QUEST, -3, 'Sur invitation uniquement ?');
     activeQuest(2, 0, 'Inactive', active: false);
+}
+
+/**
+ * One element of each type Blizzard dates, one it does not, and recipes of every tier.
+ */
+function elementsOfEveryType(): void
+{
+    questsOfEveryNature();
+    WowAchievement::factory()->create(['id' => 7, 'name_fr' => 'Le fief', 'expansion_id' => 99]);
+    WowAchievement::factory()->create(['id' => 8, 'name_fr' => 'Mal rangé', 'expansion_id' => 0]);
+    WowAppearance::factory()->create(['id' => 50, 'name_fr' => 'Cape', 'item_id' => 701, 'expansion_id' => null]);
+    WowAppearance::factory()->create(['id' => 52, 'name_fr' => 'Heaume', 'item_id' => 703, 'expansion_id' => null]);
+    WowMount::factory()->create(['id' => 6, 'name_fr' => 'Cheval bai', 'source_spell_id' => 458]);
+    WowMount::factory()->create(['id' => 9, 'name_fr' => 'Monture inconnue', 'source_spell_id' => 999]);
+    WowPet::factory()->create(['id' => 39, 'name_fr' => 'Écureuil mécanique', 'creature_id' => 2671]);
+    WowPet::factory()->create(['id' => 2, 'name_fr' => 'Sans créature', 'creature_id' => null]);
+    WowRecipe::factory()->create(['id' => 100, 'name_fr' => 'Heaume en cuivre', 'expansion_id' => 0, 'wowhead_spell_id' => 3000]);
+    WowRecipe::factory()->create(['id' => 101, 'name_fr' => 'À son palier', 'expansion_id' => 0, 'wowhead_spell_id' => 3001]);
+    WowRecipe::factory()->create(['id' => 102, 'name_fr' => 'Absente des paliers', 'expansion_id' => 0, 'wowhead_spell_id' => 3002]);
+    WowRecipe::factory()->create(['id' => 103, 'name_fr' => 'Palier zéro', 'expansion_id' => 0, 'wowhead_spell_id' => 3003]);
+    WowRecipe::factory()->create(['id' => 104, 'name_fr' => 'Palier à venir', 'expansion_id' => 0, 'wowhead_spell_id' => 3004]);
+
+    writeTestEvidence(test()->evidenceDirectory, [
+        'quest' => REPORT_EVIDENCE,
+        'achievement' => "7,5,category,12.1.7.71586\n8,2,client,3.4.5.63697\n",
+        'appearance' => "50,1,item,2.5.6.71321\n52,,undecided,7.3.5.25848\n",
+        'mount' => "6,0,spell,1.14.4.51829\n9,,undecided,7.3.5.25848\n",
+        'pet' => "2,,undecided,7.3.5.25848\n39,1,spell,2.5.6.71321\n",
+        'recipe' => "100,9,client,10.0.0.46181\n101,0,spell,1.14.4.51829\n102,9,client,10.0.0.46181\n103,9,client,10.0.0.46181\n104,9,client,10.0.0.46181\n",
+        'recipe_tier' => "100,2437,0\n101,2437,0\n103,0,\n104,2999,12\n",
+    ]);
 }
 
 function produceReport(TestCase $testCase): TestResponse
@@ -87,13 +126,13 @@ test('without a report the page only says so', function (): void {
 test('the page shows the last report with its date and its evidence', function (): void {
     $this->travelTo('2026-12-29 18:40:00');
     produceReport($this)->assertCreated();
-    writeQuestEvidence("id,expansion,method,version\n1,0,client,1.14.4.51829\n");
+    $files = writeQuestEvidence("1,0,client,1.14.4.51829\n");
     $this->travelTo('2026-12-30 09:00:00');
     $id = produceReport($this)->assertCreated()->json('id');
 
     expect(expansionsPage($this)['report'])->toMatchArray([
         'id' => $id,
-        'fingerprint' => substr(hash('sha256', "id,expansion,method,version\n1,0,client,1.14.4.51829\n"), 0, 8),
+        'fingerprint' => substr(hash('sha256', implode('', $files)), 0, 8),
     ])->and(expansionsPage($this)['report']['createdAt'])->toStartWith('2026-12-30T09:00:00');
 });
 
@@ -111,6 +150,8 @@ test('a quest takes the expansion Blizzard proves, whatever its zone', function 
         'source' => 'blizzard',
         'method' => 'client',
         'version' => '4.4.2.60895',
+        'arrival' => null,
+        'wowheadId' => KALIMDOR_QUEST,
     ]]);
 });
 
@@ -172,9 +213,9 @@ test('producing a report leaves every line of the catalogue as it was, without a
     Http::assertNothingSent();
 });
 
-test('evidence that is missing or broken refuses the report and names the file', function (?string $contents): void {
+test('evidence that is missing or broken refuses the report and names the file', function (string $file, ?string $contents): void {
     questsOfEveryNature();
-    $path = $this->evidenceDirectory.'/blizzard/quest.csv';
+    $path = sprintf('%s/blizzard/%s.csv', $this->evidenceDirectory, $file);
     $contents === null ? File::delete($path) : file_put_contents($path, $contents);
 
     produceReport($this)
@@ -184,10 +225,16 @@ test('evidence that is missing or broken refuses the report and names the file',
     expect(ExpansionReport::query()->count())->toBe(0)
         ->and(auditTrail())->toBe([]);
 })->with([
-    'missing' => [null],
-    'empty' => [''],
-    'wrong header' => ["id,expansion\n1,0\n"],
-    'expansion out of range' => ["id,expansion,method,version\n1,12,client,4.4.2.60895\n"],
+    'missing' => ['quest', null],
+    'empty' => ['quest', ''],
+    'wrong header' => ['quest', "id,expansion\n1,0\n"],
+    'expansion out of range' => ['quest', "id,expansion,method,version\n1,12,client,4.4.2.60895\n"],
+    'tiers missing' => ['recipe_tier', null],
+    'mounts unreadable' => ['mount', "id,expansion,method,version\n6,0,spell\n"],
+    'achievements missing' => ['achievement', null],
+    'appearances missing' => ['appearance', null],
+    'pets missing' => ['pet', null],
+    'recipes missing' => ['recipe', null],
 ]);
 
 test('a running import refuses the report', function (): void {
@@ -244,7 +291,7 @@ test('a report leaves the trace of who produced it', function (): void {
 
     expect(auditTrail())->toBe([[
         'message' => 'Expansion report produced from the admin panel',
-        'context' => ['reportId' => $id, 'fingerprint' => hash('sha256', REPORT_EVIDENCE), 'actor' => '12345'],
+        'context' => ['reportId' => $id, 'fingerprint' => hash('sha256', implode('', writeQuestEvidence(REPORT_EVIDENCE))), 'actor' => '12345'],
     ]]);
 });
 
@@ -282,7 +329,7 @@ test('an address gives back its view, its filters and its page', function (): vo
         activeQuest($id, 0);
     }
 
-    writeQuestEvidence("id,expansion,method,version\n".implode('', array_map(fn (int $id): string => $id.",3,client,4.4.2.60895\n", range(101, 160))));
+    writeQuestEvidence(implode('', array_map(fn (int $id): string => $id.",3,client,4.4.2.60895\n", range(101, 160))));
     produceReport($this)->assertCreated();
 
     $props = expansionsPage($this, '?view=changes&from=0&to=3&page=2');
@@ -293,6 +340,137 @@ test('an address gives back its view, its filters and its page', function (): vo
         ->and(expansionsPage($this, '?view=changes&page=9')['changes']['page'])->toBe(2)
         ->and(expansionsPage($this, '?view=changes&page=-1')['changes']['page'])->toBe(1)
         ->and(expansionsPage($this, '?view=unknown')['view'])->toBe('summary');
+});
+
+test('the six types are reported, and add up to the whole base', function (): void {
+    elementsOfEveryType();
+
+    produceReport($this)->assertCreated();
+    $props = expansionsPage($this);
+    $columns = ['active', 'unchanged', 'moved', 'firstDated', 'unclassified', 'invalid'];
+    $figures = array_map(fn (array $row): array => array_values(array_intersect_key($row, array_flip($columns))), array_column($props['summary']['types'], null, 'type'));
+
+    expect($figures)->toBe([
+        'quest' => [5, 1, 1, 0, 2, 1],
+        'achievement' => [2, 0, 1, 1, 0, 0],
+        'appearance' => [2, 0, 0, 1, 1, 0],
+        'mount' => [2, 0, 0, 1, 1, 0],
+        'pet' => [2, 0, 0, 1, 1, 0],
+        'recipe' => [5, 2, 0, 0, 3, 0],
+    ])
+        ->and($props['summary']['whole'])->toMatchArray(['active' => 18, 'unchanged' => 3, 'moved' => 2, 'firstDated' => 4, 'unclassified' => 8, 'invalid' => 1])
+        ->and($props['totals'])->toBe(['active' => 18, 'datedByBlizzard' => 10, 'moved' => 2, 'proposedUnclassified' => 8])
+        ->and($props['report']['missingTypes'])->toBe([]);
+});
+
+test('the expansions before and after are those of the type chosen', function (): void {
+    elementsOfEveryType();
+    produceReport($this)->assertCreated();
+
+    $mounts = expansionsPage($this, '?type=mount')['summary'];
+
+    expect($mounts['type'])->toBe('mount')
+        ->and($mounts['expansions'][0])->toBe(['expansion' => 0, 'before' => 0, 'after' => 1])
+        ->and(array_slice($mounts['expansions'], 12))->toBe([
+            ['expansion' => 99, 'before' => 0, 'after' => 1],
+            ['expansion' => null, 'before' => 2, 'after' => 0],
+        ])
+        ->and(expansionsPage($this)['summary']['type'])->toBe('quest')
+        ->and(expansionsPage($this, '?type=decor')['summary']['type'])->toBe('quest');
+});
+
+test('a recipe stays at its tier, and the ones that arrived with another expansion are listed apart', function (): void {
+    elementsOfEveryType();
+    produceReport($this)->assertCreated();
+
+    $changes = expansionsPage($this, '?view=changes&nature=off_tier')['changes'];
+
+    expect($changes['type'])->toBe('recipe')
+        ->and($changes['natures']['off_tier'])->toBe(1)
+        ->and($changes['total'])->toBe(1)
+        ->and($changes['items'])->toBe([[
+            'type' => 'recipe',
+            'id' => 100,
+            'name' => 'Heaume en cuivre',
+            'current' => 0,
+            'proposed' => 0,
+            'source' => 'tier',
+            'method' => 'client',
+            'version' => '10.0.0.46181',
+            'arrival' => 9,
+            'wowheadId' => 3000,
+        ]])
+        ->and(ExpansionReportItem::query()->where('element_id', 100)->firstOrFail()->tier_id)->toBe(2437);
+});
+
+test('a recipe whose tier is not recognised is listed as unclassified, never as Classic', function (): void {
+    elementsOfEveryType();
+    produceReport($this)->assertCreated();
+
+    $items = expansionsPage($this, '?view=changes&nature=unclassified&type=recipe')['changes']['items'];
+
+    expect(array_column($items, 'id'))->toBe([102, 103, 104])
+        ->and(array_unique(array_column($items, 'proposed')))->toBe([99])
+        ->and(array_unique(array_column($items, 'source')))->toBe(['none']);
+});
+
+test('the list goes by type in the order of the summary, then by identifier', function (): void {
+    elementsOfEveryType();
+    produceReport($this)->assertCreated();
+
+    $changes = expansionsPage($this, '?view=changes&nature=unclassified')['changes'];
+
+    expect(array_map(fn (array $item): string => $item['type'].' '.$item['id'], $changes['items']))->toBe([
+        'quest 30000', 'quest 40000', 'appearance 52', 'mount 9', 'pet 2', 'recipe 102', 'recipe 103', 'recipe 104',
+    ])->and($changes['type'])->toBeNull();
+});
+
+test('a type keeps its own elements alone', function (): void {
+    elementsOfEveryType();
+    produceReport($this)->assertCreated();
+
+    $changes = expansionsPage($this, '?view=changes&type=achievement')['changes'];
+
+    expect($changes['type'])->toBe('achievement')
+        ->and(array_column($changes['items'], 'id'))->toBe([8])
+        ->and($changes['total'])->toBe(1);
+});
+
+test('each element carries the identifier of its page on Wowhead, when it has one', function (): void {
+    elementsOfEveryType();
+    produceReport($this)->assertCreated();
+
+    $items = [
+        ...expansionsPage($this, '?view=changes')['changes']['items'],
+        ...expansionsPage($this, '?view=changes&nature=unclassified')['changes']['items'],
+    ];
+    $identifiers = [];
+
+    foreach ($items as $item) {
+        $identifiers[$item['type'].' '.$item['id']] = $item['wowheadId'];
+    }
+
+    expect($identifiers)->toMatchArray(['achievement 8' => 8, 'appearance 52' => 703, 'mount 9' => 999, 'pet 2' => null, 'recipe 102' => 3002]);
+});
+
+test('no table of the catalogue changes when a report is produced', function (): void {
+    elementsOfEveryType();
+    $tables = ['wow_quests', 'wow_achievements', 'wow_appearances', 'wow_mounts', 'wow_pets', 'wow_recipes'];
+    $snapshot = fn (): array => array_map(fn (string $table): string => DB::table($table)->orderBy('id')->get()->toJson(), $tables);
+    $before = $snapshot();
+    $this->travel(1)->hours();
+
+    produceReport($this)->assertCreated();
+
+    expect($snapshot())->toBe($before);
+});
+
+test('a report older than a type says so', function (): void {
+    questsOfEveryNature();
+    produceReport($this)->assertCreated();
+
+    expect(expansionsPage($this)['report']['missingTypes'])->toBe(['achievement', 'appearance', 'mount', 'pet', 'recipe'])
+        ->and(array_column(expansionsPage($this)['summary']['types'], 'type'))->toBe(['quest']);
 });
 
 test('the filters offer every expansion, and the odd values the report holds', function (): void {
@@ -306,5 +484,5 @@ test('the filters offer every expansion, and the odd values the report holds', f
         ->and($props['changes']['toValues'])->toBe([...$known, '99'])
         ->and($props['expansionNames'][3])->toBe('Cataclysm')
         ->and($props['changes']['moves'])->toBe([['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 1]])
-        ->and($props['changes']['natures'])->toBe(['moved' => 1, 'invalid' => 1, 'unclassified' => 2]);
+        ->and($props['changes']['natures'])->toBe(['moved' => 1, 'invalid' => 1, 'unclassified' => 2, 'off_tier' => 0]);
 });

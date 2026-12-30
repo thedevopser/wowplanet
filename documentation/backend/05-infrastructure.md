@@ -577,13 +577,16 @@ Un libellé vide est un rangement nul et non une chaîne vide : c'est la distinc
 
 ## Preuves d'extension (`app/Infrastructure/Expansion/`)
 
-Les preuves vivent dans `database/data/expansion-evidence/`, versionnées. `manifest.json` épingle les versions de clients, listes `retail` et `classic` séparées, et `blizzard/quest.csv` porte une ligne par quête : identifiant, extension, méthode, version. Le site ne lit que ces fichiers ; seule la commande `app:expansion-evidence-build` va sur le réseau.
+Les preuves vivent dans `database/data/expansion-evidence/`, versionnées. `manifest.json` épingle les versions de clients, listes `retail` et `classic` séparées, et `blizzard/` contient un fichier par type (`quest`, `achievement`, `appearance`, `mount`, `pet`, `recipe`), une ligne par élément : identifiant, extension, méthode, version. `blizzard/recipe_tier.csv` donne le palier de chaque recette et son extension. Le site ne lit que ces fichiers ; seule la commande `app:expansion-evidence-build` va sur le réseau.
 
-- `ExpansionEvidenceStore` lit le manifeste et les preuves (`load()`), et remplace le fichier des quêtes d'un seul coup : une écriture qui échoue laisse l'ancien intact.
+- `ExpansionEvidenceStore` lit le manifeste et les preuves (`load()`), et les remplace (`write()`) une fois tous les brouillons écrits : une écriture qui échoue laisse les anciens intacts.
+- `CatalogueEvidence` : les preuves des six types et les paliers des recettes.
 - `LoadedEvidence` : les preuves lues et l'empreinte de ce qui a été lu. `EvidenceFingerprint` calcule cette empreinte, un SHA-256 des fichiers dans l'ordre de leurs chemins, qui rattache un rapport à ses preuves.
-- `BlizzardEvidenceFile` : le format du fichier. À la lecture, chaque ligne est reconstruite depuis sa méthode et sa version puis comparée : une extension qui contredit sa version, un identifiant en double ou en désordre, une fin de fichier coupée sont refusés.
+- `BlizzardEvidenceFile` et `RecipeTierFile` : le format des fichiers, dont `EvidenceLines` porte la partie commune. À la lecture, chaque ligne est reconstruite depuis sa méthode et sa version puis comparée : une extension qui contredit sa version, un identifiant en double ou en désordre, une fin de fichier coupée sont refusés. Un palier d'extension inconnue, lui, est lu tel quel : le rapport montre la recette, le fichier n'est pas en faute.
 - `ClientManifest` : les versions de clients du manifeste, chacune complète.
-- `QuestEvidenceBuilder` télécharge la table `QuestV2` de chaque client et la confie à `ClientDating`. `ClientTableIdentifiers` y lit la colonne `ID`, et refuse une table vide ou un identifiant qui n'est pas un nombre.
+- `BlizzardEvidenceBuilder` télécharge les tables de chaque client et les confie à `ClientDating`. Les liens d'un élément vers son sort, ses objets, sa catégorie ou son palier viennent du client Retail le plus récent.
+- `ClientTable` lit une table par le nom de ses colonnes, et refuse une table vide ou une valeur qui n'est pas un nombre.
+- `AchievementCategoryExpansions` donne l'extension de chaque catégorie de hauts faits, d'après son nom ou celui de son plus proche ancêtre qui en porte une.
 
 `UnreadableEvidenceException` nomme le fichier de preuves refusé et sa raison. `InvalidManifestException` dit ce qui manque au manifeste.
 
@@ -848,7 +851,7 @@ Toutes descendent de `ReferenceSyncException`, ce qui permet à la commande de r
 |---|---|
 | `BuildUnavailableException` | wago ne rend pas de version pour le produit configuré. |
 | `DownloadFailedException` | Téléchargement refusé, corps vide, ou version de client que wago n'a pas archivée. |
-| `MalformedSourceException` | Fichier servi sans ligne d'en-tête, sans ligne de données, ou avec un identifiant qui n'est pas un nombre. |
+| `MalformedSourceException` | Fichier servi sans ligne d'en-tête, sans ligne de données, ou avec un identifiant ou une valeur qui n'est pas un nombre. |
 | `MissingColumnException` | Une colonne déclarée a disparu de la source. |
 | `TruncatedSourceException` | Volumétrie effondrée sous la moitié du dernier chargement. |
 | `UnknownTableException` | `--table` désigne une table absente du catalogue. |

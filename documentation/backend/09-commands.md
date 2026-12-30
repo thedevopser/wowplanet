@@ -125,13 +125,13 @@ La sortie rend, par collection, le nombre d'entrées à arbitrer sur le total du
 
 ## `app:expansion-evidence-build`
 
-Construit les preuves d'extension des quêtes depuis les anciens clients de Blizzard.
+Construit les preuves d'extension des six types depuis les anciens clients de Blizzard.
 
 **Signature** : `app:expansion-evidence-build`, **Classe** : `ExpansionEvidenceBuildCommand`
 
-La commande lit `database/data/expansion-evidence/manifest.json`, télécharge la table des quêtes de chaque client listé sur wago.tools et réécrit `blizzard/quest.csv`. Elle ne lit ni la base ni le catalogue : le même manifeste rend le même fichier, à l'octet près, sur n'importe quelle machine. Un téléchargement refusé, une table vide ou une extension absente du manifeste l'arrête, et le fichier précédent reste en place.
+La commande lit `database/data/expansion-evidence/manifest.json`, télécharge les tables de chaque client listé sur wago.tools et réécrit les sept fichiers de `blizzard/`. Elle ne lit ni la base ni le catalogue : le même manifeste rend les mêmes fichiers, à l'octet près, sur n'importe quelle machine. Un téléchargement refusé, une table vide ou une extension absente du manifeste l'arrête, et les fichiers précédents restent en place.
 
-Elle se lance à la main, à la sortie d'une extension ou d'une nouvelle version de client : ajouter la version au manifeste, relancer, relire le diff, puis commiter les deux fichiers.
+Elle se lance à la main, à la sortie d'une extension ou d'une nouvelle version de client : ajouter la version au manifeste, relancer, relire le diff, puis commiter le manifeste et les preuves.
 
 ---
 

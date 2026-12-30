@@ -84,3 +84,13 @@ test('it tells an expansion that exists from a raw value', function (int $value,
     'negative' => [-3, false],
     'yet to come' => [12, false],
 ]);
+
+test('the unclassified bucket is no expansion of the game', function (int $value, bool $released): void {
+    expect(ExpansionId::isReleased($value))->toBe($released);
+})->with([
+    'the first' => [0, true],
+    'the last' => [11, true],
+    'the unclassified bucket' => [99, false],
+    'negative' => [-3, false],
+    'yet to come' => [12, false],
+]);

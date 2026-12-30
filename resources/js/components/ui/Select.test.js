@@ -36,6 +36,22 @@ afterEach(() => {
 });
 
 describe('Select', () => {
+    it('never grows wider than its container, however long its value', async () => {
+        await mountSelect();
+
+        expect(trigger().classList).toContain('max-w-full');
+        expect(trigger().parentElement.classList).toContain('max-w-full');
+    });
+
+    it('shows its value without opening when it is disabled', async () => {
+        await mountSelect({ disabled: true });
+
+        expect(trigger().disabled).toBe(true);
+        expect(trigger().textContent).toContain('Midnight');
+        await open();
+        expect(listbox()).toBeNull();
+    });
+
     it('is a combobox named by its visible label', async () => {
         await mountSelect();
 

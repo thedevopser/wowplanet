@@ -20,4 +20,9 @@ final class MalformedSourceException extends ReferenceSyncException
     {
         return new self(sprintf('La table DB2 %s porte un identifiant illisible : « %s ».', $source, $value));
     }
+
+    public static function number(string $source, string $value): self
+    {
+        return new self(sprintf('La table DB2 %s porte une valeur qui n’est pas un nombre : « %s ».', $source, $value));
+    }
 }

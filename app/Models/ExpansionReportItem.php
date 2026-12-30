@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An element of a report worth reading one by one: moved, invalid or unclassified. The others
- * are only counted.
+ * An element of a report worth reading one by one: moved, invalid, unclassified, or a recipe
+ * that arrived outside its tier. The others are only counted.
  *
  * @property int $report_id
  * @property ClassifiedType $type
@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $blizzard_expansion
  * @property EvidenceMethod|null $blizzard_method
  * @property string|null $blizzard_version
+ * @property int|null $tier_id
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static> query()
  */

@@ -11,12 +11,21 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="row in summary.types" :key="row.type" :data-type="row.type" class="border-b border-default text-right tabular-nums text-default last:border-0">
-                            <th scope="row" class="py-2.5 pr-4 text-left font-medium">{{ TYPE_NAMES[row.type] }}</th>
-                            <td v-for="column in COLUMNS" :key="column.key" class="py-2.5 pr-4 last:pr-0">
-                                {{ formatNumber(row[column.key]) }}
-                                <span v-if="column.key === 'unclassified'" class="text-subtle">({{ unclassifiedShare(row) }})</span>
-                            </td>
+                        <tr
+                            v-for="row in rows"
+                            :key="row.value"
+                            :data-type="row.value"
+                            class="border-b border-default text-right tabular-nums text-default last:border-0"
+                            :class="{ 'font-semibold': row.value === WHOLE }"
+                        >
+                            <th scope="row" class="py-2.5 pr-4 text-left" :class="row.value === WHOLE ? 'font-semibold' : 'font-medium'">{{ row.label }}</th>
+                            <template v-if="row.figures">
+                                <td v-for="column in COLUMNS" :key="column.key" class="py-2.5 pr-4 last:pr-0">
+                                    {{ formatNumber(row.figures[column.key]) }}
+                                    <span v-if="column.key === 'unclassified'" class="font-normal text-subtle">({{ unclassifiedShare(row.figures) }})</span>
+                                </td>
+                            </template>
+                            <td v-else :colspan="COLUMNS.length" class="py-2.5 text-left text-muted">Absent de ce rapport</td>
                         </tr>
                     </tbody>
                 </table>
@@ -25,7 +34,21 @@
 
         <Card as="section" class="space-y-4 p-4 sm:p-6">
             <h2 id="summary-expansions" class="font-display text-2xl font-semibold text-default">Par extension, avant et après</h2>
-            <div class="relative overflow-x-auto" tabindex="0" role="region" aria-labelledby="summary-expansions">
+            <div role="group" aria-label="Type" class="flex flex-wrap gap-2">
+                <Button
+                    v-for="type in ELEMENT_TYPES"
+                    :key="type.value"
+                    :data-choose-type="type.value"
+                    size="sm"
+                    :variant="type.value === summary.type ? 'primary' : 'secondary'"
+                    :aria-pressed="String(type.value === summary.type)"
+                    @click="emit('choose-type', type.value)"
+                >
+                    {{ type.label }}
+                </Button>
+            </div>
+            <EmptyState v-if="missingTypes.includes(summary.type)" :title="MISSING_DATA" />
+            <div v-else class="relative overflow-x-auto" tabindex="0" role="region" aria-labelledby="summary-expansions">
                 <table class="w-full whitespace-nowrap text-sm" aria-labelledby="summary-expansions">
                     <thead>
                         <tr class="border-b border-default text-right text-xs text-muted">
@@ -68,12 +91,14 @@
 
 <script setup>
 import { computed } from 'vue';
+import Button from '../ui/Button.vue';
 import Card from '../ui/Card.vue';
+import EmptyState from '../ui/EmptyState.vue';
 import ExpansionName from './ExpansionName.vue';
-import { shareRoundedUp } from '../../utils/expansionReport';
+import { ELEMENT_TYPES, MISSING_DATA, shareRoundedUp } from '../../utils/expansionReport';
 import { formatSigned } from '../../utils/importHistory';
 
-const TYPE_NAMES = Object.freeze({ quest: 'Quêtes' });
+const WHOLE = 'whole';
 
 const COLUMNS = Object.freeze([
     { key: 'active', label: 'Actifs' },
@@ -87,7 +112,16 @@ const COLUMNS = Object.freeze([
 const props = defineProps({
     summary: { type: Object, required: true },
     expansionNames: { type: Object, required: true },
+    // The types an older report was made without.
+    missingTypes: { type: Array, default: () => [] },
 });
+
+const emit = defineEmits(['choose-type']);
+
+const rows = computed(() => [
+    ...ELEMENT_TYPES.map(({ value, label }) => ({ value, label, figures: props.summary.types.find(({ type }) => type === value) })),
+    { value: WHOLE, label: 'Base entière', figures: props.summary.whole },
+]);
 
 // The share counts every element proposed as unclassified, the invalid ones included: it is
 // the figure the project is held to, unlike the count, which adds up with the other natures.

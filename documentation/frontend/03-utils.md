@@ -99,8 +99,10 @@ Libellés et formats de l'historique des imports : `MODES` nomme les deux modes,
 Libellés et adresses du rapport des extensions.
 
 - `expansionLabel(value, names)` nomme une extension, « Sans extension » pour `null`, et « Invalide (−3) » pour une valeur qui n'existe pas. `isInvalidExpansion()` reconnaît cette dernière.
-- `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », ou « Aucune preuve ». `clientLabel(version)` retire le build de la version.
+- `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », « Palier de métier » pour une recette, ou « Aucune preuve ». `clientLabel(version)` retire le build de la version.
 - `shareRoundedUp(part, total)` : une part en pour cent arrondie au centième supérieur, pour que zéro ne s'affiche que s'il ne manque rien.
+- `ELEMENT_TYPES` : les six types dans l'ordre du rapport, avec leurs libellés. `elementType(type)` rend l'un d'eux.
+- `elementUrl(element)` : la page Wowhead d'un élément, ou une recherche sur son nom s'il n'a pas d'identifiant.
 - `reportUrl(target)` : l'adresse d'une vue du rapport, sans les valeurs par défaut.
 
 ---

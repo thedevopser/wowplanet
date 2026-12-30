@@ -37,25 +37,32 @@
             <div v-if="totals.proposedUnclassified > 0" data-role="partial" class="rounded-ui-md border border-warning bg-surface p-4 text-sm text-default">
                 <p class="font-semibold">Rapport partiel</p>
                 <p class="mt-1 max-w-prose text-muted">
-                    {{ formatNumber(totals.proposedUnclassified) }} quêtes attendent la deuxième source (ATT), dont presque toutes celles de Draenor et de Legion. Ne pas s’en servir pour reclasser.
+                    {{ formatNumber(totals.proposedUnclassified) }} éléments attendent la deuxième source (ATT). Ne pas s’en servir pour reclasser.
                 </p>
             </div>
 
             <div class="gap-3 sm:grid sm:grid-cols-3" :class="view === SUMMARY_VIEW ? 'grid' : 'hidden'">
-                <StatTile data-tile label="Datés par Blizzard" :value="formatNumber(totals.datedByBlizzard)" :note="`sur ${formatNumber(totals.active)} quêtes`" />
+                <StatTile data-tile label="Datés par Blizzard" :value="formatNumber(totals.datedByBlizzard)" :note="`sur ${formatNumber(totals.active)} éléments`" />
                 <StatTile data-tile label="Déplacés" :value="formatNumber(totals.moved)" />
                 <StatTile data-tile label="Non classés" :value="formatNumber(totals.proposedUnclassified)" note="sans ATT" />
             </div>
 
             <Tabs :model-value="view" :tabs="TABS" label="Vues du rapport" @update:model-value="open({ view: $event })">
                 <template #summary>
-                    <ExpansionReportSummary v-if="summary" :summary="summary" :expansion-names="expansionNames" />
+                    <ExpansionReportSummary
+                        v-if="summary"
+                        :summary="summary"
+                        :expansion-names="expansionNames"
+                        :missing-types="report.missingTypes"
+                        @choose-type="open({ type: $event === DEFAULT_SUMMARY_TYPE ? null : $event })"
+                    />
                 </template>
                 <template #changes>
                     <ExpansionReportChanges
                         v-if="changes"
                         :changes="changes"
                         :expansion-names="expansionNames"
+                        :missing-types="report.missingTypes"
                         :busy="loading"
                         @filter="open({ view: CHANGES_VIEW, ...$event })"
                     />
@@ -87,7 +94,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import StatTile from '../components/ui/StatTile.vue';
 import Tabs from '../components/ui/Tabs.vue';
 import { useToastStore } from '../stores/toasts';
-import { CHANGES_VIEW, SUMMARY_VIEW, reportUrl } from '../utils/expansionReport';
+import { CHANGES_VIEW, DEFAULT_SUMMARY_TYPE, SUMMARY_VIEW, reportUrl } from '../utils/expansionReport';
 
 const TABS = Object.freeze([
     { value: SUMMARY_VIEW, label: 'Synthèse' },

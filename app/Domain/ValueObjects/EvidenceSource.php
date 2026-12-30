@@ -11,5 +11,7 @@ enum EvidenceSource: string
 {
     case Blizzard = 'blizzard';
 
+    case Tier = 'tier';
+
     case None = 'none';
 }

@@ -25,24 +25,35 @@ const NAMES = {
 const KNOWN = Array.from({ length: 12 }, (_, index) => String(index));
 
 const item = (overrides = {}) => ({
-    type: 'quest', id: 25205, name: 'Le loup et le kodo', current: 0, proposed: 3, source: 'blizzard', method: 'client', version: '4.4.2.60895', ...overrides,
+    type: 'quest', id: 25205, name: 'Le loup et le kodo', current: 0, proposed: 3, source: 'blizzard', method: 'client', version: '4.4.2.60895', arrival: null, wowheadId: 25205, ...overrides,
 });
 
 const base = () => ({
     view: 'summary',
     expansionNames: NAMES,
-    report: { id: 7, createdAt: '2026-12-29T18:40:00', fingerprint: '3f9a21c8' },
-    totals: { active: 22148, datedByBlizzard: 18628, moved: 4041, proposedUnclassified: 3520 },
+    report: { id: 7, createdAt: '2026-12-29T18:40:00', fingerprint: '3f9a21c8', missingTypes: [] },
+    totals: { active: 95237, datedByBlizzard: 89489, moved: 4791, proposedUnclassified: 5748 },
     summary: null,
     changes: null,
+});
+
+const figures = (overrides = {}) => ({
+    active: 0, datedByBlizzard: 0, unchanged: 0, moved: 0, firstDated: 0, unclassified: 0, invalid: 0, proposedUnclassified: 0, ...overrides,
 });
 
 const onSummary = () => ({
     ...base(),
     summary: {
-        types: [{
-            type: 'quest', active: 22148, datedByBlizzard: 18628, unchanged: 14587, moved: 4037, firstDated: 0, unclassified: 3519, invalid: 5, proposedUnclassified: 3520,
-        }],
+        types: [
+            { type: 'quest', ...figures({ active: 22148, datedByBlizzard: 18628, unchanged: 14587, moved: 4037, unclassified: 3519, invalid: 5, proposedUnclassified: 3520 }) },
+            { type: 'achievement', ...figures({ active: 8706, unchanged: 3000 }) },
+            { type: 'appearance', ...figures({ active: 49464, firstDated: 48817, unclassified: 647, proposedUnclassified: 647 }) },
+            { type: 'mount', ...figures({ active: 1687 }) },
+            { type: 'pet', ...figures({ active: 2190 }) },
+            { type: 'recipe', ...figures({ active: 11042, unchanged: 11042 }) },
+        ],
+        whole: figures({ active: 95237, unchanged: 28629, moved: 4791, firstDated: 56064, unclassified: 5747, invalid: 5, proposedUnclassified: 5748 }),
+        type: 'quest',
         expansions: [
             { expansion: 0, before: 4173, after: 1000 },
             { expansion: 3, before: 1467, after: 3672 },
@@ -56,8 +67,8 @@ const onChanges = (overrides = {}) => ({
     ...base(),
     view: 'changes',
     changes: {
-        nature: 'moved', from: null, to: null,
-        natures: { moved: 4041, invalid: 5, unclassified: 3520 },
+        type: null, nature: 'moved', from: null, to: null,
+        natures: { moved: 4041, invalid: 5, unclassified: 3520, off_tier: 770 },
         fromValues: [...KNOWN, '-3'],
         toValues: [...KNOWN, '99'],
         moves: [{ type: 'quest', from: 0, to: 3, elements: 2104 }, { type: 'quest', from: 10, to: 11, elements: 526 }],
@@ -90,10 +101,10 @@ describe('AdminExpansionsPage', () => {
 
         expect(tiles).toHaveLength(3);
         expect(tiles[0]).toContain('Datés par Blizzard');
-        expect(tiles[0]).toContain('18 628');
-        expect(tiles[0]).toContain('sur 22 148 quêtes');
+        expect(tiles[0]).toContain('89 489');
+        expect(tiles[0]).toContain('sur 95 237 éléments');
         expect(tiles[1]).toContain('Déplacés');
-        expect(tiles[2]).toContain('3 520');
+        expect(tiles[2]).toContain('5 748');
         expect(tiles[2]).toContain('sans ATT');
     });
 
@@ -102,7 +113,7 @@ describe('AdminExpansionsPage', () => {
             const notice = (await mountPage(props)).get('[data-role="partial"]').text().replace(/\s+/g, ' ');
 
             expect(notice).toContain('Rapport partiel');
-            expect(notice).toContain('3 520 quêtes attendent la deuxième source (ATT)');
+            expect(notice).toContain('5 748 éléments attendent la deuxième source (ATT)');
             expect(notice).toContain('Ne pas s’en servir pour reclasser.');
         }
     });
@@ -119,11 +130,16 @@ describe('AdminExpansionsPage', () => {
         expect((await mountPage()).findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Synthèse', 'Écarts']);
     });
 
-    it('sums the quests up by nature, then by expansion before and after', async () => {
+    it('sums each type and the whole base up by nature, then a type by expansion before and after', async () => {
         const wrapper = await mountPage();
         const cells = (row) => row.findAll('th, td').map((cell) => cell.text().replace(/\s/g, ' '));
 
         expect(cells(wrapper.get('[data-type="quest"]'))).toEqual(['Quêtes', '22 148', '14 587', '4 037', '0', '3 519 (15,90 %)', '5']);
+
+        expect(wrapper.findAll('[data-type]').map((row) => row.get('th').text())).toEqual([
+            'Quêtes', 'Hauts faits', 'Garde-robe', 'Montures', 'Mascottes', 'Recettes', 'Base entière',
+        ]);
+        expect(cells(wrapper.get('[data-type="whole"]'))).toEqual(['Base entière', '95 237', '28 629', '4 791', '56 064', '5 747 (6,04 %)', '5']);
 
         const rows = wrapper.findAll('[data-expansion]').map((row) => cells(row).slice(0, 4));
 
@@ -133,6 +149,44 @@ describe('AdminExpansionsPage', () => {
             ['Non classé', '0', '3 520', '+3 520'],
             ['Invalide (−3)', '5', '0', '−5'],
         ]);
+    });
+
+    it('shows the expansions of the type chosen, by its address', async () => {
+        const wrapper = await mountPage();
+        const chip = (type) => wrapper.get(`[data-choose-type="${type}"]`);
+
+        expect(chip('quest').attributes('aria-pressed')).toBe('true');
+        expect(chip('mount').attributes('aria-pressed')).toBe('false');
+
+        await chip('mount').trigger('click');
+        expect(visitedUrl()).toBe('/admin/expansions?type=mount');
+
+        await chip('quest').trigger('click');
+        expect(visitedUrl()).toBe('/admin/expansions');
+    });
+
+    it('says what an older report does not hold, and only then', async () => {
+        const older = onSummary();
+        older.report.missingTypes = ['achievement', 'appearance', 'mount', 'pet', 'recipe'];
+        older.summary.types = older.summary.types.slice(0, 1);
+        const message = 'Ce rapport ne contient pas ces données. Produisez-en un nouveau.';
+
+        const summary = await mountPage(older);
+        expect(summary.get('[data-type="mount"]').text()).toContain('Absent de ce rapport');
+        expect(summary.findAll('[data-expansion]')).toHaveLength(4);
+
+        older.summary.type = 'mount';
+        const chosen = await mountPage(older);
+        expect(chosen.text()).toContain(message);
+        expect(chosen.findAll('[data-expansion]')).toHaveLength(0);
+
+        const list = onChanges({ type: 'mount', items: [], total: 0, page: 1, pageCount: 1 });
+        list.report.missingTypes = older.report.missingTypes;
+        const listPage = await mountPage(list);
+        expect(listPage.text()).toContain(message);
+        expect(listPage.text()).not.toContain('Aucun élément');
+
+        expect((await mountPage()).text()).not.toContain('Absent de ce rapport');
     });
 
     it('changes tab by its address, which drops the filters', async () => {
@@ -172,11 +226,11 @@ describe('AdminExpansionsPage', () => {
         const first = idle.findAll('[data-move]')[0];
 
         expect(first.attributes('aria-pressed')).toBe('false');
-        expect(first.text().replace(/\s/g, ' ')).toContain('Classic → Cataclysm');
+        expect(first.text().replace(/\s/g, ' ')).toContain('Quêtes · Classic → Cataclysm');
         await first.trigger('click');
-        expect(visitedUrl()).toBe('/admin/expansions?view=changes&from=0&to=3');
+        expect(visitedUrl()).toBe('/admin/expansions?view=changes&type=quest&from=0&to=3');
 
-        const filtered = await mountPage(onChanges({ from: '0', to: '3', total: 2104 }));
+        const filtered = await mountPage(onChanges({ type: 'quest', from: '0', to: '3', total: 2104 }));
         const chosen = filtered.findAll('[data-move]')[0];
 
         expect(chosen.attributes('aria-pressed')).toBe('true');
@@ -190,7 +244,7 @@ describe('AdminExpansionsPage', () => {
         const select = (label) => wrapper.findAllComponents({ name: 'Select' }).find((candidate) => candidate.props('label') === label);
 
         expect(select('Nature').props('options').map(({ label, hint }) => [label, hint.replace(/\s/g, ' ')])).toEqual([
-            ['Déplacés', '4 041'], ['Invalides', '5'], ['Non classés', '3 520'],
+            ['Déplacés', '4 041'], ['Invalides', '5'], ['Non classés', '3 520'], ['Recettes arrivées hors de leur palier', '770'],
         ]);
         expect(select('Extension actuelle').props('options').at(-1).label).toBe('Invalide (−3)');
 
@@ -202,6 +256,62 @@ describe('AdminExpansionsPage', () => {
 
         select('Nature').vm.$emit('update:modelValue', 'invalid');
         expect(visitedUrl()).toBe('/admin/expansions?view=changes&nature=invalid&from=0');
+    });
+
+    it('keeps one type, and tells a move from the same one of another type', async () => {
+        const moves = [{ type: 'quest', from: 0, to: 3, elements: 9 }, { type: 'achievement', from: 0, to: 3, elements: 4 }];
+        const wrapper = await mountPage(onChanges({ type: 'achievement', from: '0', to: '3', moves }));
+        const type = wrapper.findAllComponents({ name: 'Select' }).find((candidate) => candidate.props('label') === 'Type');
+
+        expect(wrapper.findAll('[data-move]').map((move) => move.attributes('aria-pressed'))).toEqual(['false', 'true']);
+        expect(type.props('modelValue')).toBe('achievement');
+        expect(type.props('options').map(({ label }) => label)).toEqual([
+            'Tous les types', 'Quêtes', 'Hauts faits', 'Garde-robe', 'Montures', 'Mascottes', 'Recettes',
+        ]);
+
+        type.vm.$emit('update:modelValue', 'pet');
+        expect(visitedUrl()).toBe('/admin/expansions?view=changes&type=pet&from=0&to=3');
+
+        type.vm.$emit('update:modelValue', 'all');
+        expect(visitedUrl()).toBe('/admin/expansions?view=changes&from=0&to=3');
+    });
+
+    it('shows when the recipes outside their tier arrived, and locks the type on them', async () => {
+        const select = (wrapper, label) => wrapper.findAllComponents({ name: 'Select' }).find((candidate) => candidate.props('label') === label);
+        const idle = await mountPage(onChanges({ type: 'quest' }));
+
+        expect(select(idle, 'Type').props('disabled')).toBe(false);
+        expect(idle.findAll('thead th').map((cell) => cell.text())).toEqual(['Élément', 'Actuelle', 'Proposée', 'Origine']);
+        select(idle, 'Nature').vm.$emit('update:modelValue', 'off_tier');
+        expect(visitedUrl()).toBe('/admin/expansions?view=changes&nature=off_tier');
+
+        const recipe = item({ type: 'recipe', id: 100, name: 'Heaume en cuivre', proposed: 0, source: 'tier', version: '10.0.0.46181', arrival: 9, wowheadId: 3000 });
+        const wrapper = await mountPage(onChanges({ type: 'recipe', nature: 'off_tier', items: [recipe] }));
+
+        expect(select(wrapper, 'Type').props()).toMatchObject({ modelValue: 'recipe', disabled: true });
+        expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(['Élément', 'Actuelle', 'Proposée', 'Arrivée dans le jeu', 'Origine']);
+        expect(wrapper.findAll('tbody td').map((cell) => cell.text()).slice(1)).toEqual(['Classic', 'Classic', 'Dragonflight', 'Palier de métier']);
+        expect(wrapper.get('li dl').text()).toContain('Arrivée dans le jeuDragonflight');
+        expect(wrapper.get('tbody a').attributes('href')).toBe('https://www.wowhead.com/fr/spell=3000');
+        expect(wrapper.get('tbody tr').text()).toContain('Recette 100');
+    });
+
+    it('forgets the locked type when it leaves the recipes outside their tier, or filters them', async () => {
+        const wrapper = await mountPage(onChanges({ type: 'recipe', nature: 'off_tier' }));
+        const select = (label) => wrapper.findAllComponents({ name: 'Select' }).find((candidate) => candidate.props('label') === label);
+
+        select('Nature').vm.$emit('update:modelValue', 'moved');
+        expect(visitedUrl()).toBe('/admin/expansions?view=changes');
+
+        select('Extension proposée').vm.$emit('update:modelValue', '3');
+        expect(visitedUrl()).toBe('/admin/expansions?view=changes&nature=off_tier&to=3');
+    });
+
+    it('keeps the name readable when Wowhead paints the link with a quality colour', async () => {
+        const link = (await mountPage(onChanges())).get('tbody a');
+
+        expect(link.classes()).not.toContain('text-accent');
+        expect(link.get('span').classes()).toContain('text-accent');
     });
 
     it('turns the page without losing the filters, and says the list is loading', async () => {

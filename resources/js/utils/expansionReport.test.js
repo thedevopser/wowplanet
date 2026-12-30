@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clientLabel, expansionLabel, isInvalidExpansion, originLabel, reportUrl, shareRoundedUp } from './expansionReport';
+import { clientLabel, elementUrl, expansionLabel, isInvalidExpansion, originLabel, reportUrl, shareRoundedUp } from './expansionReport';
 
 const NAMES = { 0: 'Classic', 3: 'Cataclysm', 99: 'Non classé' };
 
@@ -38,13 +38,49 @@ describe('originLabel', () => {
         expect(originLabel({ source: 'blizzard', method: 'client', version: '10.0.0.46181' })).toBe('Blizzard · premier client 10.0.0');
     });
 
+    it.each([
+        ['spell', 'Blizzard · sort, client 2.5.6'],
+        ['item', 'Blizzard · objet, client 2.5.6'],
+        ['item_expansion', 'Blizzard · extension de l’objet, client 2.5.6'],
+        ['category', 'Blizzard · catégorie du haut fait, client 2.5.6'],
+    ])('names the proof read by %s', (method, expected) => {
+        expect(originLabel({ source: 'blizzard', method, version: '2.5.6.71321' })).toBe(expected);
+    });
+
+    it('gives the tier of a recipe, not the client it arrived with', () => {
+        expect(originLabel({ source: 'tier', method: 'client', version: '10.0.0.46181' })).toBe('Palier de métier');
+    });
+
     it('says when nothing proves it, an undecided element included', () => {
         expect(originLabel({ source: 'none', method: null, version: null })).toBe('Aucune preuve');
         expect(originLabel({ source: 'none', method: 'undecided', version: '7.3.5.25848' })).toBe('Aucune preuve');
     });
 });
 
+describe('elementUrl', () => {
+    it.each([
+        ['quest', 25205, 'quest=25205'],
+        ['achievement', 8, 'achievement=8'],
+        ['appearance', 703, 'item=703'],
+        ['mount', 458, 'spell=458'],
+        ['pet', 2671, 'npc=2671'],
+        ['recipe', 3000, 'spell=3000'],
+    ])('opens the page Wowhead keeps for a %s', (type, wowheadId, path) => {
+        expect(elementUrl({ type, name: 'Nom', wowheadId })).toBe(`https://www.wowhead.com/fr/${path}`);
+    });
+
+    it('searches the name of an element Wowhead cannot be given', () => {
+        expect(elementUrl({ type: 'pet', name: 'Écureuil mécanique', wowheadId: null })).toBe('https://www.wowhead.com/fr/search?q=%C3%89cureuil%20m%C3%A9canique');
+    });
+});
+
 describe('reportUrl', () => {
+    it('carries the type of either view', () => {
+        expect(reportUrl({ type: 'mount' })).toBe('/admin/expansions?type=mount');
+        expect(reportUrl({ view: 'changes', type: 'quest', nature: 'invalid' })).toBe('/admin/expansions?view=changes&type=quest&nature=invalid');
+        expect(reportUrl({ view: 'changes', type: null })).toBe('/admin/expansions?view=changes');
+    });
+
     it('carries only what differs from the default', () => {
         expect(reportUrl()).toBe('/admin/expansions');
         expect(reportUrl({ view: 'summary' })).toBe('/admin/expansions');

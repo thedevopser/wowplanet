@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Expansion;
 
 use App\Domain\ValueObjects\BlizzardEvidence;
+use App\Domain\ValueObjects\ClassifiedType;
 use App\Infrastructure\Expansion\Exceptions\InvalidManifestException;
 use App\Infrastructure\Expansion\Exceptions\UnreadableEvidenceException;
 use RuntimeException;
@@ -16,7 +17,9 @@ final readonly class ExpansionEvidenceStore
 {
     private const string MANIFEST = 'manifest.json';
 
-    private const string BLIZZARD_QUESTS = 'blizzard/quest.csv';
+    private const string BLIZZARD = 'blizzard/%s.csv';
+
+    private const string RECIPE_TIERS = 'blizzard/recipe_tier.csv';
 
     public function __construct(private ?string $directory = null) {}
 
@@ -36,32 +39,77 @@ final readonly class ExpansionEvidenceStore
      */
     public function load(): LoadedEvidence
     {
-        $files = [self::BLIZZARD_QUESTS => $this->contents(self::BLIZZARD_QUESTS)];
+        $files = [];
+
+        foreach ([...array_map($this->blizzardFile(...), ClassifiedType::cases()), self::RECIPE_TIERS] as $file) {
+            $files[$file] = $this->contents($file);
+        }
 
         return new LoadedEvidence(
-            new BlizzardEvidenceFile()->parse($files[self::BLIZZARD_QUESTS], $this->displayed(self::BLIZZARD_QUESTS)),
+            new CatalogueEvidence($this->parseBlizzard($files), new RecipeTierFile()->parse($files[self::RECIPE_TIERS], $this->displayed(self::RECIPE_TIERS))),
             EvidenceFingerprint::of($files),
         );
     }
 
     /**
-     * The file is replaced in one go: a write that fails leaves the previous evidence whole.
-     *
-     * @param  array<int, BlizzardEvidence>  $evidence
+     * Every file is drafted before the first one is replaced: a write that fails leaves the
+     * previous evidence whole.
      */
-    public function writeQuests(array $evidence): void
+    public function write(CatalogueEvidence $catalogueEvidence): void
     {
-        $path = $this->absolute(self::BLIZZARD_QUESTS);
+        $files = [self::RECIPE_TIERS => new RecipeTierFile()->render($catalogueEvidence->recipeTiers)];
+
+        foreach ($catalogueEvidence->blizzard as $type => $evidence) {
+            $files[sprintf(self::BLIZZARD, $type)] = new BlizzardEvidenceFile()->render($evidence);
+        }
+
+        $drafts = [];
+
+        foreach ($files as $file => $contents) {
+            $drafts[$this->absolute($file)] = $this->draft($this->absolute($file), $contents);
+        }
+
+        foreach ($drafts as $path => $draft) {
+            if (! rename($draft, $path)) {
+                throw new RuntimeException(sprintf('The evidence file %s could not be written.', $path));
+            }
+        }
+    }
+
+    private function draft(string $path, string $contents): string
+    {
         $draft = $path.'.tmp';
-        $contents = new BlizzardEvidenceFile()->render($evidence);
 
         if (! is_dir(dirname($path))) {
             mkdir(dirname($path), 0o755, true);
         }
 
-        if (file_put_contents($draft, $contents) !== strlen($contents) || ! rename($draft, $path)) {
+        if (file_put_contents($draft, $contents) !== strlen($contents)) {
             throw new RuntimeException(sprintf('The evidence file %s could not be written.', $path));
         }
+
+        return $draft;
+    }
+
+    /**
+     * @param  array<string, string>  $files
+     * @return array<value-of<ClassifiedType>, array<int, BlizzardEvidence>>
+     */
+    private function parseBlizzard(array $files): array
+    {
+        $evidence = [];
+
+        foreach (ClassifiedType::cases() as $type) {
+            $file = $this->blizzardFile($type);
+            $evidence[$type->value] = new BlizzardEvidenceFile()->parse($files[$file], $this->displayed($file));
+        }
+
+        return $evidence;
+    }
+
+    private function blizzardFile(ClassifiedType $classifiedType): string
+    {
+        return sprintf(self::BLIZZARD, $classifiedType->value);
     }
 
     private function contents(string $file): string

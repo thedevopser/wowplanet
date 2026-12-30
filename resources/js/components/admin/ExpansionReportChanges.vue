@@ -18,7 +18,7 @@
                     @click="choose(move)"
                 >
                     <span class="flex items-baseline justify-between gap-3">
-                        <span>{{ expansionLabel(move.from, expansionNames) }} → <strong class="font-semibold">{{ expansionLabel(move.to, expansionNames) }}</strong></span>
+                        <span>{{ elementType(move.type).label }} · {{ expansionLabel(move.from, expansionNames) }} → <strong class="font-semibold">{{ expansionLabel(move.to, expansionNames) }}</strong></span>
                         <strong class="font-semibold tabular-nums">{{ formatNumber(move.elements) }}</strong>
                     </span>
                     <span aria-hidden="true" class="mt-2 block h-1 overflow-hidden rounded-full bg-background">
@@ -32,6 +32,13 @@
             <h2 id="changes-list" class="font-display text-2xl font-semibold text-default">Éléments concernés</h2>
 
             <div class="flex flex-wrap gap-x-6 gap-y-3">
+                <Select
+                    label="Type"
+                    :model-value="changes.type ?? ALL"
+                    :options="TYPE_OPTIONS"
+                    :disabled="isOffTier"
+                    @update:model-value="filter({ type: orNothing($event) })"
+                />
                 <Select label="Nature" :model-value="changes.nature" :options="natureOptions" @update:model-value="filter({ nature: $event })" />
                 <Select label="Extension actuelle" :model-value="changes.from ?? ALL" :options="fromOptions" @update:model-value="filter({ from: orNothing($event) })" />
                 <Select label="Extension proposée" :model-value="changes.to ?? ALL" :options="toOptions" @update:model-value="filter({ to: orNothing($event) })" />
@@ -39,7 +46,9 @@
 
             <p role="status" class="text-sm tabular-nums text-muted">{{ countLabel }}</p>
 
-            <EmptyState v-if="changes.items.length === 0" title="Aucun élément">
+            <EmptyState v-if="missingTypes.includes(changes.type)" :title="MISSING_DATA" />
+
+            <EmptyState v-else-if="changes.items.length === 0" title="Aucun élément">
                 <template v-if="isFiltered" #action>
                     <Button data-action="clear-filters" @click="emit('filter', {})">Retirer les filtres</Button>
                 </template>
@@ -52,6 +61,7 @@
                             <th scope="col" class="py-2 pr-4 font-medium">Élément</th>
                             <th scope="col" class="py-2 pr-4 font-medium">Actuelle</th>
                             <th scope="col" class="py-2 pr-4 font-medium">Proposée</th>
+                            <th v-if="isOffTier" scope="col" class="py-2 pr-4 font-medium">Arrivée dans le jeu</th>
                             <th scope="col" class="py-2 font-medium">Origine</th>
                         </tr>
                     </thead>
@@ -60,6 +70,7 @@
                             <td class="py-2.5 pr-4"><ExpansionReportElement :element="item" /></td>
                             <td class="py-2.5 pr-4"><ExpansionName :expansion="item.current" :names="expansionNames" /></td>
                             <td class="py-2.5 pr-4 font-semibold"><ExpansionName :expansion="item.proposed" :names="expansionNames" /></td>
+                            <td v-if="isOffTier" class="py-2.5 pr-4"><ExpansionName :expansion="item.arrival" :names="expansionNames" /></td>
                             <td class="py-2.5 text-muted">{{ originLabel(item) }}</td>
                         </tr>
                     </tbody>
@@ -73,6 +84,10 @@
                             <dd><ExpansionName :expansion="item.current" :names="expansionNames" /></dd>
                             <dt class="text-subtle">Proposée</dt>
                             <dd class="font-semibold"><ExpansionName :expansion="item.proposed" :names="expansionNames" /></dd>
+                            <template v-if="isOffTier">
+                                <dt class="text-subtle">Arrivée dans le jeu</dt>
+                                <dd><ExpansionName :expansion="item.arrival" :names="expansionNames" /></dd>
+                            </template>
                             <dt class="text-subtle">Origine</dt>
                             <dd class="text-muted">{{ originLabel(item) }}</dd>
                         </dl>
@@ -94,7 +109,7 @@ import Pagination from '../ui/Pagination.vue';
 import Select from '../ui/Select.vue';
 import ExpansionName from './ExpansionName.vue';
 import ExpansionReportElement from './ExpansionReportElement.vue';
-import { DEFAULT_NATURE, expansionLabel, originLabel } from '../../utils/expansionReport';
+import { DEFAULT_NATURE, ELEMENT_TYPES, MISSING_DATA, OFF_TIER_NATURE, elementType, expansionLabel, originLabel } from '../../utils/expansionReport';
 
 // A select item cannot carry an empty value: "all of them" needs a value of its own.
 const ALL = 'all';
@@ -104,11 +119,16 @@ const NATURES = Object.freeze([
     { value: 'moved', label: 'Déplacés' },
     { value: 'invalid', label: 'Invalides' },
     { value: 'unclassified', label: 'Non classés' },
+    { value: OFF_TIER_NATURE, label: 'Recettes arrivées hors de leur palier' },
 ]);
+
+const TYPE_OPTIONS = Object.freeze([{ value: ALL, label: 'Tous les types' }, ...ELEMENT_TYPES.map(({ value, label }) => ({ value, label }))]);
 
 const props = defineProps({
     changes: { type: Object, required: true },
     expansionNames: { type: Object, required: true },
+    // The types an older report was made without.
+    missingTypes: { type: Array, default: () => [] },
     busy: { type: Boolean, default: false },
 });
 
@@ -124,7 +144,9 @@ const natureOptions = computed(() => NATURES.map((nature) => ({ ...nature, hint:
 const fromOptions = computed(() => optionsOf(props.changes.fromValues));
 const toOptions = computed(() => optionsOf(props.changes.toValues));
 
-const isFiltered = computed(() => props.changes.nature !== DEFAULT_NATURE || props.changes.from !== null || props.changes.to !== null);
+const isOffTier = computed(() => props.changes.nature === OFF_TIER_NATURE);
+
+const isFiltered = computed(() => props.changes.nature !== DEFAULT_NATURE || ['type', 'from', 'to'].some((name) => props.changes[name] !== null));
 
 const countLabel = computed(() => {
     const { total, perPage } = props.changes;
@@ -134,9 +156,18 @@ const countLabel = computed(() => {
 });
 
 // Any change of filter goes back to the first page; only turning the page names one.
-const filter = (changed) => emit('filter', { nature: props.changes.nature, from: props.changes.from, to: props.changes.to, ...changed });
+// The nature of the recipes outside their tier implies their type: the address leaves it out,
+// so that leaving this nature brings every type back.
+const filter = (changed) => {
+    const { nature, from, to } = props.changes;
+    const next = { type: isOffTier.value ? null : props.changes.type, nature, from, to, ...changed };
 
-const isChosen = (move) => props.changes.nature === DEFAULT_NATURE && props.changes.from === String(move.from) && props.changes.to === String(move.to);
+    emit('filter', next.nature === OFF_TIER_NATURE ? { ...next, type: null } : next);
+};
 
-const choose = (move) => emit('filter', isChosen(move) ? {} : { from: String(move.from), to: String(move.to) });
+const targetOf = (move) => ({ type: move.type, from: String(move.from), to: String(move.to) });
+
+const isChosen = (move) => props.changes.nature === DEFAULT_NATURE && Object.entries(targetOf(move)).every(([name, value]) => props.changes[name] === value);
+
+const choose = (move) => emit('filter', isChosen(move) ? {} : targetOf(move));
 </script>

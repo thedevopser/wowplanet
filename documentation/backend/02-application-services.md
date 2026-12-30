@@ -369,15 +369,17 @@ Ce qu'il reste à faire à chaque personnage avant la remise à zéro, pour la p
 
 ## Le rapport des extensions (`app/Application/Expansion/`)
 
-Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actuelle de chaque quête active et celle que les preuves versionnées proposent. Produire un rapport n'écrit rien dans les tables du catalogue.
+Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actuelle de chaque élément actif et celle que les preuves versionnées proposent. Produire un rapport n'écrit rien dans les tables du catalogue.
 
-**`ExpansionReportProducer`** lit les preuves, classe les quêtes actives et enregistre le rapport. Un import en cours lève `ImportAlreadyRunningException`, un fichier de preuves absent ou mal formé lève `UnreadableEvidenceException`, et rien n'est écrit dans ces deux cas. La lecture du catalogue et l'écriture du rapport tiennent dans une seule transaction en `REPEATABLE READ` : le rapport décrit un seul état du catalogue, et il existe en entier ou pas du tout. La trace « qui a produit quoi » part dans `AdminAudit` après l'enregistrement. Seuls les éléments déplacés, invalides ou non classés ont une ligne à eux, les autres sont comptés : c'est `ClassifiedQuest`, une quête avec sa preuve et l'extension proposée, qui le décide.
+**`ExpansionReportProducer`** lit les preuves, classe les éléments d'`ActiveCatalogue` et enregistre le rapport. Un import en cours lève `ImportAlreadyRunningException`, un fichier de preuves absent ou mal formé lève `UnreadableEvidenceException`, et rien n'est écrit dans ces deux cas. La lecture du catalogue et l'écriture du rapport tiennent dans une seule transaction en `REPEATABLE READ` : le rapport décrit un seul état du catalogue, et il existe en entier ou pas du tout. La trace « qui a produit quoi » part dans `AdminAudit` après l'enregistrement. Seuls les éléments déplacés, invalides ou non classés, et les recettes arrivées avec une autre extension que celle de leur palier, ont une ligne à eux ; les autres sont comptés. C'est `ClassifiedElement`, un élément avec sa preuve, son palier et l'extension proposée, qui le décide.
 
-**`ExpansionReportReader`** relit le dernier rapport pour la page : en-tête, tuiles, synthèse, et liste des écarts par page de 50, triée par type puis par identifiant.
+**`ActiveCatalogue`** lit les éléments actifs des six types, un `CatalogueElement` à la fois : type, identifiant, nom, extension actuelle. Les montures et les mascottes n'ont pas de colonne d'extension, la leur est donc `null`.
 
-**`ExpansionReportTotals`** additionne tous les totaux de la page à partir des `ReportCount`, les comptes par type, extension actuelle, extension proposée et source : par type, par extension avant et après, et les six plus gros déplacements.
+**`ExpansionReportReader`** relit le dernier rapport pour la page : en-tête, tuiles, synthèse, et liste des écarts par page de 50, triée par type, dans l'ordre de la synthèse, puis par identifiant. **`WowheadReferences`** donne à chaque élément listé l'identifiant de sa page Wowhead, lu dans le catalogue du jour : objet d'une apparence, sort d'une monture ou d'une recette, créature d'une mascotte.
 
-**`ChangesFilter`** retient les filtres de l'adresse que la page propose vraiment. Une valeur inconnue est ignorée, un ancien lien ouvre donc toujours la liste.
+**`ExpansionReportTotals`** additionne tous les totaux de la page à partir des `ReportCount`, les comptes par type, extension actuelle, extension proposée et source : par type et pour la base entière, par extension avant et après, et les six plus gros déplacements. `missingTypes()` nomme les types qu'un rapport ne contient pas, parce qu'il est plus ancien qu'eux ou que le catalogue n'en avait alors aucun d'actif.
+
+**`ChangesFilter`** retient les filtres de l'adresse que la page propose vraiment. Une valeur inconnue est ignorée, un ancien lien ouvre donc toujours la liste. `ListedNature` énumère ce que la liste montre ; `off_tier`, les recettes arrivées hors de leur palier, impose le type recette.
 
 ## La santé vue du panneau (`app/Application/Health/`)
 

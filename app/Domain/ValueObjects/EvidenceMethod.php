@@ -11,5 +11,35 @@ enum EvidenceMethod: string
 {
     case Client = 'client';
 
+    case Spell = 'spell';
+
+    case Item = 'item';
+
+    case ItemExpansion = 'item_expansion';
+
+    case Category = 'category';
+
     case Undecided = 'undecided';
+
+    /**
+     * Whether the date is the one of a client that holds the element, its spell or its item.
+     */
+    public function isPresence(): bool
+    {
+        return match ($this) {
+            self::Client, self::Spell, self::Item => true,
+            self::ItemExpansion, self::Category, self::Undecided => false,
+        };
+    }
+
+    /**
+     * Whether the date is written in the client rather than read from what it holds.
+     */
+    public function isDeclaration(): bool
+    {
+        return match ($this) {
+            self::ItemExpansion, self::Category => true,
+            self::Client, self::Spell, self::Item, self::Undecided => false,
+        };
+    }
 }

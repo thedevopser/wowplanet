@@ -74,12 +74,13 @@ class ExpansionsController extends Controller
         $totals = $this->expansionReportReader->totals($expansionReport);
 
         return [
-            'report' => $this->expansionReportReader->header($expansionReport),
+            'report' => $this->expansionReportReader->header($expansionReport, $totals),
             'totals' => $this->expansionReportReader->tiles($totals),
-            'summary' => $view === self::VIEW_SUMMARY ? $this->expansionReportReader->summary($totals) : null,
+            'summary' => $view === self::VIEW_SUMMARY ? $this->expansionReportReader->summary($totals, $this->parameter($request, 'type')) : null,
             'changes' => $view === self::VIEW_CHANGES ? $this->expansionReportReader->changes(
                 $expansionReport,
                 $totals,
+                $this->parameter($request, 'type'),
                 $this->parameter($request, 'nature'),
                 $this->parameter($request, 'from'),
                 $this->parameter($request, 'to'),

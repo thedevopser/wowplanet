@@ -134,9 +134,14 @@ app/Application/Returns/ReturnsPeriod.php
 app/Application/Returns/ReturnsObjective.php
 app/Application/Returns/ReturnsReportBuilder.php
 
-# Dating an element by the game clients: the first client that holds it, the refusal of a missing
-# expansion, and the single rule that turns evidence into a proposed expansion.
+# Dating an element by the game clients: the first client that holds it, its spell or its items,
+# what a client may declare, the refusal of a missing expansion, the tier of a recipe, and the
+# single rule that turns evidence into a proposed expansion.
 app/Domain/Services/ClientDating.php
+app/Domain/Services/ClassicPresence.php
+app/Domain/Services/DeclaredExpansions.php
+app/Domain/ValueObjects/ClientHistory.php
+app/Domain/ValueObjects/RecipeTier.php
 app/Domain/Services/ExpansionClassifier.php
 
 # What a reclassification would change: the nature of each change, the totals that must add up

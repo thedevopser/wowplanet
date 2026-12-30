@@ -115,11 +115,13 @@ Les façons d'obtenir un objet de collection qu'une introduction de liste sait n
 
 Une preuve date un élément du catalogue par les données de Blizzard, indépendamment du catalogue lui-même.
 
-- `ClassifiedType` : les types d'éléments que les preuves datent. Seules les quêtes (`quest`) le sont aujourd'hui.
+- `ClassifiedType` : les types d'éléments que les preuves datent. Quêtes, hauts faits, garde-robe, montures, mascottes et recettes, dans l'ordre où le rapport les montre.
 - `ClientVersion` : la version complète d'un client, comme `4.4.2.60895`. Sa version majeure donne l'extension (`expansion()`), à un près, pour les clients Retail comme pour les clients Classic. Une version mal formée ou d'une extension inconnue lève `InvalidArgumentException`.
 - `ClientContents` : les identifiants que porte un client.
-- `BlizzardEvidence` : ce que les clients disent d'un élément, soit son premier client (`firstClient()`, méthode `client`), soit rien de décisif (`undecided()`, méthode `undecided`). `EvidenceMethod` énumère ces méthodes.
-- `ExpansionVerdict` : l'extension proposée pour un élément et la source qui la prouve, une `EvidenceSource` (`blizzard`, ou `none` quand rien ne le date).
+- `ClientHistory` : les clients d'une famille, `retail()` ou `classic()`, du plus ancien au plus récent. `firstHolding()` rend la version du premier qui porte l'un des identifiants demandés. Une extension absente lève `IncompleteClientHistoryException` : les identifiants qu'elle a ajoutés seraient sinon datés de l'extension suivante.
+- `BlizzardEvidence` : ce que les clients disent d'un élément, soit le premier client qui le porte (`firstClient()`, méthodes `client`, `spell` ou `item` selon ce qui a été cherché), soit l'extension qu'un client écrit à côté de son objet ou de sa catégorie (`declared()`, méthodes `item_expansion` et `category`), soit rien de décisif (`undecided()`). `declared()` refuse toute extension autre que Draenor et Legion : ailleurs, la présence dans un client tranche mieux. `EvidenceMethod` énumère ces méthodes.
+- `RecipeTier` : le palier de métier d'une recette et l'extension que Blizzard lui donne, gardée telle qu'elle est lue. `expansion()` rend `null` pour un palier absent ou d'extension inconnue.
+- `ExpansionVerdict` : l'extension proposée pour un élément et la source qui la prouve, une `EvidenceSource` (`blizzard`, `tier` pour le palier d'une recette, ou `none` quand rien ne le date).
 - `ExpansionChange` : ce qu'un reclassement ferait à un élément. `between()` tranche dans cet ordre : `invalid` quand l'extension actuelle n'existe pas, `unclassified` quand rien ne le date, `first_dated` quand il n'avait pas d'extension, `moved`, puis `unchanged`. L'ordre garde visible une extension invalide même si l'élément n'est pas daté.
 
 ## Services (`app/Domain/Services/`)
@@ -199,17 +201,18 @@ Range les sources de la taxonomie curée, écrites en anglais et en quelque troi
 
 ### `ClientDating`
 
-Date des identifiants par le premier client qui les porte. Les archives du client Retail commencent à la 7.3.5 : un identifiant déjà présent dans ce premier client majeur ne dit rien de ce qui précède, il est donc cherché dans les clients Classic, chacun figé sur son extension, du plus ancien au plus récent. Sans client Classic, la preuve est `undecided`, jamais Legion par défaut. Une extension absente de la liste des clients lève `IncompleteClientHistoryException` : les identifiants qu'elle a ajoutés seraient sinon datés de l'extension suivante.
+Date des identifiants par le premier client Retail qui les porte. Les archives de ce client commencent à la 7.3.5 : un identifiant déjà présent dans cette version ne dit rien de ce qui précède. Il passe alors par des `ArchivedElementLookup`, dans l'ordre où ils sont donnés, et reste `undecided` si aucun ne répond, jamais Legion par défaut.
+
+- `ClassicPresence` cherche le premier client Classic qui porte l'élément lui-même (`ofIdentifier()`), son sort (`ofSpell()`) ou l'un de ses objets (`ofItems()`). Les clients Classic ont leur propre numérotation des montures, mascottes, recettes et apparences : leurs identifiants ne s'y comparent pas.
+- `DeclaredExpansions` départage Draenor et Legion, qu'aucun client Classic ne couvre, par l'extension écrite sur l'objet (`ofItems()`, le plus ancien l'emporte) ou déduite de la catégorie (`ofCategories()`). Toute autre réponse est écartée. Blizzard écrit `-3` sur certains objets : cette valeur n'est pas une extension et ne compte pas.
 
 ### `ExpansionClassifier`
 
-La seule règle de classement : une preuve de Blizzard qui donne une extension l'emporte, et tout le reste est non classé. Ni la zone, ni la catégorie, ni l'extension actuelle n'entrent dans la décision.
-
-## Exceptions (`app/Domain/Exceptions/`)
+La seule règle de classement. `classify()` retient l'extension que prouve Blizzard, et tout le reste est non classé. Ni la zone, ni l'extension actuelle n'entrent dans la décision. `classifyRecipe()` donne à une recette l'extension de son palier de métier, quelle que soit son arrivée dans le jeu ; un palier non reconnu la laisse non classée, jamais en Classic.
 
 ### `IncompleteClientHistoryException`
 
-Levée par `ClientDating` quand aucun client d'une extension n'est fourni. `app:expansion-evidence-build` s'arrête sans écrire de fichier.
+Levée par `ClientHistory` quand aucun client d'une extension n'est fourni. `app:expansion-evidence-build` s'arrête sans écrire de fichier.
 
 ### `FavoriteLimitReachedException`
 

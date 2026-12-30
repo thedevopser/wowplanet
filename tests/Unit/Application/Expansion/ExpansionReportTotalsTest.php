@@ -18,6 +18,11 @@ function questCount(?int $current, int $proposed, int $elements): ReportCount
     );
 }
 
+function typedCount(ClassifiedType $classifiedType, ?int $current, int $proposed, int $elements, EvidenceSource $evidenceSource = EvidenceSource::Blizzard): ReportCount
+{
+    return new ReportCount($classifiedType, $current, $proposed, $evidenceSource, $elements);
+}
+
 function reportTotals(): ExpansionReportTotals
 {
     return new ExpansionReportTotals([
@@ -46,6 +51,59 @@ test('the natures of a type add up to its active elements', function (): void {
         'invalid' => 7,
         'proposedUnclassified' => 14,
     ]]);
+});
+
+test('the types come in the order of the report, and add up to the whole base', function (): void {
+    $totals = new ExpansionReportTotals([
+        typedCount(ClassifiedType::Recipe, 0, 0, 11, EvidenceSource::Tier),
+        typedCount(ClassifiedType::Recipe, 0, 99, 1, EvidenceSource::None),
+        typedCount(ClassifiedType::Mount, null, 2, 5),
+        questCount(0, 3, 4),
+        questCount(-3, 11, 2),
+    ]);
+
+    expect(array_column($totals->byType(), 'type'))->toBe(['quest', 'mount', 'recipe'])
+        ->and(array_column($totals->byType(), 'active'))->toBe([6, 5, 12])
+        ->and($totals->whole())->toBe([
+            'active' => 23,
+            'datedByBlizzard' => 22,
+            'unchanged' => 11,
+            'moved' => 4,
+            'firstDated' => 5,
+            'unclassified' => 1,
+            'invalid' => 2,
+            'proposedUnclassified' => 1,
+        ]);
+});
+
+test('a report made before a type existed says which ones it lacks', function (): void {
+    expect(new ExpansionReportTotals([questCount(0, 0, 1)])->missingTypes())->toBe(['achievement', 'appearance', 'mount', 'pet', 'recipe'])
+        ->and(new ExpansionReportTotals(array_map(
+            fn (ClassifiedType $classifiedType): ReportCount => typedCount($classifiedType, null, 0, 1),
+            ClassifiedType::cases(),
+        ))->missingTypes())->toBe([]);
+});
+
+test('the totals of a type leave the others out', function (): void {
+    $totals = new ExpansionReportTotals([questCount(0, 3, 4), typedCount(ClassifiedType::Mount, null, 3, 5)])->ofType(ClassifiedType::Mount);
+
+    expect($totals->byExpansion()[3])->toBe(['expansion' => 3, 'before' => 0, 'after' => 5])
+        ->and($totals->byExpansion()[12])->toBe(['expansion' => null, 'before' => 5, 'after' => 0])
+        ->and($totals->whole()['active'])->toBe(5);
+});
+
+test('two types that share a move are never counted as one', function (): void {
+    expect(new ExpansionReportTotals([
+        typedCount(ClassifiedType::Recipe, 0, 3, 4),
+        typedCount(ClassifiedType::Achievement, 0, 3, 4),
+        questCount(0, 3, 9),
+        questCount(1, 3, 4),
+    ])->largestMoves())->toBe([
+        ['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 9],
+        ['type' => 'quest', 'from' => 1, 'to' => 3, 'elements' => 4],
+        ['type' => 'achievement', 'from' => 0, 'to' => 3, 'elements' => 4],
+        ['type' => 'recipe', 'from' => 0, 'to' => 3, 'elements' => 4],
+    ]);
 });
 
 test('every expansion is counted before and after, the other rows only when they hold something', function (): void {
@@ -97,6 +155,15 @@ test('the largest moves come first, six at most, and only moves', function (): v
         ['type' => 'quest', 'from' => 0, 'to' => 3, 'elements' => 30],
         ['type' => 'quest', 'from' => 5, 'to' => 6, 'elements' => 30],
     ]);
+});
+
+test('moves of the same size go by their expansions, whatever the order of the counts', function (): void {
+    $counts = [questCount(5, 1, 3), questCount(0, 4, 3), questCount(2, 1, 3), questCount(0, 2, 3)];
+    $sorted = [[0, 2], [0, 4], [2, 1], [5, 1]];
+    $pairs = fn (array $counts): array => array_map(fn (array $move): array => [$move['from'], $move['to']], new ExpansionReportTotals($counts)->largestMoves());
+
+    expect($pairs($counts))->toBe($sorted)
+        ->and($pairs(array_reverse($counts)))->toBe($sorted);
 });
 
 test('a move counts all its sources together', function (): void {
