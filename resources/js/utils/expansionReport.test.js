@@ -83,6 +83,10 @@ describe('originLabel', () => {
         expect(originLabel({ source: 'tier', method: 'client', version: '10.0.0.46181' })).toBe('Palier de métier');
     });
 
+    it('names the order of the identifiers, not the date of ATT it sets aside', () => {
+        expect(originLabel({ source: 'identifier_order', method: 'silent_category', version: '12.1.7.71586', attPatch: 100002 })).toBe('Ordre des identifiants');
+    });
+
     it('says when nothing proves it, an undecided element included', () => {
         expect(originLabel({ source: 'none', method: null, version: null })).toBe('Aucune preuve');
         expect(originLabel({ source: 'none', method: 'undecided', version: '7.3.5.25848' })).toBe('Aucune preuve');

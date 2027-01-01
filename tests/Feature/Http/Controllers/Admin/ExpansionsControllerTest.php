@@ -569,6 +569,7 @@ test('a recipe Blizzard leaves undecided is outside its tier when ATT says so', 
 
 /**
  * Achievements no client settles: ATT gives Legion, Legion, Draenor, Midnight, then nothing.
+ * 4912 comes before Draenor, 10402 is already classified, 10403 is dated by its category.
  */
 function achievementsBetweenDraenorAndLegion(): void
 {
@@ -576,11 +577,12 @@ function achievementsBetweenDraenorAndLegion(): void
         WowAchievement::factory()->create(['id' => $id, 'expansion_id' => 99]);
     }
 
+    WowAchievement::factory()->create(['id' => 4912, 'expansion_id' => 99]);
     WowAchievement::factory()->create(['id' => 10402, 'expansion_id' => 6]);
     WowAchievement::factory()->create(['id' => 10403, 'expansion_id' => 99]);
     writeTestEvidence(test()->evidenceDirectory, [
-        'achievement' => implode('', array_map(fn (int $id): string => $id.",,undecided,7.3.5.25848\n", range(10397, 10402)))."10403,6,category,12.1.7.71586\n",
-    ], ['achievement' => "10397,70003,Zones\n10398,70003,Zones\n10399,60002,Zones\n10400,120001,Zones\n10401,,Zones\n10402,60002,Zones\n10403,60002,Zones\n"]);
+        'achievement' => "4912,,silent_category,12.1.7.71586\n".implode('', array_map(fn (int $id): string => $id.",,silent_category,12.1.7.71586\n", range(10397, 10402)))."10403,6,category,12.1.7.71586\n",
+    ], ['achievement' => "4912,40003,Zones\n10397,70003,Zones\n10398,70003,Zones\n10399,60002,Zones\n10400,120001,Zones\n10401,,Zones\n10402,60002,Zones\n10403,60002,Zones\n"]);
 }
 
 test('the achievements no client settles are compared with the order of their identifiers', function (): void {
@@ -593,9 +595,10 @@ test('the achievements no client settles are compared with the order of their id
         [10397, 6, 6, 5, false],
         [10398, 6, 6, 6, true],
         [10399, 5, 5, 6, false],
-        [10400, 11, 11, 6, false],
-        [10401, null, 99, 6, false],
+        [10400, 11, 6, 6, false],
+        [10401, null, 6, 6, false],
     ])
+        ->and(array_column($all['items'], 'source'))->toBe(['att', 'att', 'att', 'identifier_order', 'identifier_order'])
         ->and($all)->toMatchArray(['scope' => 'all', 'total' => 5, 'counts' => ['same' => 1, 'other' => 2, 'neither' => 2]]);
 
     $different = expansionsPage($this, '?view=draenor-legion')['draenorLegion'];
@@ -604,6 +607,26 @@ test('the achievements no client settles are compared with the order of their id
         ->and($different)->toMatchArray(['scope' => 'different', 'total' => 4, 'counts' => ['same' => 1, 'other' => 2, 'neither' => 2]])
         ->and(expansionsPage($this, '?view=draenor-legion&scope=same')['draenorLegion']['scope'])->toBe('different');
 });
+
+test('an achievement ATT places in another era takes the expansion of its identifier, whatever it has today', function (int $current): void {
+    foreach ([10397, 10398, 12021] as $id) {
+        WowAchievement::factory()->create(['id' => $id, 'expansion_id' => $current]);
+    }
+
+    writeTestEvidence($this->evidenceDirectory, [
+        'achievement' => "10397,,silent_category,12.1.7.71586\n10398,,silent_category,12.1.7.71586\n12021,,undecided,7.3.5.25848\n",
+    ], ['achievement' => "10397,100002,Zones\n10398,100002,Zones\n12021,30100,Zones\n"]);
+    $report = produceReport($this)->assertCreated()->json('id');
+
+    $counts = DB::table('expansion_report_counts')->where('report_id', $report)->where('type', 'achievement')
+        ->orderBy('proposed_expansion')->get(['proposed_expansion', 'source', 'elements']);
+
+    expect($counts->map(fn (stdClass $count): array => array_values((array) $count))->all())->toBe([
+        [2, 'att', 1],
+        [5, 'identifier_order', 1],
+        [6, 'identifier_order', 1],
+    ]);
+})->with(['unclassified' => [99], 'already in Legion' => [6]]);
 
 test('the sample holds ten classified elements of each type, the same at every reading', function (): void {
     foreach (range(1, 30) as $id) {

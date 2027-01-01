@@ -109,15 +109,18 @@ final readonly class ExpansionReportProducer
     {
         $blizzard = $catalogueEvidence->blizzardOf($catalogueElement->type, $catalogueElement->id);
         $att = $catalogueEvidence->attOf($catalogueElement->type, $catalogueElement->id);
-        $isRecipe = $catalogueElement->type === ClassifiedType::Recipe;
-        $tier = $isRecipe ? $catalogueEvidence->recipeTiers[$catalogueElement->id] ?? null : null;
+        $tier = $catalogueElement->type === ClassifiedType::Recipe ? $catalogueEvidence->recipeTiers[$catalogueElement->id] ?? null : null;
 
         return new ClassifiedElement(
             $catalogueElement,
             $blizzard,
             $att,
             $tier,
-            $isRecipe ? $this->expansionClassifier->classifyRecipe($tier, $blizzard, $att) : $this->expansionClassifier->classify($blizzard, $att),
+            match ($catalogueElement->type) {
+                ClassifiedType::Achievement => $this->expansionClassifier->classifyAchievement($catalogueElement->id, $blizzard, $att),
+                ClassifiedType::Recipe => $this->expansionClassifier->classifyRecipe($tier, $blizzard, $att),
+                default => $this->expansionClassifier->classify($blizzard, $att),
+            },
             $this->expansionClassifier->arrival($blizzard, $att),
         );
     }

@@ -88,6 +88,8 @@ export function originLabel(element) {
             return `Blizzard · ${blizzardProof(element)}`;
         case 'att':
             return `ATT · ${attProof(element)}`;
+        case 'identifier_order':
+            return 'Ordre des identifiants';
         default:
             return 'Aucune preuve';
     }

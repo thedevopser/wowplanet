@@ -99,7 +99,7 @@ Libellés et formats de l'historique des imports : `MODES` nomme les deux modes,
 Libellés et adresses du rapport des extensions.
 
 - `expansionLabel(value, names)` nomme une extension, « Sans extension » pour `null`, et « Invalide (−3) » pour une valeur qui n'existe pas. `isInvalidExpansion()` reconnaît cette dernière.
-- `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », « ATT · patch 4.0.3 », « Palier de métier » pour une recette, ou « Aucune preuve ». `blizzardProof()` et `attProof()` en donnent la preuve seule, `clientLabel(version)` retire le build de la version, `patchLabel(patch)` écrit `40003` « 4.0.3 ».
+- `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », « ATT · patch 4.0.3 », « Palier de métier » pour une recette, « Ordre des identifiants » pour un haut fait qu'ATT place hors de Draenor et de Legion, ou « Aucune preuve ». `blizzardProof()` et `attProof()` en donnent la preuve seule, `clientLabel(version)` retire le build de la version, `patchLabel(patch)` écrit `40003` « 4.0.3 ».
 - `shareRoundedUp(part, total)` : une part en pour cent arrondie au centième supérieur, pour que zéro ne s'affiche que s'il ne manque rien. `shareRoundedDown()` arrondit au centième inférieur, pour que cent ne s'affiche que si tout est prouvé.
 - `producedAt(createdAt)` date un rapport, `countLabel(page)` compte une liste.
 - `ELEMENT_TYPES` : les six types dans l'ordre du rapport, avec leurs libellés. `elementType(type)` rend l'un d'eux.

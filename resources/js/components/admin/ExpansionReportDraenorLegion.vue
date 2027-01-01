@@ -5,6 +5,7 @@
             <p class="mt-1 max-w-prose text-sm text-muted">
                 Blizzard situe ces {{ formatNumber(all) }} hauts faits dans l’une des deux extensions, sans dire laquelle.
                 L’ordre des identifiants place Draenor avant 10398 et Légion à partir de 10398.
+                Il décide quand ATT ne répond ni Draenor ni Légion.
             </p>
         </div>
 
@@ -32,13 +33,17 @@
         <EmptyState v-if="comparison.items.length === 0" title="Aucun élément" />
         <ExpansionReportList v-else :items="comparison.items" :columns="COLUMNS" labelledby="draenor-legion-list" :busy="busy">
             <template #att="{ item }">
-                <ExpansionName :expansion="item.proposed" :names="expansionNames" />
-                <span class="block text-xs font-normal text-subtle">{{ attProof(item) }}</span>
+                <ExpansionName v-if="item.att !== null" :expansion="item.att" :names="expansionNames" />
+                <span class="block text-xs text-subtle">{{ attProof(item) }}</span>
             </template>
             <template #identifier="{ item }"><ExpansionName :expansion="item.byIdentifier" :names="expansionNames" /></template>
             <template #answer="{ item }">
                 <span v-if="item.isSame" class="text-muted">Même réponse</span>
                 <Badge v-else tone="warning">Différent</Badge>
+            </template>
+            <template #proposed="{ item }">
+                <ExpansionName :expansion="item.proposed" :names="expansionNames" />
+                <span class="block text-xs font-normal text-subtle">{{ originLabel(item) }}</span>
             </template>
         </ExpansionReportList>
 
@@ -61,7 +66,7 @@ import Pagination from '../ui/Pagination.vue';
 import StatTile from '../ui/StatTile.vue';
 import ExpansionName from './ExpansionName.vue';
 import ExpansionReportList from './ExpansionReportList.vue';
-import { ALL_SCOPE, DIFFERENT_SCOPE, attProof, countLabel } from '../../utils/expansionReport';
+import { ALL_SCOPE, DIFFERENT_SCOPE, attProof, countLabel, originLabel } from '../../utils/expansionReport';
 
 const ANSWERS = Object.freeze([
     { key: 'same', label: 'Même réponse' },
@@ -70,9 +75,10 @@ const ANSWERS = Object.freeze([
 ]);
 
 const COLUMNS = Object.freeze([
-    { key: 'att', label: 'D’après ATT (proposée)', class: 'font-semibold' },
+    { key: 'att', label: 'D’après ATT' },
     { key: 'identifier', label: 'D’après l’identifiant' },
     { key: 'answer', label: 'Réponse' },
+    { key: 'proposed', label: 'Proposée', class: 'font-semibold lg:min-w-48', wide: true },
 ]);
 
 const props = defineProps({

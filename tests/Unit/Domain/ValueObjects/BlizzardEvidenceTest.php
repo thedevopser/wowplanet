@@ -19,6 +19,8 @@ test('a method cannot carry what it does not prove', function (Closure $evidence
 })->with([
     'a presence that reads no presence' => [fn (): BlizzardEvidence => BlizzardEvidence::firstClient(new ClientVersion('2.5.6.71321'), EvidenceMethod::Category)],
     'an undecided presence' => [fn (): BlizzardEvidence => BlizzardEvidence::firstClient(new ClientVersion('2.5.6.71321'), EvidenceMethod::Undecided)],
+    'a silent category that declares' => [fn (): BlizzardEvidence => BlizzardEvidence::declared(new ClientVersion('12.1.7.71586'), EvidenceMethod::SilentCategory, new ExpansionId(ExpansionId::LEGION))],
+    'a silent presence' => [fn (): BlizzardEvidence => BlizzardEvidence::firstClient(new ClientVersion('12.1.7.71586'), EvidenceMethod::SilentCategory)],
     'a declaration by presence' => [fn (): BlizzardEvidence => BlizzardEvidence::declared(new ClientVersion('12.1.7.71586'), EvidenceMethod::Spell, new ExpansionId(ExpansionId::LEGION))],
     'a declaration outside Draenor and Legion' => [fn (): BlizzardEvidence => BlizzardEvidence::declared(new ClientVersion('12.1.7.71586'), EvidenceMethod::Category, new ExpansionId(ExpansionId::BATTLE_FOR_AZEROTH))],
 ]);

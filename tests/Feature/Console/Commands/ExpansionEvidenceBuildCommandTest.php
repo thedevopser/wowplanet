@@ -103,7 +103,7 @@ const BUILT_ATT = [
 ];
 
 const BUILT_EVIDENCE = [
-    'achievement' => "id,expansion,method,version\n6,2,client,3.4.5.63697\n7,5,category,9.0.1.35917\n8,,undecided,7.3.5.25848\n9,,undecided,7.3.5.25848\n10,7,client,8.0.1.26926\n",
+    'achievement' => "id,expansion,method,version\n6,2,client,3.4.5.63697\n7,5,category,9.0.1.35917\n8,,silent_category,9.0.1.35917\n9,,undecided,7.3.5.25848\n10,7,client,8.0.1.26926\n",
     'appearance' => "id,expansion,method,version\n50,1,item,2.5.6.71321\n51,6,item_expansion,9.0.1.35917\n52,,undecided,7.3.5.25848\n53,8,client,9.0.1.35917\n",
     'mount' => "id,expansion,method,version\n6,0,spell,1.14.4.51829\n7,8,client,9.0.1.35917\n8,,undecided,7.3.5.25848\n",
     'pet' => "id,expansion,method,version\n2,,undecided,7.3.5.25848\n39,1,spell,2.5.6.71321\n",

@@ -7,7 +7,6 @@ namespace App\Application\Expansion;
 use App\Domain\ValueObjects\AttEvidence;
 use App\Domain\ValueObjects\BlizzardEvidence;
 use App\Domain\ValueObjects\ClassifiedType;
-use App\Domain\ValueObjects\EvidenceMethod;
 use App\Domain\ValueObjects\EvidenceSource;
 use App\Domain\ValueObjects\ExpansionChange;
 use App\Domain\ValueObjects\ExpansionId;
@@ -74,6 +73,7 @@ final readonly class ClassifiedElement
     {
         return $this->element->type === ClassifiedType::Achievement
             && $this->element->expansion === ExpansionId::UNCLASSIFIED
-            && $this->blizzardEvidence?->method === EvidenceMethod::Undecided;
+            && $this->blizzardEvidence instanceof BlizzardEvidence
+            && ! $this->blizzardEvidence->expansion instanceof ExpansionId;
     }
 }

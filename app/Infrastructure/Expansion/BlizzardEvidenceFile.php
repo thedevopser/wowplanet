@@ -75,6 +75,7 @@ final readonly class BlizzardEvidenceFile
         return match ($evidenceMethod) {
             EvidenceMethod::Client, EvidenceMethod::Spell, EvidenceMethod::Item => BlizzardEvidence::firstClient($clientVersion, $evidenceMethod),
             EvidenceMethod::ItemExpansion, EvidenceMethod::Category => BlizzardEvidence::declared($clientVersion, $evidenceMethod, new ExpansionId((int) $expansion)),
+            EvidenceMethod::SilentCategory => BlizzardEvidence::silentCategory($clientVersion),
             EvidenceMethod::Undecided => BlizzardEvidence::undecided($clientVersion),
             null => null,
         };

@@ -6,7 +6,6 @@ namespace App\Application\Expansion;
 
 use App\Domain\Services\DraenorLegionOrder;
 use App\Domain\ValueObjects\ClassifiedType;
-use App\Domain\ValueObjects\EvidenceMethod;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Models\ExpansionReport;
 use App\Models\ExpansionReportItem;
@@ -82,7 +81,9 @@ final readonly class DraenorLegionComparison
     {
         return $expansionReport->items()
             ->where('type', ClassifiedType::Achievement->value)
-            ->where('blizzard_method', EvidenceMethod::Undecided->value)
-            ->where('current_expansion', ExpansionId::UNCLASSIFIED);
+            ->whereNotNull('blizzard_method')
+            ->whereNull('blizzard_expansion')
+            ->where('current_expansion', ExpansionId::UNCLASSIFIED)
+            ->where('element_id', '>=', DraenorLegionOrder::FIRST_OF_DRAENOR);
     }
 }

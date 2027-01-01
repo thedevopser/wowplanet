@@ -48,6 +48,7 @@ test('each method reads back with the expansion it proves', function (string $li
     'item expansion' => ['7,6,item_expansion,12.1.7.71586', 6],
     'category' => ['7,5,category,12.1.7.71586', 5],
     'undecided' => ['7,,undecided,7.3.5.25848', null],
+    'silent category' => ['7,,silent_category,12.1.7.71586', null],
 ]);
 
 test('a file that breaks its format is refused by name', function (string $contents, string $reason): void {
@@ -69,6 +70,7 @@ test('a file that breaks its format is refused by name', function (string $conte
     'expansion of another client' => ["id,expansion,method,version\n1,4,client,4.4.2.60895\n", 'line 2'],
     'expansion missing' => ["id,expansion,method,version\n1,,client,4.4.2.60895\n", 'line 2'],
     'expansion on an undecided line' => ["id,expansion,method,version\n1,6,undecided,7.3.5.25848\n", 'line 2'],
+    'expansion on a silent category' => ["id,expansion,method,version\n1,6,silent_category,12.1.7.71586\n", 'line 2'],
     'unknown method' => ["id,expansion,method,version\n1,3,guess,4.4.2.60895\n", 'line 2'],
     'expansion of another client by spell' => ["id,expansion,method,version\n1,4,spell,4.4.2.60895\n", 'line 2'],
     'declared outside Draenor and Legion' => ["id,expansion,method,version\n1,7,category,12.1.7.71586\n", 'line 2'],

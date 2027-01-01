@@ -15,5 +15,7 @@ enum EvidenceSource: string
 
     case Tier = 'tier';
 
+    case IdentifierOrder = 'identifier_order';
+
     case None = 'none';
 }

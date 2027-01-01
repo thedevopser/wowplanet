@@ -116,7 +116,7 @@ const onDisagreements = (overrides = {}) => ({
     },
 });
 
-const compared = (id, att, byIdentifier) => item({ type: 'achievement', id, name: `Haut fait ${id}`, proposed: att ?? 99, source: att === null ? 'none' : 'att', attPatch: att === null ? null : (att + 1) * 10000 + 3, att, blizzard: null, byIdentifier, isSame: att === byIdentifier });
+const compared = (id, att, byIdentifier, settled = { proposed: att, source: 'att' }) => item({ type: 'achievement', id, name: `Haut fait ${id}`, ...settled, method: 'silent_category', attPatch: att === null ? null : (att + 1) * 10000 + 3, att, blizzard: null, byIdentifier, isSame: att === byIdentifier });
 
 const onDraenorLegion = (overrides = {}) => ({
     ...base(),
@@ -124,7 +124,7 @@ const onDraenorLegion = (overrides = {}) => ({
     draenorLegion: {
         scope: 'different',
         counts: { same: 684, other: 12, neither: 11 },
-        items: [compared(10397, 6, 5), compared(10398, 6, 6), compared(10401, null, 6)],
+        items: [compared(10397, 6, 5), compared(10398, 6, 6), compared(10401, null, 6, { proposed: 6, source: 'identifier_order' }), compared(11162, 9, 6, { proposed: 6, source: 'identifier_order' })],
         ...paging({ total: 23 }),
         ...overrides,
     },
@@ -516,10 +516,12 @@ describe('AdminExpansionsPage', () => {
         const rows = wrapper.findAll('tbody tr').map((row) => row.findAll('td').slice(1).map(spaced));
 
         expect(wrapper.text().replace(/\s/g, ' ')).toContain('Blizzard situe ces 707 hauts faits dans l’une des deux extensions, sans dire laquelle. L’ordre des identifiants place Draenor avant 10398 et Légion à partir de 10398.');
+        expect(wrapper.findAll('thead th').map((heading) => heading.text())).toEqual(['Élément', 'D’après ATT', 'D’après l’identifiant', 'Réponse', 'Proposée']);
         expect(rows).toEqual([
-            ['Legion patch 7.0.3', 'Warlords of Draenor', 'Différent'],
-            ['Legion patch 7.0.3', 'Legion', 'Même réponse'],
-            ['Non classé aucune date', 'Legion', 'Différent'],
+            ['Legion patch 7.0.3', 'Warlords of Draenor', 'Différent', 'Legion ATT · patch 7.0.3'],
+            ['Legion patch 7.0.3', 'Legion', 'Même réponse', 'Legion ATT · patch 7.0.3'],
+            ['aucune date', 'Legion', 'Différent', 'Legion Ordre des identifiants'],
+            ['Dragonflight patch 10.0.3', 'Legion', 'Différent', 'Legion Ordre des identifiants'],
         ]);
         expect(wrapper.findAll('[data-answer]').map(spaced)).toEqual([
             'Même réponse 684', 'ATT dit l’autre extension 12', 'ATT ne dit ni Draenor ni Légion 11',

@@ -6,6 +6,7 @@ namespace App\Domain\Services;
 
 use App\Domain\ValueObjects\AttEvidence;
 use App\Domain\ValueObjects\BlizzardEvidence;
+use App\Domain\ValueObjects\EvidenceMethod;
 use App\Domain\ValueObjects\EvidenceSource;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Domain\ValueObjects\ExpansionVerdict;
@@ -30,6 +31,24 @@ final readonly class ExpansionClassifier
     }
 
     /**
+     * The clients can leave an achievement undated while its category names no expansion. ATT then
+     * only wins when the identifier agrees with it. Otherwise the order of the identifiers tells
+     * Draenor from Legion, and says nothing of what comes before Draenor.
+     */
+    public function classifyAchievement(int $achievement, ?BlizzardEvidence $blizzardEvidence, ?AttEvidence $attEvidence): ExpansionVerdict
+    {
+        if ($blizzardEvidence?->method !== EvidenceMethod::SilentCategory || $this->fitsIdentifierOrder($achievement, $attEvidence?->expansion)) {
+            return $this->classify($blizzardEvidence, $attEvidence);
+        }
+
+        return $this->verdict(
+            DraenorLegionOrder::precedesDraenor($achievement) ? null : DraenorLegionOrder::expansionOf($achievement),
+            EvidenceSource::IdentifierOrder,
+            isDisagreement: false,
+        );
+    }
+
+    /**
      * A recipe belongs to its profession tier, whenever it reached the game.
      */
     public function classifyRecipe(?RecipeTier $recipeTier, ?BlizzardEvidence $blizzardEvidence, ?AttEvidence $attEvidence): ExpansionVerdict
@@ -40,6 +59,18 @@ final readonly class ExpansionClassifier
     public function arrival(?BlizzardEvidence $blizzardEvidence, ?AttEvidence $attEvidence): ?ExpansionId
     {
         return $blizzardEvidence->expansion ?? $attEvidence?->expansion;
+    }
+
+    /**
+     * The clients of Legion already hold the achievement: no later expansion can be right.
+     */
+    private function fitsIdentifierOrder(int $achievement, ?ExpansionId $att): bool
+    {
+        if (! $att instanceof ExpansionId || $att->value > ExpansionId::LEGION) {
+            return false;
+        }
+
+        return $att->value >= ExpansionId::WARLORDS_OF_DRAENOR || DraenorLegionOrder::precedesDraenor($achievement);
     }
 
     private function disagree(?BlizzardEvidence $blizzardEvidence, ?AttEvidence $attEvidence): bool

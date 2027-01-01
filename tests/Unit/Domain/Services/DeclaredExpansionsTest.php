@@ -57,10 +57,22 @@ test('an appearance never speaks by the items of another one', function (): void
         ->and($declared->evidenceFor(8)?->expansion?->value)->toBe(ExpansionId::WARLORDS_OF_DRAENOR);
 });
 
+test('a category that names no expansion is told from one that names another', function (): void {
+    $silent = DeclaredExpansions::ofCategories(
+        new ClientVersion('12.1.7.71586'),
+        [3 => 14805, 4 => 95],
+        [14805 => ExpansionId::BURNING_CRUSADE],
+    )->evidenceFor(4);
+
+    expect($silent?->method)->toBe(EvidenceMethod::SilentCategory)
+        ->and($silent?->expansion)->toBeNull()
+        ->and($silent?->version->value)->toBe('12.1.7.71586');
+});
+
 test('an achievement follows its category, for Draenor and Legion alone', function (): void {
     $declared = DeclaredExpansions::ofCategories(
         new ClientVersion('12.1.7.71586'),
-        [1 => 15233, 2 => 15264, 3 => 14805, 4 => 95],
+        [1 => 15233, 2 => 15264, 3 => 14805],
         [15233 => ExpansionId::WARLORDS_OF_DRAENOR, 15264 => ExpansionId::LEGION, 14805 => ExpansionId::BURNING_CRUSADE],
     );
 
@@ -68,6 +80,5 @@ test('an achievement follows its category, for Draenor and Legion alone', functi
         ->and($declared->evidenceFor(1)?->method)->toBe(EvidenceMethod::Category)
         ->and($declared->evidenceFor(2)?->expansion?->value)->toBe(ExpansionId::LEGION)
         ->and($declared->evidenceFor(3))->toBeNull()
-        ->and($declared->evidenceFor(4))->toBeNull()
         ->and($declared->evidenceFor(5))->toBeNull();
 });

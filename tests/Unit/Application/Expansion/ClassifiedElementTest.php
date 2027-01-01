@@ -43,6 +43,7 @@ test('what the maintainer has to read is listed', function (ClassifiedElement $c
     'unclassified' => [fn (): ClassifiedElement => classifiedElement(proposed: 99, evidenceSource: EvidenceSource::None)],
     'dated twice differently' => [fn (): ClassifiedElement => classifiedElement(isDisagreement: true)],
     'a recipe arrived outside its tier' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Recipe, evidenceSource: EvidenceSource::Tier, arrival: 9)],
+    'an achievement of a silent category' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Achievement, current: 99, proposed: 6, evidenceSource: EvidenceSource::IdentifierOrder, blizzardEvidence: BlizzardEvidence::silentCategory(new ClientVersion('12.1.7.71586')))],
     'an achievement between Draenor and Legion' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Achievement, current: 99, proposed: 6, evidenceSource: EvidenceSource::Att, blizzardEvidence: undecidedEvidence())],
 ]);
 
@@ -54,7 +55,8 @@ test('the others are only counted', function (ClassifiedElement $classifiedEleme
     'a recipe arrived with its tier' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Recipe, evidenceSource: EvidenceSource::Tier, arrival: 3)],
     'a recipe whose arrival is unknown' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Recipe, evidenceSource: EvidenceSource::Tier)],
     'an achievement already classified' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Achievement, blizzardEvidence: undecidedEvidence())],
-    'an achievement Blizzard dates' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Achievement, current: 99)],
+    'an achievement Blizzard dates' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Achievement, current: 99, blizzardEvidence: BlizzardEvidence::firstClient(new ClientVersion('4.4.2.60895')))],
+    'an achievement unknown to Blizzard' => [fn (): ClassifiedElement => classifiedElement(ClassifiedType::Achievement, current: 99)],
     'a quest left undecided' => [fn (): ClassifiedElement => classifiedElement(current: 99, blizzardEvidence: undecidedEvidence())],
 ]);
 

@@ -19,6 +19,11 @@ enum EvidenceMethod: string
 
     case Category = 'category';
 
+    /**
+     * The category of an achievement names no expansion at all.
+     */
+    case SilentCategory = 'silent_category';
+
     case Undecided = 'undecided';
 
     /**
@@ -28,7 +33,7 @@ enum EvidenceMethod: string
     {
         return match ($this) {
             self::Client, self::Spell, self::Item => true,
-            self::ItemExpansion, self::Category, self::Undecided => false,
+            self::ItemExpansion, self::Category, self::SilentCategory, self::Undecided => false,
         };
     }
 
@@ -39,7 +44,7 @@ enum EvidenceMethod: string
     {
         return match ($this) {
             self::ItemExpansion, self::Category => true,
-            self::Client, self::Spell, self::Item, self::Undecided => false,
+            self::Client, self::Spell, self::Item, self::SilentCategory, self::Undecided => false,
         };
     }
 }

@@ -12,16 +12,19 @@ use App\Domain\ValueObjects\ExpansionId;
 /**
  * Settles between Draenor and Legion, which no Classic client covers, by the expansion a client
  * writes next to an item or a category. Any other answer contradicts the archives and is dropped.
+ * A category that names no expansion contradicts nothing, and is told apart.
  */
 final readonly class DeclaredExpansions implements ArchivedElementLookup
 {
     /**
      * @param  array<int, ExpansionId>  $expansions
+     * @param  array<int, int>  $silentCategories  By achievement, the categories that name no expansion
      */
     private function __construct(
         private ClientVersion $clientVersion,
         private EvidenceMethod $evidenceMethod,
         private array $expansions,
+        private array $silentCategories = [],
     ) {}
 
     /**
@@ -58,11 +61,15 @@ final readonly class DeclaredExpansions implements ArchivedElementLookup
         return new self($clientVersion, EvidenceMethod::Category, array_map(
             static fn (int $category): ExpansionId => new ExpansionId($expansionByCategory[$category]),
             $dated,
-        ));
+        ), array_diff_key($categoryByAchievement, $dated));
     }
 
     public function evidenceFor(int $identifier): ?BlizzardEvidence
     {
+        if (isset($this->silentCategories[$identifier])) {
+            return BlizzardEvidence::silentCategory($this->clientVersion);
+        }
+
         $expansion = $this->expansions[$identifier] ?? null;
 
         return $expansion instanceof ExpansionId && BlizzardEvidence::acceptsDeclared($expansion)

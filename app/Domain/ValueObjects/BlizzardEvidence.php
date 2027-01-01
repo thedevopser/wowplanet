@@ -52,4 +52,12 @@ final readonly class BlizzardEvidence
     {
         return new self(EvidenceMethod::Undecided, $clientVersion, null);
     }
+
+    /**
+     * Undecided as well, by an achievement whose category names no expansion in the given client.
+     */
+    public static function silentCategory(ClientVersion $clientVersion): self
+    {
+        return new self(EvidenceMethod::SilentCategory, $clientVersion, null);
+    }
 }
