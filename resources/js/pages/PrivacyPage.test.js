@@ -77,7 +77,7 @@ describe('PrivacyPage', () => {
     it('dates the change of its text', async () => {
         const wrapper = await mountPrivacyPage();
 
-        expect(wrapper.find('header time').attributes('datetime')).toBe('2026-12-27');
+        expect(wrapper.find('header time').attributes('datetime')).toBe('2027-01-01');
     });
 });
 
@@ -117,6 +117,17 @@ describe('PrivacyPage about a known player', () => {
 
         expect(text).toContain('wowplanet_remember');
         expect(text).toContain('30');
+    });
+});
+
+describe('PrivacyPage about the announcement on the expansions', () => {
+    it.each([
+        ['fr', 'Un cookie wowplanet-expansion-notice retient que vous avez fermé l’annonce sur les extensions, pour ne plus vous la montrer.'],
+        ['en', 'A wowplanet-expansion-notice cookie remembers that you dismissed the announcement about expansions, so that it is not shown to you again.'],
+    ])('declares in %s the cookie that remembers it was dismissed', async (locale, sentence) => {
+        const text = (await mountWithPlugins(PrivacyPage, { locale, props: { meta } })).get('#cookies').text();
+
+        expect(text.replace(/\s+/gu, ' ')).toContain(sentence);
     });
 });
 

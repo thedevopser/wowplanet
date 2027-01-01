@@ -377,6 +377,14 @@ class CharacterSeoService
                 ],
                 [
                     '@type' => 'Question',
+                    'name' => __('seo.faq.expansions.question'),
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => __('seo.faq.expansions.answer'),
+                    ],
+                ],
+                [
+                    '@type' => 'Question',
                     'name' => __('seo.faq.anonymous.question'),
                     'acceptedAnswer' => [
                         '@type' => 'Answer',

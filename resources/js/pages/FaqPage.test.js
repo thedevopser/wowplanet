@@ -42,13 +42,14 @@ describe('FaqPage', () => {
         expect(wrapper.find('h1').text()).toContain('Foire aux questions');
     });
 
-    it('contains the five FAQ questions', async () => {
+    it('contains the six FAQ questions', async () => {
         const wrapper = await mountFaqPage();
         const text = wrapper.text();
 
         expect(text).toContain('Qu’est-ce que WowPlanet');
         expect(text).toContain('Comment importer mes personnages');
         expect(text).toContain('score compte');
+        expect(text).toContain('Comment sont datées les extensions');
         expect(text).toContain('sans se connecter');
         expect(text).toContain('tâches');
     });
@@ -144,6 +145,37 @@ describe('FaqPage', () => {
         const wrapper = await mountFaqPage();
 
         await expectNoAxeViolations(wrapper.element);
+    });
+});
+
+describe('FaqPage about the expansions', () => {
+    const SECTION = '#comment-sont-datees-les-extensions';
+    const spaced = (text) => text.replace(/\s+/gu, ' ');
+
+    it.each([
+        ['fr', 'Comment sont datées les extensions ?', 'rangé dans l’extension qui l’a ajouté au jeu', 'AllTheThings', '« Non classé »'],
+        ['en', 'How are expansions dated?', 'listed under the expansion that added it to the game', 'AllTheThings', '“Uncategorized”'],
+    ])('explains in %s how they are dated, after the score, with its entry in the table of contents', async (locale, title, ...extracts) => {
+        const wrapper = await mountWithPlugins(FaqPage, { locale, props });
+        const section = wrapper.get(SECTION);
+
+        expect(spaced(section.get('h2').text())).toBe(title);
+        extracts.forEach((extract) => expect(spaced(section.text())).toContain(extract));
+        expect(section.element.previousElementSibling.id).toBe('quest-ce-que-le-score');
+        expect(spaced(wrapper.get(`a[href="${SECTION}"]`).text())).toBe(title);
+    });
+
+    it.each([
+        ['fr', 'Pourquoi les totaux par extension ont changé :', 'tout ce que vous avez accompli reste acquis.'],
+        ['en', 'Why the totals per expansion have changed:', 'everything you have completed still counts.'],
+    ])('explains in %s why the totals changed, only while a reclassification is in force', async (locale, title, ending) => {
+        const before = await mountWithPlugins(FaqPage, { locale, props });
+        const after = await mountWithPlugins(FaqPage, { locale, props: { ...props, hasReclassification: true } });
+
+        expect(before.find(`${SECTION} [role="note"]`).exists()).toBe(false);
+        const text = spaced(after.get(`${SECTION} [role="note"]`).text());
+        expect(text).toContain(title);
+        expect(text).toContain(ending);
     });
 });
 

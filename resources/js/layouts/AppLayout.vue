@@ -7,8 +7,9 @@
         <AppHeaderInertia />
         <LocaleSuggestionBanner />
         <AccountDataNotice v-if="noticeVisible" :account-data-at="accountDataAt" :refresh-url="refreshUrl" @dismiss="dismissNotice" />
+        <ExpansionNotice />
 
-        <main id="main-content" class="flex-1" :class="isDatabase ? 'flex' : ''">
+        <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none" :class="isDatabase ? 'flex' : ''">
             <div v-if="isDatabase" class="flex min-h-0 min-w-0 flex-1">
                 <slot />
             </div>
@@ -36,6 +37,7 @@ import LocaleSuggestionBanner from '../components/inertia/LocaleSuggestionBanner
 import AppFooterInertia from '../components/inertia/AppFooterInertia.vue';
 import TaskSidebarInertia from '../components/inertia/TaskSidebarInertia.vue';
 import AccountDataNotice from '../components/AccountDataNotice.vue';
+import ExpansionNotice from '../components/ExpansionNotice.vue';
 import ToastStack from '../components/ui/ToastStack.vue';
 import { useToastStore } from '../stores/toasts';
 import { watchFlashMessages } from '../composables/useFlashToasts';

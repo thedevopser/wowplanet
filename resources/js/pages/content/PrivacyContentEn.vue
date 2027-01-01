@@ -103,6 +103,7 @@
             (session cookie, CSRF token), a theme preference cookie, <code>wowplanet-theme</code>,
             which remembers for one year your choice between the light, dark or system theme so that each page is displayed in that theme straight away,
             and a language cookie, <code>wowplanet-locale</code>, which remembers in the same way whether you chose French or English.
+            A <code>wowplanet-expansion-notice</code> cookie remembers that you dismissed the announcement about expansions, so that it is not shown to you again.
             If you leave the &ldquo;Remember me&rdquo; box ticked when you log in, a <code>wowplanet_remember</code> cookie keeps you logged in
             for 30 days on this device; logging out removes it.
             No advertising or tracking cookie is used.

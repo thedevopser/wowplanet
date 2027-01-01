@@ -166,3 +166,6 @@ app/Application/Expansion/ImportExpansionPolicy.php
 app/Application/Expansion/ReclassificationGate.php
 app/Application/Expansion/ReclassificationState.php
 app/Application/Expansion/ExpansionReclassifier.php
+
+# What the players are told of a reclassification: for how long, until when, and not twice.
+app/Application/Expansion/ReclassificationAnnouncement.php

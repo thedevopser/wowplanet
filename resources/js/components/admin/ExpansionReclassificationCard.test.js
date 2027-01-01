@@ -190,14 +190,16 @@ describe('ExpansionReclassificationCard', () => {
         await mountCard(applied());
         await openDialog();
 
-        expect(spaced(dialog().textContent)).toContain('Si des éléments changent, le reclassement du 02/01/2027 à 10:12 ne pourra plus être annulé.');
+        expect(spaced(dialog().textContent)).toContain('Si des éléments changent, le reclassement du 02/01/2027 à 10:12 ne pourra plus être annulé, et le bandeau repart pour 14 jours.');
+        expect(dialog().textContent).not.toContain('Un bandeau annoncera');
         expect(dialog().querySelector('table')).not.toBeNull();
     });
 
-    it.each([['nothing was applied', state()], ['the last one is undone', undone()]])('does not warn of it when %s', async (_, reclassification) => {
+    it.each([['nothing was applied', state()], ['the last one is undone', undone()]])('only announces the notice when %s', async (_, reclassification) => {
         await mountCard(reclassification);
         await openDialog();
 
+        expect(dialog().textContent).toContain('Un bandeau annoncera le changement pendant 14 jours sur les pages publiques.');
         expect(dialog().textContent).not.toContain('ne pourra plus être annulé');
     });
 
@@ -352,7 +354,7 @@ describe('ExpansionReclassificationCard', () => {
             await flushPromises();
 
             expect(spaced(dialog().textContent)).toContain('Annuler le reclassement du 02/01/2027 ?');
-            expect(spaced(dialog().textContent)).toContain('Chaque élément reclassé retrouve l’extension et l’origine qu’il avait avant. Les éléments arrivés depuis ne changent pas.');
+            expect(spaced(dialog().textContent)).toContain('Chaque élément reclassé retrouve l’extension et l’origine qu’il avait avant. Les éléments arrivés depuis ne changent pas. Le bandeau est retiré du site.');
             expect(document.activeElement).toBe(dialogButton('Garder le reclassement'));
 
             dialogButton('Garder le reclassement').click();

@@ -32,7 +32,7 @@ test('the pages that show catalogue figures or the synchronisation date change w
 
 test('the written pages keep the date of their last revision', function (): void {
     expect(staticPageDates())
-        ->toHaveKey('/privacy', '2026-12-27T00:00:00+00:00')
+        ->toHaveKey('/privacy', '2027-01-01T00:00:00+00:00')
         ->toHaveKey('/cgu', '2026-11-22T00:00:00+00:00')
         ->toHaveKey('/addons', '2026-11-22T00:00:00+00:00');
 });
@@ -50,7 +50,7 @@ test('the pages are listed in the order of the sitemap', function (): void {
 });
 
 test('the latest of the dates is the one that dates the pages sitemap as a whole', function (): void {
-    expect(resolve(StaticPageDates::class)->latest()->toIso8601String())->toBe('2026-12-27T00:00:00+00:00');
+    expect(resolve(StaticPageDates::class)->latest()->toIso8601String())->toBe('2027-01-01T00:00:00+00:00');
 });
 
 test('without any successful import the pages cannot be dated', function (): void {

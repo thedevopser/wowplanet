@@ -84,9 +84,7 @@
                     </tr>
                 </tbody>
             </table>
-            <p v-if="inForce" class="text-sm text-muted" :class="{ 'mt-4': !staleReport }">
-                Si des éléments changent, le reclassement du {{ producedAt(reclassification.latest.createdAt) }} ne pourra plus être annulé.
-            </p>
+            <p class="text-sm text-muted" :class="{ 'mt-4': !staleReport }">{{ consequence }}</p>
             <template #footer>
                 <Button data-renounce :disabled="running" @click="asked = null">Ne pas appliquer</Button>
                 <Button variant="primary" :loading="running" @click="apply">Appliquer</Button>
@@ -97,7 +95,7 @@
             v-if="reclassification.latest"
             :open="asked === UNDO"
             :title="undoTitle"
-            description="Chaque élément reclassé retrouve l’extension et l’origine qu’il avait avant. Les éléments arrivés depuis ne changent pas."
+            description="Chaque élément reclassé retrouve l’extension et l’origine qu’il avait avant. Les éléments arrivés depuis ne changent pas. Le bandeau est retiré du site."
             :busy="running"
             @update:open="asked = null"
             @open-auto-focus="focusRenounce"
@@ -165,6 +163,10 @@ const restoredElements = (elements) => `${formatNumber(elements)} ${elements > 1
 const noticeId = ({ reason }) => `${id}-${reason}`;
 
 const inForce = computed(() => props.reclassification.latest !== null && props.reclassification.latest.undoneAt === null);
+
+const consequence = computed(() => (inForce.value
+    ? `Si des éléments changent, le reclassement du ${producedAt(props.reclassification.latest.createdAt)} ne pourra plus être annulé, et le bandeau repart pour 14 jours.`
+    : 'Un bandeau annoncera le changement pendant 14 jours sur les pages publiques.'));
 
 const staleReport = computed(() => {
     if (!props.reclassification.reportStale) {

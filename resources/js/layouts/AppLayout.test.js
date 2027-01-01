@@ -58,6 +58,15 @@ describe('AppLayout', () => {
         expect(wrapper.findComponent({ name: 'AppFooterInertia' }).exists()).toBe(true);
     });
 
+    it('shows the announcement on the expansions between the header and the content it gives the focus to', async () => {
+        __page.props = { expansionNotice: { id: 7 } };
+        const wrapper = await mountLayout();
+        const main = wrapper.get('#main-content');
+
+        expect(wrapper.get('[role="region"][aria-label="Annonce"]').element.compareDocumentPosition(main.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(main.attributes('tabindex')).toBe('-1');
+    });
+
     it('offers a skip link to the main content', async () => {
         const wrapper = await mountLayout();
 

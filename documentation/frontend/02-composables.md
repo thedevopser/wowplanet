@@ -49,6 +49,18 @@ const { visible, accountDataAt, refreshUrl, dismiss } = useAccountDataNotice();
 
 ---
 
+## `useExpansionNotice` (`composables/useExpansionNotice.js`)
+
+Dit si la page annonce le dernier reclassement des extensions, et comment fermer l'annonce. Appelé par `ExpansionNotice`.
+
+```js
+const { visible, dismiss } = useExpansionNotice();
+```
+
+`visible` suit la prop partagée `expansionNotice`, sauf si son `id` est celui qui a été fermé. `dismiss()` garde cet `id` 30 jours dans le cookie `wowplanet-expansion-notice`, que le serveur relit pour ne plus rendre l'annonce ; un nouveau reclassement, avec un autre `id`, l'affiche de nouveau. Le cookie est relu au montage : une page reprise de l'historique porte encore l'annonce fermée entre-temps.
+
+---
+
 ## `useAccountComputation` (`composables/useAccountComputation.js`)
 
 Une vue du compte dont le serveur calcule les données en arrière-plan (« À faire », « Semaine ») : elle interroge `endpoint` dès le montage, toutes les 2,5 s tant que la réponse dit `computing`, et garde cette réponse dans `computing` (étape, avancement, `jobId`). Une réponse 429 du limiteur de session est attendue dix secondes au lieu d'être affichée ; une réponse 502 donne `messages.failed`, toute autre erreur `messages.unavailable`.

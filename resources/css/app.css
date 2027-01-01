@@ -277,7 +277,8 @@ body {
 
     .editorial p + p,
     .editorial p + ul,
-    .editorial ul + p {
+    .editorial ul + p,
+    .editorial p + [role='note'] {
         margin-top: 0.75rem;
     }
 

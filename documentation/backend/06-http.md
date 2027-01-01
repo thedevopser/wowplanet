@@ -330,7 +330,7 @@ Dans le groupe `web`, avant `HandleInertiaRequests`. Confie chaque requête `GET
 
 ### `HandleInertiaRequests`
 
-Middleware d'Inertia, ajouté au groupe `web`. Il fixe la vue Blade racine (`app`) et partage avec toutes les pages le choix de thème validé (`theme`, voir [Thème](#thème-apphttptheme)), la langue de la page et ses URL dans les deux langues (`locale`, `alternateUrls`, voir [Langues](#langues-apphttplocalization)), l'état d'authentification et les messages flash, voir [Authentification](#authentification). Les props sont des closures, évaluées seulement si la page les lit. C'est l'une des frontières de `mixed-boundaries.txt` : il surcharge `share()`, dont le contrat d'Inertia ne type pas les props par défaut.
+Middleware d'Inertia, ajouté au groupe `web`. Il fixe la vue Blade racine (`app`) et partage avec toutes les pages le choix de thème validé (`theme`, voir [Thème](#thème-apphttptheme)), la langue de la page et ses URL dans les deux langues (`locale`, `alternateUrls`, voir [Langues](#langues-apphttplocalization)), l'annonce du dernier reclassement (`expansionNotice`, l'identifiant du reclassement ou `null`, toujours `null` sous `/admin`, voir `ReclassificationAnnouncement` dans [Services applicatifs](02-application-services.md)), l'état d'authentification et les messages flash, voir [Authentification](#authentification). Les props sont des closures, évaluées seulement si la page les lit. C'est l'une des frontières de `mixed-boundaries.txt` : il surcharge `share()`, dont le contrat d'Inertia ne type pas les props par défaut.
 
 ### `SetLocale`
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Application\Expansion\ReclassificationAnnouncement;
 use App\Http\Exceptions\RenderTooManyRequests;
 use App\Http\Localization\AppLocale;
 use App\Http\Middleware\EnsureIsAdmin;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: [
             ThemeChoice::COOKIE,
             AppLocale::COOKIE,
+            ReclassificationAnnouncement::COOKIE,
         ]);
         $middleware->web(prepend: [
             SetLocale::class,
