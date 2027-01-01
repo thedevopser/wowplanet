@@ -6,9 +6,17 @@ use App\Application\DTOs\AccountScoreProgress;
 use App\Application\DTOs\CharacterProfileDTO;
 use App\Application\Services\AccountScoreService;
 use App\Application\Services\CharacterProfileService;
+use App\Application\Services\Progress\ProfessionProgressAggregator;
+use App\Application\Services\Progress\QuestProgressAggregator;
 use App\Application\Services\UserCharacterService;
 use App\Domain\ValueObjects\CompletionScore;
+use App\Domain\ValueObjects\ExpansionId;
 use App\Domain\ValueObjects\ScoreWeights;
+use App\Infrastructure\Blizzard\Responses\Profile\CharacterProfessionsResponse;
+use App\Infrastructure\Blizzard\Responses\ResponsePayload;
+use App\Models\WowProfession;
+use App\Models\WowQuest;
+use App\Models\WowRecipe;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
@@ -361,4 +369,59 @@ test('invalidating the score of a visitor changes nothing', function (): void {
     $accountScoreService->invalidate();
 
     expect(Cache::has(accountScoreCacheKey()))->toBeTrue();
+});
+
+/**
+ * A character who did some of the unclassified quests and knows some of the unclassified recipes.
+ *
+ * @param  list<int>  $completedQuestIds
+ * @param  list<int>  $knownRecipeIds
+ */
+function unclassifiedProgressProfile(string $name, array $completedQuestIds, array $knownRecipeIds): CharacterProfileDTO
+{
+    $professions = ['primaries' => [[
+        'profession' => ['id' => 171, 'name' => 'Alchemy'],
+        'tiers' => [['tier' => ['name' => 'Classic'], 'known_recipes' => array_map(static fn (int $id): array => ['id' => $id], $knownRecipeIds)]],
+    ]], 'secondaries' => []];
+
+    return new CharacterProfileDTO(
+        name: $name, realm: 'Hyjal', race: 'Orc', class: 'Chaman', classId: 7, level: 80, ilvl: 600,
+        faction: 'Horde', avatarUrl: '', classIconUrl: '', collections: array_map(static fn (array $quests): array => [
+            'quests' => $quests,
+            'achievements' => ['total' => 0, 'completed' => 0, 'categories' => []],
+            'reputations' => ['total' => 0, 'completed' => 0, 'factions' => []],
+        ], (new QuestProgressAggregator)->aggregate($completedQuestIds, 'Horde')), mountsCount: 0, petsCount: 0,
+        professions: (new ProfessionProgressAggregator)->aggregate(
+            CharacterProfessionsResponse::fromPayload(ResponsePayload::forEndpoint('professions', $professions)),
+            'Horde',
+        ),
+    );
+}
+
+test('the unclassified quests and recipes of two characters count once in the totals and the score of the account', function (): void {
+    WowProfession::factory()->create(['id' => 171]);
+
+    foreach ([1, 2, 3, 4] as $id) {
+        WowQuest::factory()->create(['id' => $id, 'expansion_id' => ExpansionId::UNCLASSIFIED, 'zone_name' => 'Azsuna', 'faction' => null, 'is_active' => true]);
+        WowRecipe::factory()->create(['id' => $id, 'name_fr' => 'Recette '.$id, 'profession_id' => 171, 'expansion_id' => ExpansionId::UNCLASSIFIED, 'category_name' => 'Potions', 'is_active' => true]);
+    }
+
+    $accountScoreService = accountScoreServiceFor([
+        ['realmSlug' => 'hyjal', 'name' => 'Thrall'],
+        ['realmSlug' => 'hyjal', 'name' => 'Jaina'],
+    ], [
+        'thrall' => unclassifiedProgressProfile('Thrall', [1, 2], [1]),
+        'jaina' => unclassifiedProgressProfile('Jaina', [2, 3], [1]),
+    ]);
+    $accountScoreService->getOrCompute();
+
+    $data = $accountScoreService->getOrCompute()['data'];
+    $dimensions = collect($data['score']->dimensions)->keyBy('key');
+
+    expect($data['collections'][ExpansionId::UNCLASSIFIED]['quests'])->toMatchArray(['total' => 4, 'completed' => 3])
+        ->and($data['professions'][0]['expansions'][ExpansionId::UNCLASSIFIED])->toMatchArray(['total' => 4, 'completed' => 1])
+        ->and($dimensions['quests']->total)->toBe(4)
+        ->and($dimensions['quests']->score)->toBe(75.0)
+        ->and($dimensions['professions']->total)->toBe(4)
+        ->and($dimensions['professions']->score)->toBe(25.0);
 });

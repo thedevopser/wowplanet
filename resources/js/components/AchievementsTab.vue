@@ -18,6 +18,7 @@ import ExpansionChecklistTab from './sheet/ExpansionChecklistTab.vue';
 const LABELS = Object.freeze({
     title: 'score.dimension.achievements',
     description: 'sheet.achievements.description',
+    uncategorized: 'sheet.achievements.uncategorized',
     groups: 'sheet.achievements.groups',
     search: 'sheet.achievements.search',
     hide: 'sheet.achievements.hide',

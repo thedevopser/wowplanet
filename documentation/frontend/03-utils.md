@@ -94,6 +94,12 @@ Libellés et formats de l'historique des imports : `MODES` nomme les deux modes,
 
 ---
 
+## `expansions.js`
+
+Le groupe « Non classé » (`UNCLASSIFIED_EXPANSION`, 99) face aux extensions. `isOffered(id, collections, type)` ne le propose que là où il contient quelque chose, `compareLatestFirst` trie l'extension la plus récente en premier et le groupe en dernier.
+
+---
+
 ## `expansionReport.js`
 
 Libellés et adresses du rapport des extensions.

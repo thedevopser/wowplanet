@@ -29,7 +29,7 @@ describe('useCharacterStore', () => {
             expect(store.expansions).toHaveLength(13);
             expect(store.expansions[0]).toEqual({ id: 0, name: 'Classic' });
             expect(store.expansions[11]).toEqual({ id: 11, name: 'Midnight' });
-            expect(store.expansions[12]).toEqual({ id: 99, name: 'Non classé', onlyWhenFilled: true });
+            expect(store.expansions[12]).toEqual({ id: 99, name: 'Non classé' });
         });
 
         it('keeps the unclassified bucket out of the latest expansion and of the category order', () => {

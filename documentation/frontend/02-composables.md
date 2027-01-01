@@ -78,6 +78,22 @@ La valeur suit l'adresse de la page. L'écrire passe par `router.replace` d'Iner
 
 ---
 
+## `useExpansionChoice` (`composables/useExpansionChoice.js`)
+
+L'extension affichée par un onglet de la fiche, gardée dans le paramètre `extension` de l'adresse.
+
+```js
+const expansionId = useExpansionChoice(() => store.character?.collections ?? {}, 'quests');
+```
+
+Sans paramètre, c'est l'extension la plus récente. C'est elle aussi quand l'adresse demande le groupe « Non classé » dans un onglet ou un métier qui n'en a pas.
+
+## `useExpansionName` (`composables/useExpansionName.js`)
+
+Rend une fonction qui nomme une extension du store. Les extensions gardent leur nom dans les deux langues, seul le groupe « Non classé » est traduit.
+
+---
+
 ## `useSheetNavigation` (`composables/useSheetNavigation.js`)
 
 Navigation interne à une fiche personnage.

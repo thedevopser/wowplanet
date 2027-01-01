@@ -1,12 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('@inertiajs/vue3', async () => {
     const { reactive } = await import('vue');
     const page = reactive({ url: '/character/hyjal/arthas/progression/hauts-faits', props: {} });
 
-    return { usePage: () => page, router: { replace: vi.fn() } };
+    return { __page: page, usePage: () => page, router: { replace: vi.fn() } };
 });
 
+import { __page } from '@inertiajs/vue3';
 import { mountWithPlugins } from '../tests/helpers';
 import AchievementsTab from './AchievementsTab.vue';
 
@@ -32,7 +33,26 @@ const mountTab = (state = {}) => mountWithPlugins(AchievementsTab, {
     stubActions: false,
 });
 
+afterEach(() => {
+    __page.url = '/character/hyjal/arthas/progression/hauts-faits';
+});
+
 describe('AchievementsTab', () => {
+    it.each([
+        ['fr', 'Non classé', 'Hauts-faits dont l’extension n’est pas connue'],
+        ['en', 'Uncategorized', 'Achievements whose expansion is not known'],
+    ])('lists the unclassified achievements by category, in %s', async (locale, label, description) => {
+        __page.url += '?extension=99';
+        const unclassified = { completed: 0, total: 1, categories: [{ name: 'Divers', completed: 0, total: 1, items: [{ id: 12, name: 'Haut-fait C', is_completed: false }] }] };
+        const character = { collections: { ...characterData.collections, 99: { achievements: unclassified } } };
+
+        const wrapper = await mountWithPlugins(AchievementsTab, { initialState: { character: { character } }, stubActions: false, locale });
+
+        expect(wrapper.findComponent({ name: 'Select' }).props('options').at(-1)).toMatchObject({ value: '99', label, hint: '0 / 1' });
+        expect(wrapper.text()).toContain(description);
+        expect(wrapper.find('[data-group-name]').text()).toBe('Divers');
+    });
+
     it('titles the sub-tab and sums up the expansion', async () => {
         const wrapper = await mountTab();
 
