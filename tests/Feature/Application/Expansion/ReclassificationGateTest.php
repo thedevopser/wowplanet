@@ -7,6 +7,7 @@ use App\Application\Expansion\ReclassificationRefusal;
 use App\Application\Expansion\ReclassificationRefusedException;
 use App\Application\Import\CurrentImport;
 use App\Infrastructure\Expansion\LoadedEvidence;
+use App\Models\ExpansionReclassification;
 use App\Models\ExpansionReport;
 use Illuminate\Support\Facades\File;
 
@@ -65,4 +66,25 @@ test('the last report decides, and it has to match the evidence present', functi
     ExpansionReport::query()->create(['evidence_fingerprint' => str_repeat('0', 64)]);
 
     expect(gateRefusal($check))->toBe([ReclassificationRefusal::ReportOutdated, null]);
+});
+
+test('only the last reclassification can be undone, while it is in force', function (): void {
+    $gate = resolve(ReclassificationGate::class);
+    $refusal = fn (int $id): ?array => gateRefusal(fn (ReclassificationGate $reclassificationGate): ExpansionReclassification => $reclassificationGate->undoable($id));
+    $notUndoable = [ReclassificationRefusal::NotUndoable, null];
+
+    expect($refusal(1))->toBe($notUndoable);
+
+    [$replaced, $last] = array_map(
+        fn (): ExpansionReclassification => ExpansionReclassification::query()->create(['evidence_fingerprint' => str_repeat('0', 64), 'elements' => 1]),
+        range(1, 2),
+    );
+
+    expect($gate->undoable($last->id)->id)->toBe($last->id)
+        ->and($refusal($replaced->id))->toBe($notUndoable);
+
+    ExpansionReclassification::query()->whereKey($last->id)->update(['undone_at' => now()]);
+
+    expect($refusal($last->id))->toBe($notUndoable)
+        ->and($refusal($replaced->id))->toBe($notUndoable);
 });

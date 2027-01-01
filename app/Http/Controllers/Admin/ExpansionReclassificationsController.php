@@ -31,6 +31,17 @@ class ExpansionReclassificationsController extends Controller
             : response()->json(['id' => null, 'elements' => 0]);
     }
 
+    public function undo(ExpansionReclassifier $expansionReclassifier, int $id): JsonResponse
+    {
+        try {
+            $elements = $expansionReclassifier->undo($id, $this->getAuthenticatedUserId() ?? RunImportJob::PANEL_TRIGGER);
+        } catch (ReclassificationRefusedException $reclassificationRefusedException) {
+            return $this->refused($reclassificationRefusedException);
+        }
+
+        return response()->json(['id' => $id, 'elements' => $elements]);
+    }
+
     private function refused(ReclassificationRefusedException $reclassificationRefusedException): JsonResponse
     {
         $body = ['reason' => $reclassificationRefusedException->refusal->value, 'message' => $reclassificationRefusedException->getMessage()];
@@ -41,7 +52,7 @@ class ExpansionReclassificationsController extends Controller
         }
 
         return response()->json($body, match ($reclassificationRefusedException->refusal) {
-            ReclassificationRefusal::ImportRunning, ReclassificationRefusal::Busy => 409,
+            ReclassificationRefusal::ImportRunning, ReclassificationRefusal::Busy, ReclassificationRefusal::NotUndoable => 409,
             ReclassificationRefusal::ReportMissing, ReclassificationRefusal::ReportOutdated, ReclassificationRefusal::EvidenceUnreadable => 422,
         });
     }

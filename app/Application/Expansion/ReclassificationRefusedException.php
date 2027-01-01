@@ -10,7 +10,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * A reclassification that did not start: the catalogue is untouched.
+ * A reclassification, or its undo, that did not start: the catalogue is untouched.
  */
 final class ReclassificationRefusedException extends RuntimeException
 {
@@ -31,6 +31,11 @@ final class ReclassificationRefusedException extends RuntimeException
     public static function busy(QueryException $queryException): self
     {
         return new self(ReclassificationRefusal::Busy, 'The catalogue is being written by another operation.', throwable: $queryException);
+    }
+
+    public static function notUndoable(): self
+    {
+        return new self(ReclassificationRefusal::NotUndoable, 'Only the last reclassification can be undone, and only once.');
     }
 
     public static function reportMissing(): self

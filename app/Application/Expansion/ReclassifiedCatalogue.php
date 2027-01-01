@@ -14,8 +14,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The tables a reclassification writes: the quests, the achievements and the recipes. The queries
- * go around Eloquent, which would date the lines: `updated_at` belongs to the imports.
+ * The tables a reclassification and its undo write: the quests, the achievements and the recipes.
+ * The queries go around Eloquent, which would date the lines: `updated_at` belongs to the imports.
  *
  * @phpstan-type ElementState array{id: int, expansion_id: int, origin_source: string|null, origin_method: string|null, origin_version: string|null, origin_patch: int|null, origin_tier_id: int|null, origin_arrival: int|null}
  */
@@ -120,6 +120,34 @@ final readonly class ReclassifiedCatalogue
         }
     }
 
+    /**
+     * Gives the kept state back. An element created since keeps its own, even under the identifier
+     * of a deleted one. Without a date of creation, no import has created it since.
+     *
+     * @return int The elements restored
+     */
+    public function restore(ExpansionReclassification $expansionReclassification): int
+    {
+        $elements = 0;
+
+        foreach (self::TABLES as $type => $table) {
+            $elements += DB::update(sprintf(
+                'UPDATE %s AS element SET %s FROM expansion_restore_points AS kept
+                WHERE kept.reclassification_id = ? AND kept.type = ? AND kept.element_id = element.id
+                AND (element.created_at IS NULL OR element.created_at <= ?)',
+                $table,
+                $this->assignmentsFrom('kept'),
+            ), [$expansionReclassification->id, $type, $expansionReclassification->created_at]);
+        }
+
+        return $elements;
+    }
+
+    private function assignmentsFrom(string $source): string
+    {
+        return implode(', ', array_map(static fn (string $column): string => sprintf('%1$s = %2$s.%1$s', $column, $source), array_keys(self::WRITTEN)));
+    }
+
     private function tableOf(ClassifiedType $classifiedType): string
     {
         return self::TABLES[$classifiedType->value] ?? throw $this->notReclassified($classifiedType);
@@ -151,13 +179,12 @@ final readonly class ReclassifiedCatalogue
      */
     private function replace(string $table, array $states): void
     {
-        $assignments = array_map(static fn (string $column): string => sprintf('%1$s = fresh.%1$s', $column), array_keys(self::WRITTEN));
         $definitions = array_map(static fn (string $column, string $type): string => $column.' '.$type, array_keys(self::WRITTEN), self::WRITTEN);
 
         DB::update(sprintf(
             'UPDATE %s AS element SET %s FROM jsonb_to_recordset(?::jsonb) AS fresh(id integer, %s) WHERE element.id = fresh.id',
             $table,
-            implode(', ', $assignments),
+            $this->assignmentsFrom('fresh'),
             implode(', ', $definitions),
         ), [json_encode($states, JSON_THROW_ON_ERROR)]);
     }

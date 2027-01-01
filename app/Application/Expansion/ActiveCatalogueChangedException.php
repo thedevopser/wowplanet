@@ -7,7 +7,7 @@ namespace App\Application\Expansion;
 use RuntimeException;
 
 /**
- * A reclassification moves elements between expansions: it can neither add nor lose one.
+ * A reclassification and its undo move elements between expansions: they can neither add nor lose one.
  */
 final class ActiveCatalogueChangedException extends RuntimeException
 {

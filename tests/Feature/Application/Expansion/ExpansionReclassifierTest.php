@@ -73,6 +73,21 @@ function reclassify(): ?ExpansionReclassification
     return resolve(ExpansionReclassifier::class)->apply('12345');
 }
 
+function undoReclassification(int $id): int
+{
+    return resolve(ExpansionReclassifier::class)->undo($id, '12345');
+}
+
+/**
+ * Every line of the three tables, dates included.
+ *
+ * @return list<string>
+ */
+function catalogueSnapshot(): array
+{
+    return array_map(fn (string $table): string => DB::table($table)->orderBy('id')->get()->toJson(), RECLASSIFIED_TABLES);
+}
+
 /**
  * The expansion and the origin of every element, by identifier.
  *
@@ -389,4 +404,241 @@ test('a running import is the first reason to refuse, before the evidence is rea
     resolve(CurrentImport::class)->mark('job-1', now()->getTimestamp());
 
     expect(refusalOf(reclassify(...)))->toBe(ReclassificationRefusal::ImportRunning);
+});
+
+test('undoing gives every element back the expansion and the origin it had, empty ones included', function (): void {
+    inactiveElements();
+    catalogueToReclassify();
+    producedReport();
+    $before = catalogueSnapshot();
+    $id = reclassify()?->id;
+    $this->travelTo('2027-01-02 10:20:00');
+
+    expect(undoReclassification($id))->toBe(10)
+        ->and(catalogueSnapshot())->toBe($before)
+        ->and(ExpansionReclassification::query()->findOrFail($id)->undone_at?->toDateTimeString())->toBe('2027-01-02 10:20:00')
+        ->and(DB::table('expansion_restore_points')->count())->toBe(0);
+});
+
+test('undoing a later reclassification goes back to the one before it', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $first = reclassify()?->id;
+    $before = catalogueSnapshot();
+    writeTestEvidence($this->evidenceDirectory, [
+        'quest' => str_replace('25205,3,client,4.4.2.60895', '25205,2,client,3.4.5.63697', DATED_QUESTS),
+        'achievement' => DATED_ACHIEVEMENTS,
+        'recipe' => "100,9,client,10.0.0.46181\n103,7,client,8.0.1.26926\n",
+        'recipe_tier' => "100,2437,0\n101,2822,9\n103,0,\n",
+    ], ['quest' => "30000,70003,Zones\n"]);
+    producedReport();
+    $second = reclassify()?->id;
+
+    expect(undoReclassification($second))->toBe(2)
+        ->and(catalogueSnapshot())->toBe($before)
+        ->and(refusalOf(fn (): int => undoReclassification($first)))->toBe(ReclassificationRefusal::NotUndoable)
+        ->and(catalogueSnapshot())->toBe($before);
+});
+
+test('an element an import touched since still gets its state back', function (): void {
+    inactiveElements();
+    catalogueToReclassify();
+    producedReport();
+    $before = array_map(storedExpansions(...), RECLASSIFIED_TABLES);
+    $id = reclassify()?->id;
+    WowQuest::query()->where('id', 40000)->update(['expansion_id' => 7, 'origin_source' => 'att', 'origin_method' => 'oldest_patch', 'origin_patch' => 80001]);
+    WowAchievement::query()->where('id', 7)->update(['is_active' => false]);
+
+    undoReclassification($id);
+
+    expect(array_map(storedExpansions(...), RECLASSIFIED_TABLES))->toBe($before)
+        ->and(WowAchievement::query()->findOrFail(7)->is_active)->toBeFalse();
+});
+
+test('an element created since stays as it is, even under the identifier of a deleted one', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    $this->travel(1)->minutes();
+    WowQuest::query()->whereIn('id', [1, 92715])->delete();
+    WowQuest::factory()->create(['id' => 1, 'expansion_id' => 8, 'origin_source' => 'blizzard']);
+    WowQuest::factory()->create(['id' => 50000, 'expansion_id' => 11, 'origin_source' => 'blizzard']);
+
+    expect(undoReclassification($id))->toBe(8)
+        ->and(storedExpansions('wow_quests'))->toBe([
+            1 => [8, 'blizzard', null, null, null, null, null],
+            25205 => [0, null, null, null, null, null, null],
+            30000 => [5, null, null, null, null, null, null],
+            40000 => [11, null, null, null, null, null, null],
+            50000 => [11, 'blizzard', null, null, null, null, null],
+        ]);
+});
+
+test('an element without a date of creation is restored too', function (): void {
+    WowQuest::factory()->create(['id' => 25205, 'expansion_id' => 0]);
+    WowQuest::query()->where('id', 25205)->toBase()->update(['created_at' => null]);
+    producedReport();
+    $id = reclassify()?->id;
+
+    expect(undoReclassification($id))->toBe(1)
+        ->and(storedExpansions('wow_quests')[25205][0])->toBe(0);
+});
+
+test('the types keep their own state under a same identifier', function (): void {
+    WowQuest::factory()->create(['id' => 7, 'expansion_id' => 1]);
+    WowAchievement::factory()->create(['id' => 7, 'expansion_id' => 2]);
+    WowRecipe::factory()->create(['id' => 7, 'expansion_id' => 4]);
+    producedReport();
+    $before = catalogueSnapshot();
+
+    undoReclassification(reclassify()?->id);
+
+    expect(catalogueSnapshot())->toBe($before);
+});
+
+test('what cannot be undone is refused, and nothing is written', function (): void {
+    expect(refusalOf(fn (): int => undoReclassification(1)))->toBe(ReclassificationRefusal::NotUndoable);
+
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    undoReclassification($id);
+    $before = reclassificationSnapshot();
+
+    expect(refusalOf(fn (): int => undoReclassification($id)))->toBe(ReclassificationRefusal::NotUndoable)
+        ->and(reclassificationSnapshot())->toBe($before)
+        ->and(auditTrail())->toHaveCount(3);
+});
+
+test('undoing needs neither a report nor readable evidence', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    ExpansionReport::query()->delete();
+    File::delete($this->evidenceDirectory.'/att/quest.csv');
+
+    expect(undoReclassification($id))->toBe(10);
+});
+
+test('nothing is undone during an import, even one that starts at the last moment', function (Closure $start): void {
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    $before = reclassificationSnapshot();
+    $mark = fn () => resolve(CurrentImport::class)->mark('job-1', now()->getTimestamp());
+    $start($mark);
+
+    expect(refusalOf(fn (): int => undoReclassification($id)))->toBe(ReclassificationRefusal::ImportRunning)
+        ->and(reclassificationSnapshot())->toBe($before);
+})->with([
+    'already running' => [fn (Closure $mark): mixed => $mark()],
+    'starting before the lock' => [fn (Closure $mark): mixed => DB::connection()->beforeExecuting(function (string $query) use ($mark): void {
+        if (str_starts_with($query, 'LOCK TABLE')) {
+            $mark();
+        }
+    })],
+]);
+
+test('a running import is told without waiting for the catalogue', function (): void {
+    resolve(CurrentImport::class)->mark('job-1', now()->getTimestamp());
+    DB::enableQueryLog();
+
+    expect(refusalOf(fn (): int => undoReclassification(1)))->toBe(ReclassificationRefusal::ImportRunning)
+        ->and(DB::getQueryLog())->toBe([]);
+});
+
+test('undoing locks the catalogue before it reads anything', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    DB::enableQueryLog();
+
+    undoReclassification($id);
+
+    expect(array_column(array_slice(DB::getQueryLog(), 0, 2), 'query'))->toBe([
+        "SET LOCAL lock_timeout = '5s'",
+        'LOCK TABLE wow_quests, wow_achievements, wow_recipes IN SHARE ROW EXCLUSIVE MODE',
+    ]);
+});
+
+test('undoing a catalogue another connection writes is refused after five seconds', function (): void {
+    catalogueToReclassify();
+    // Applying one here would hold the lock until the end of the test, and block the other connection.
+    $id = ExpansionReclassification::query()->create(['evidence_fingerprint' => str_repeat('0', 64), 'elements' => 1])->id;
+    $before = reclassificationSnapshot();
+    config(['database.connections.import_probe' => config('database.connections.pgsql')]);
+    DB::connection('import_probe')->beginTransaction();
+    DB::connection('import_probe')->statement('LOCK TABLE wow_recipes IN ROW EXCLUSIVE MODE');
+
+    try {
+        $refusal = refusalOf(fn (): int => undoReclassification($id));
+    } finally {
+        DB::connection('import_probe')->rollBack();
+        DB::purge('import_probe');
+    }
+
+    expect($refusal)->toBe(ReclassificationRefusal::Busy)
+        ->and(reclassificationSnapshot())->toBe($before);
+});
+
+test('a failure while restoring keeps the reclassification and its restore point', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    $before = reclassificationSnapshot();
+    $cached = cachedDatabasePages();
+    DB::connection()->beforeExecuting(function (string $query): void {
+        throw_if(str_starts_with($query, 'UPDATE wow_recipes'), RuntimeException::class, 'disk full');
+    });
+
+    expect(fn (): int => undoReclassification($id))->toThrow(RuntimeException::class, 'disk full')
+        ->and(reclassificationSnapshot())->toBe($before)
+        ->and(auditTrail())->toHaveCount(2)
+        ->and(Cache::many(array_keys($cached)))->toBe($cached);
+});
+
+test('an active element that disappears while undoing cancels everything', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    $before = reclassificationSnapshot();
+    $isLost = false;
+    DB::connection()->beforeExecuting(function (string $query) use (&$isLost): void {
+        if (! $isLost && str_starts_with($query, 'UPDATE wow_recipes')) {
+            $isLost = true;
+            DB::table('wow_quests')->where('id', 1)->update(['is_active' => false]);
+        }
+    });
+
+    expect(fn (): int => undoReclassification($id))->toThrow(ActiveCatalogueChangedException::class)
+        ->and($isLost)->toBeTrue()
+        ->and(reclassificationSnapshot())->toBe($before);
+});
+
+test('undoing leaves its trace and empties what the site has in cache', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $id = reclassify()?->id;
+    $keys = array_keys(cachedDatabasePages());
+
+    undoReclassification($id);
+
+    expect(array_last(auditTrail()))->toBe([
+        'message' => 'Expansion reclassification undone from the admin panel',
+        'context' => ['reclassificationId' => $id, 'elements' => 10, 'actor' => '12345'],
+    ])->and(array_filter(Cache::many($keys)))->toBe([]);
+});
+
+test('the same reclassification can be applied again once undone', function (): void {
+    catalogueToReclassify();
+    producedReport();
+    $first = reclassify();
+    $applied = catalogueSnapshot();
+    undoReclassification($first?->id);
+
+    $second = reclassify();
+
+    expect($second?->elements)->toBe(10)
+        ->and($second?->id)->not->toBe($first?->id)
+        ->and(catalogueSnapshot())->toBe($applied);
 });

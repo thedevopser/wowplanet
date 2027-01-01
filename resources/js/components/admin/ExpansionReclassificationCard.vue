@@ -3,7 +3,7 @@
         <div>
             <h2 ref="heading" tabindex="-1" class="font-display text-2xl font-semibold text-default focus:outline-none">Reclassement</h2>
             <p class="mt-1 max-w-prose text-sm text-muted">
-                Donne à chaque quête, haut fait et recette actif l’extension que le rapport propose, et enregistre son origine.
+                Donne à chaque quête, haut fait et recette actif l’extension que le rapport propose, et enregistre son origine. Seul le dernier reclassement s’annule.
             </p>
         </div>
 
@@ -23,11 +23,9 @@
             </div>
         </div>
 
-        <div v-if="isReportOlder" class="rounded-ui-md border border-info bg-surface p-4 text-sm text-default">
-            <p class="font-semibold">Le rapport affiché date d’avant ce reclassement.</p>
-            <p class="mt-1 text-muted">
-                Produisez-en un nouveau : il ne doit plus compter aucun écart sur les quêtes, les hauts faits et les recettes.
-            </p>
+        <div v-if="staleReport" class="rounded-ui-md border border-info bg-surface p-4 text-sm text-default">
+            <p class="font-semibold">{{ staleReport.title }}</p>
+            <p class="mt-1 text-muted">{{ staleReport.detail }}</p>
         </div>
 
         <Button
@@ -36,18 +34,38 @@
             :variant="inForce ? 'secondary' : 'primary'"
             :disabled="refusal !== null"
             :aria-describedby="refusal ? noticeId(refusal) : undefined"
-            @click="ask"
+            @click="ask(APPLY)"
         >
             Appliquer le reclassement
         </Button>
 
-        <div class="border-t border-default pt-4 text-sm">
-            <h3 class="font-semibold text-default">Dernier reclassement</h3>
-            <p class="mt-1 tabular-nums text-muted">{{ latestLabel }}</p>
+        <div class="flex flex-col gap-4 border-t border-default pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h3 class="font-semibold text-default">Dernier reclassement</h3>
+                <p v-for="line in latestLines" :key="line" class="mt-1 tabular-nums text-muted">{{ line }}</p>
+            </div>
+            <Button
+                v-if="reclassification.canUndo"
+                data-action="undo"
+                variant="danger"
+                class="w-full shrink-0 sm:w-auto"
+                :disabled="reclassification.importRunning"
+                :aria-describedby="reclassification.importRunning && refusal ? noticeId(refusal) : undefined"
+                @click="ask(UNDO)"
+            >
+                Annuler ce reclassement
+            </Button>
         </div>
 
-        <Dialog v-model:open="isConfirming" title="Appliquer le reclassement&nbsp;?" :description="basis" :busy="applying" @open-auto-focus="focusRenounce">
-            <table v-if="!isReportOlder" class="w-full text-sm">
+        <Dialog
+            :open="asked === APPLY"
+            title="Appliquer le reclassement&nbsp;?"
+            :description="basis"
+            :busy="running"
+            @update:open="asked = null"
+            @open-auto-focus="focusRenounce"
+        >
+            <table v-if="!staleReport" class="w-full text-sm">
                 <thead>
                     <tr class="border-b border-default text-right text-xs text-muted">
                         <th scope="col" class="py-2 pr-4 text-left font-medium">Type</th>
@@ -66,11 +84,27 @@
                     </tr>
                 </tbody>
             </table>
+            <p v-if="inForce" class="text-sm text-muted" :class="{ 'mt-4': !staleReport }">
+                Si des éléments changent, le reclassement du {{ producedAt(reclassification.latest.createdAt) }} ne pourra plus être annulé.
+            </p>
             <template #footer>
-                <span ref="renounce" class="contents">
-                    <Button :disabled="applying" @click="isConfirming = false">Ne pas appliquer</Button>
-                </span>
-                <Button variant="primary" :loading="applying" @click="apply">Appliquer</Button>
+                <Button data-renounce :disabled="running" @click="asked = null">Ne pas appliquer</Button>
+                <Button variant="primary" :loading="running" @click="apply">Appliquer</Button>
+            </template>
+        </Dialog>
+
+        <Dialog
+            v-if="reclassification.latest"
+            :open="asked === UNDO"
+            :title="undoTitle"
+            description="Chaque élément reclassé retrouve l’extension et l’origine qu’il avait avant. Les éléments arrivés depuis ne changent pas."
+            :busy="running"
+            @update:open="asked = null"
+            @open-auto-focus="focusRenounce"
+        >
+            <template #footer>
+                <Button data-renounce :disabled="running" @click="asked = null">Garder le reclassement</Button>
+                <Button variant="danger" :loading="running" @click="undo">Annuler le reclassement</Button>
             </template>
         </Dialog>
     </Card>
@@ -89,10 +123,27 @@ import { STALE_STATE, TOO_MANY_REQUESTS, failureNotice, isOutOfRequests, refusal
 
 const RECLASSIFIED_TYPES = ELEMENT_TYPES.filter(({ value }) => ['quest', 'achievement', 'recipe'].includes(value));
 
+const APPLY = 'apply';
+const UNDO = 'undo';
+
+const ENDPOINT = '/api/admin/expansion-reclassifications';
+
+const STALE_SINCE_RECLASSIFICATION = Object.freeze({
+    title: 'Le rapport affiché date d’avant ce reclassement.',
+    detail: 'Produisez-en un nouveau : il ne doit plus compter aucun écart sur les quêtes, les hauts faits et les recettes.',
+    basis: 'Le rapport date d’avant le dernier reclassement : ses écarts ne valent plus.',
+});
+
+const STALE_SINCE_UNDO = Object.freeze({
+    title: 'Le rapport affiché date d’avant l’annulation.',
+    detail: 'Produisez-en un nouveau pour relire les écarts.',
+    basis: 'Le rapport date d’avant l’annulation : ses écarts ne valent plus.',
+});
+
 const BORDERS = Object.freeze({ warning: 'border-warning', danger: 'border-danger' });
 
 const props = defineProps({
-    // What the server announces: the refusal to expect, and the last reclassification.
+    // What the server announces: the refusal to expect, the last reclassification, and whether the report still holds.
     reclassification: { type: Object, required: true },
     report: { type: Object, default: null },
     // The figures of the report, by type.
@@ -103,34 +154,47 @@ const toasts = useToastStore();
 const id = useId();
 const heading = useTemplateRef('heading');
 const messages = useTemplateRef('messages');
-const renounce = useTemplateRef('renounce');
 
-const isConfirming = ref(false);
-const applying = ref(false);
+const asked = ref(null);
+const running = ref(false);
 const failure = ref(null);
 
 const formatNumber = (value) => value.toLocaleString('fr-FR');
 const updatedElements = (elements) => `${formatNumber(elements)} élément${elements > 1 ? 's' : ''} mis à jour`;
+const restoredElements = (elements) => `${formatNumber(elements)} ${elements > 1 ? 'éléments rendus à leur' : 'élément rendu à son'} état d’avant`;
 const noticeId = ({ reason }) => `${id}-${reason}`;
 
 const inForce = computed(() => props.reclassification.latest !== null && props.reclassification.latest.undoneAt === null);
 
-const isReportOlder = computed(() => inForce.value && props.report !== null
-    && new Date(props.report.createdAt) <= new Date(props.reclassification.latest.createdAt));
+const staleReport = computed(() => {
+    if (!props.reclassification.reportStale) {
+        return null;
+    }
+
+    return inForce.value ? STALE_SINCE_RECLASSIFICATION : STALE_SINCE_UNDO;
+});
 
 const refusal = computed(() => (props.reclassification.refusal ? refusalNotice(props.reclassification.refusal) : null));
 
 const notices = computed(() => [failure.value?.reason === refusal.value?.reason ? null : failure.value, refusal.value].filter(Boolean));
 
-const latestLabel = computed(() => {
+const latestLines = computed(() => {
     const { latest } = props.reclassification;
 
-    return latest === null ? 'Aucun reclassement appliqué.' : `Appliqué le ${producedAt(latest.createdAt)} · ${updatedElements(latest.elements)}`;
+    if (latest === null) {
+        return ['Aucun reclassement appliqué : rien à annuler.'];
+    }
+
+    const applied = `Appliqué le ${producedAt(latest.createdAt)} · ${updatedElements(latest.elements)}`;
+
+    return latest.undoneAt === null ? [applied] : [applied, `Annulé le ${producedAt(latest.undoneAt)}. Rien à annuler.`];
 });
 
+const undoTitle = computed(() => `Annuler le reclassement du ${new Date(props.reclassification.latest.createdAt).toLocaleDateString('fr-FR')}\u00a0?`);
+
 const basis = computed(() => {
-    if (isReportOlder.value) {
-        return 'Le rapport date d’avant le dernier reclassement : ses écarts ne valent plus.';
+    if (staleReport.value) {
+        return staleReport.value.basis;
     }
 
     return props.report ? `D’après le rapport du ${producedAt(props.report.createdAt)}\u00a0:` : '';
@@ -142,14 +206,14 @@ const rows = computed(() => RECLASSIFIED_TYPES.map(({ value, label }) => ({
 
 watch(() => props.report?.id, () => (failure.value = null));
 
-function ask() {
+function ask(action) {
     failure.value = null;
-    isConfirming.value = true;
+    asked.value = action;
 }
 
 function focusRenounce(event) {
     event.preventDefault();
-    renounce.value?.querySelector('button').focus();
+    event.target.querySelector('[data-renounce]').focus();
 }
 
 /**
@@ -168,25 +232,30 @@ const readAgain = () => new Promise((resolve) => {
 
 async function close(notice) {
     failure.value = notice;
-    applying.value = false;
-    isConfirming.value = false;
+    running.value = false;
+    asked.value = null;
     await nextTick();
     (messages.value?.querySelector('[role="alert"]') ?? heading.value)?.focus();
 }
 
-async function apply() {
-    applying.value = true;
+async function run(url, toastFor) {
+    running.value = true;
 
     try {
-        const { data } = await axios.post('/api/admin/expansion-reclassifications');
+        const { data } = await axios.post(url);
         const isStateRead = await readAgain();
 
-        toasts.show(data.id === null
-            ? { title: 'Rien à changer', description: 'Chaque élément a déjà l’extension et l’origine attendues.', tone: 'info' }
-            : { title: 'Reclassement appliqué', description: updatedElements(data.elements), tone: 'success' });
+        toasts.show(toastFor(data));
         await close(isStateRead ? null : STALE_STATE);
     } catch (error) {
         await close(isOutOfRequests(error) ? TOO_MANY_REQUESTS : failureNotice(error, await readAgain()));
     }
 }
+
+const apply = () => run(ENDPOINT, (data) => (data.id === null
+    ? { title: 'Rien à changer', description: 'Chaque élément a déjà l’extension et l’origine attendues.', tone: 'info' }
+    : { title: 'Reclassement appliqué', description: updatedElements(data.elements), tone: 'success' }));
+
+const undo = () => run(`${ENDPOINT}/${props.reclassification.latest.id}/undo`, (data) => (
+    { title: 'Reclassement annulé', description: restoredElements(data.elements), tone: 'success' }));
 </script>

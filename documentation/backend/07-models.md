@@ -400,7 +400,7 @@ Table `expansion_report_items`. Un élément à lire un par un, avec son nom et 
 
 Table `expansion_reclassifications`. Un reclassement appliqué au catalogue : le rapport qui l'a autorisé (`report_id`, nul si ce rapport est supprimé), l'empreinte des preuves, le nombre d'éléments écrits et sa date. `undone_at` est nul tant que le reclassement est en vigueur.
 
-L'état d'avant est dans `expansion_restore_points`, sans modèle : l'extension et l'origine de chaque élément modifié, une ligne par type et identifiant. Seul le dernier reclassement en a. Aucune clé étrangère ne lie ces lignes au catalogue, dont un import peut supprimer un élément entre-temps.
+L'état d'avant est dans `expansion_restore_points`, sans modèle : l'extension et l'origine de chaque élément modifié, une ligne par type et identifiant. Seul le dernier reclassement en a, et son annulation les supprime. Aucune clé étrangère ne lie ces lignes au catalogue, dont un import peut supprimer un élément entre-temps.
 
 ## Les colonnes d'origine
 

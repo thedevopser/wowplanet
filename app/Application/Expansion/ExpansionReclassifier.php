@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Gives the active quests, achievements and recipes the expansion the report proposes, and its
  * origin. It all happens in one transaction, with the evidence whose fingerprint was checked.
+ * The last reclassification can be undone, from the state it kept.
  *
  * @phpstan-import-type ElementState from ReclassifiedCatalogue
  */
@@ -48,11 +49,52 @@ final readonly class ExpansionReclassifier
         ]);
 
         if ($reclassification instanceof ExpansionReclassification) {
-            $this->databaseQueryService->forgetSidebar();
-            $this->databaseSeoService->forgetSitemap();
+            $this->forgetPages();
         }
 
         return $reclassification;
+    }
+
+    /**
+     * @return int The elements given back the expansion and the origin they had
+     *
+     * @throws ReclassificationRefusedException
+     */
+    public function undo(int $id, string $actor): int
+    {
+        $this->reclassificationGate->refuseDuringImport();
+        $elements = DB::transaction(fn (): int => $this->restore($id));
+
+        $this->adminAudit->record('Expansion reclassification undone from the admin panel', $actor, [
+            'reclassificationId' => $id,
+            'elements' => $elements,
+        ]);
+        $this->forgetPages();
+
+        return $elements;
+    }
+
+    private function forgetPages(): void
+    {
+        $this->databaseQueryService->forgetSidebar();
+        $this->databaseSeoService->forgetSitemap();
+    }
+
+    private function restore(int $id): int
+    {
+        $this->reclassifiedCatalogue->lock();
+        $this->reclassificationGate->refuseDuringImport();
+        $reclassification = $this->reclassificationGate->undoable($id);
+        $active = $this->reclassifiedCatalogue->activeCounts();
+        $elements = $this->reclassifiedCatalogue->restore($reclassification);
+
+        $reclassification->undone_at = now();
+        $reclassification->save();
+
+        $this->reclassifiedCatalogue->forgetRestorePoint();
+        $this->refuseLoss($active);
+
+        return $elements;
     }
 
     private function write(LoadedEvidence $loadedEvidence): ?ExpansionReclassification

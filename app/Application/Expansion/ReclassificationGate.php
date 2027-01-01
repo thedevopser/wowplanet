@@ -8,11 +8,13 @@ use App\Application\Import\CurrentImport;
 use App\Infrastructure\Expansion\Exceptions\UnreadableEvidenceException;
 use App\Infrastructure\Expansion\ExpansionEvidenceStore;
 use App\Infrastructure\Expansion\LoadedEvidence;
+use App\Models\ExpansionReclassification;
 use App\Models\ExpansionReport;
 
 /**
  * What a reclassification requires before it writes: no import, readable evidence, and a last
- * report made from that very evidence. The page announces a refusal by the same checks.
+ * report made from that very evidence. Undoing it only requires that no import runs, and that it
+ * is the last one, still in force. The page announces a refusal by the same checks.
  */
 final readonly class ReclassificationGate
 {
@@ -31,6 +33,15 @@ final readonly class ReclassificationGate
         if ($this->isImportRunning()) {
             throw ReclassificationRefusedException::importRunning();
         }
+    }
+
+    public function undoable(int $id): ExpansionReclassification
+    {
+        $latest = ExpansionReclassification::query()->latest('id')->first();
+
+        return $latest instanceof ExpansionReclassification && $latest->id === $id && $latest->undone_at === null
+            ? $latest
+            : throw ReclassificationRefusedException::notUndoable();
     }
 
     public function evidence(): LoadedEvidence

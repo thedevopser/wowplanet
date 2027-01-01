@@ -40,6 +40,11 @@ function applyReclassification(TestCase $testCase): TestResponse
     return $testCase->withSession(adminSession())->postJson('/api/admin/expansion-reclassifications');
 }
 
+function undoFromThePanel(TestCase $testCase, int|string $id): TestResponse
+{
+    return $testCase->withSession(adminSession())->postJson(sprintf('/api/admin/expansion-reclassifications/%s/undo', $id));
+}
+
 /**
  * @return array<string, mixed>|null
  */
@@ -50,9 +55,14 @@ function reclassificationProp(TestCase $testCase, string $query = ''): ?array
 
 function expectNothingReclassified(): void
 {
+    expectNoOriginLeft();
+    expect(ExpansionReclassification::query()->count())->toBe(0);
+}
+
+function expectNoOriginLeft(): void
+{
     expect(DB::table('wow_quests')->whereNotNull('origin_source')->count())->toBe(0)
-        ->and(WowQuest::query()->findOrFail(25205)->expansion_id)->toBe(0)
-        ->and(ExpansionReclassification::query()->count())->toBe(0);
+        ->and(WowQuest::query()->findOrFail(25205)->expansion_id)->toBe(0);
 }
 
 test('the administrator applies what the report proposes', function (): void {
@@ -142,7 +152,7 @@ test('the refusals are announced in the order they are checked', function (): vo
 test('the summary tells the last reclassification, and the other views do not compute it', function (): void {
     askForReport($this);
 
-    expect(reclassificationProp($this))->toBe(['refusal' => null, 'importRunning' => false, 'latest' => null, 'canUndo' => false]);
+    expect(reclassificationProp($this))->toBe(['refusal' => null, 'importRunning' => false, 'latest' => null, 'canUndo' => false, 'reportStale' => false]);
 
     $this->travelTo('2027-01-02 10:12:00');
     $id = applyReclassification($this)->json('id');
@@ -152,6 +162,7 @@ test('the summary tells the last reclassification, and the other views do not co
         'importRunning' => false,
         'latest' => ['id' => $id, 'createdAt' => '2027-01-02T10:12:00+00:00', 'elements' => 4, 'undoneAt' => null],
         'canUndo' => true,
+        'reportStale' => true,
     ])
         ->and(reclassificationProp($this, '?view=changes'))->toBeNull()
         ->and(reclassificationProp($this, '?view=draenor-legion'))->toBeNull();
@@ -186,10 +197,15 @@ test('the counters and the sitemap of the database follow at once', function ():
     expect($quests())->toMatchArray(['battle-for-azeroth' => 5])->not->toHaveKey('cataclysm')
         ->and($sitemap())->toContain('/quetes/battle-for-azeroth')->not->toContain('/quetes/cataclysm');
 
-    applyReclassification($this)->assertCreated();
+    $id = applyReclassification($this)->assertCreated()->json('id');
 
     expect($quests())->toMatchArray(['cataclysm' => 5])->not->toHaveKey('battle-for-azeroth')
         ->and($sitemap())->toContain('/quetes/cataclysm')->not->toContain('/quetes/battle-for-azeroth');
+
+    undoFromThePanel($this, $id)->assertOk();
+
+    expect($quests())->toMatchArray(['battle-for-azeroth' => 5])->not->toHaveKey('cataclysm')
+        ->and($sitemap())->toContain('/quetes/battle-for-azeroth')->not->toContain('/quetes/cataclysm');
 });
 
 test('only the administrator reclassifies', function (?string $bnetUserId): void {
@@ -216,4 +232,98 @@ test('a reclassification leaves the trace of who applied it', function (): void 
             'actor' => '12345',
         ],
     ]]);
+});
+
+test('the administrator undoes the last reclassification, once', function (): void {
+    askForReport($this);
+    $this->travelTo('2027-01-02 10:12:00');
+    $id = applyReclassification($this)->json('id');
+    $this->travelTo('2027-01-02 10:20:00');
+
+    undoFromThePanel($this, $id)->assertOk()->assertExactJson(['id' => $id, 'elements' => 4]);
+
+    expectNoOriginLeft();
+    expect(reclassificationProp($this))->toBe([
+        'refusal' => null,
+        'importRunning' => false,
+        'latest' => ['id' => $id, 'createdAt' => '2027-01-02T10:12:00+00:00', 'elements' => 4, 'undoneAt' => '2027-01-02T10:20:00+00:00'],
+        'canUndo' => false,
+        'reportStale' => false,
+    ])->and(array_last(auditTrail()))->toBe([
+        'message' => 'Expansion reclassification undone from the admin panel',
+        'context' => ['reclassificationId' => $id, 'elements' => 4, 'actor' => '12345'],
+    ]);
+
+    undoFromThePanel($this, $id)->assertConflict()->assertJson(['reason' => 'not_undoable'])->assertJsonMissingPath('file');
+});
+
+test('an undo is refused during an import, while the page still offers it', function (): void {
+    askForReport($this);
+    $id = applyReclassification($this)->json('id');
+    resolve(CurrentImport::class)->mark('job-1', now()->getTimestamp());
+
+    undoFromThePanel($this, $id)->assertConflict()->assertJson(['reason' => 'import_running']);
+
+    expect(reclassificationProp($this))->toMatchArray(['importRunning' => true, 'canUndo' => true])
+        ->and(WowQuest::query()->findOrFail(25205)->expansion_id)->toBe(3);
+});
+
+test('an identifier that cannot exist is not found', function (string $id): void {
+    undoFromThePanel($this, $id)->assertNotFound();
+})->with(['letters' => ['last'], 'too long' => ['99999999999999999999']]);
+
+test('only the administrator undoes', function (?string $bnetUserId): void {
+    askForReport($this);
+    $id = applyReclassification($this)->json('id');
+    $session = $bnetUserId === null ? ['bnet_user_id' => null, 'is_admin' => false] : [...playerSession($bnetUserId), 'is_admin' => false];
+
+    $this->withSession($session)->postJson(sprintf('/api/admin/expansion-reclassifications/%d/undo', $id))
+        ->assertForbidden()
+        ->assertExactJson(['error' => 'Forbidden']);
+
+    expect(WowQuest::query()->findOrFail(25205)->expansion_id)->toBe(3)
+        ->and(ExpansionReclassification::query()->findOrFail($id)->undone_at)->toBeNull();
+})->with(['anonymous' => [null], 'a player' => ['42']]);
+
+test('the report is stale once the catalogue is no longer the one it read', function (array $steps, bool $isStale): void {
+    $last = null;
+    $actions = [
+        'report' => fn (): TestResponse => askForReport($this),
+        'apply' => function () use (&$last): void {
+            $last = applyReclassification($this)->assertCreated()->json('id');
+        },
+        'undo' => function () use (&$last): void {
+            undoFromThePanel($this, $last)->assertOk();
+        },
+        'new evidence' => function (): void {
+            writeTestEvidence($this->evidenceDirectory, ['quest' => "25205,2,client,3.4.5.63697\n"]);
+        },
+    ];
+
+    foreach ($steps as $step) {
+        $this->travel(1)->minutes();
+        $actions[$step]();
+    }
+
+    expect(reclassificationProp($this)['reportStale'] ?? null)->toBe($isStale);
+})->with([
+    'no report' => [[], false],
+    'nothing applied' => [['report'], false],
+    'applied since' => [['report', 'apply'], true],
+    'applied before' => [['report', 'apply', 'report'], false],
+    'applied and undone since' => [['report', 'apply', 'undo'], false],
+    'made before the undo' => [['report', 'apply', 'report', 'undo'], true],
+    'made after the undo' => [['report', 'apply', 'undo', 'report'], false],
+    'made before an earlier undo' => [['report', 'apply', 'report', 'undo', 'apply', 'undo'], true],
+    'made before the first of two, the second undone' => [['report', 'apply', 'new evidence', 'report', 'apply', 'undo'], false],
+]);
+
+test('a report from before two reclassifications stays stale when only the second is undone', function (): void {
+    askForReport($this);
+    $this->travel(1)->minutes();
+    applyReclassification($this);
+    ExpansionReclassification::query()->create(['evidence_fingerprint' => str_repeat('0', 64), 'elements' => 1])
+        ->forceFill(['undone_at' => now()->addMinute()])->save();
+
+    expect(reclassificationProp($this))->toMatchArray(['canUndo' => false, 'reportStale' => true]);
 });
