@@ -55,7 +55,6 @@ class DatabaseController extends Controller
 
         return Inertia::render('DatabaseAchievementsPage', [
             'meta' => $meta,
-            'expansion' => $expansion,
             'search' => $this->search($request),
             ...$this->databaseQueryService->achievements($expansion, $this->search($request), $this->page($request)),
             ...$this->sidebarProps(),
@@ -72,7 +71,6 @@ class DatabaseController extends Controller
 
         return Inertia::render('DatabaseQuestsPage', [
             'meta' => $meta,
-            'expansion' => $expansion,
             'search' => $this->search($request),
             ...$this->databaseQueryService->quests($expansion, $this->search($request), $this->page($request)),
             ...$this->sidebarProps(),

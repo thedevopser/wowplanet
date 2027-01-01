@@ -159,6 +159,14 @@ Chaque section rend ses entrées actives (`is_active`), avec la liste de ses sou
 
 `counts()` et `subcategories()` alimentent la barre latérale de toutes les pages de la base ; `subcategories()` rend `null` pour une section inconnue. `cachedCounts()` et `cachedSubcategories()` les gardent une heure en cache (`database_sidebar_counts`, `database_sidebar_subcategories`), car une quinzaine de requêtes d'agrégation à chaque navigation coûterait pour des données qui changent rarement. `forgetSidebar()` oublie les deux clés. L'arbitrage de la taxonomie l'appelle, pour qu'une réaffectation se voie tout de suite, et `ImportPipeline` à la clôture de chaque import, abouti ou annulé : la barre latérale suit le catalogue dès qu'il a changé, au lieu d'attendre l'expiration du cache. Les libellés français des emplacements de garde-robe vivent ici, dans `SLOT_LABELS`.
 
+`achievements()` et `quests()` rendent aussi `expansion_name`, le nom de l'extension demandée, que la page soit vide ou non. `achievements()` ajoute `empty_reason`, la valeur d'`EmptyAchievementsReason` : elle se lit sur l'extension entière, si bien qu'une recherche sans résultat ne la déclenche pas.
+
+---
+
+## `ExpansionLabeler`
+
+Nomme une extension dans la langue de la page. Les extensions gardent leur nom anglais partout ; seul le groupe « Non classé » est traduit (« Uncategorized »). `DatabaseQueryService` s'en sert pour le menu, les sous-titres et le filtre des recettes, `DatabaseSeoService` pour le fil d'Ariane.
+
 ---
 
 ## `CatalogCategoryLabeler`
@@ -191,6 +199,8 @@ Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les page
 Une liste filtrée de la base (catégorie, emplacement, extension, métier) de moins de `ListingIndexability::MINIMUM_ITEMS` éléments porte `robots` à `noindex` et sort du sitemap, en français comme en anglais. Les pages de section et l'accueil de la base restent indexables quelle que soit leur taille.
 
 Chaque page de liste porte dans `meta.introduction` sa phrase d'ouverture, composée par `ListingIntroduction` à partir des compteurs que la méta calcule déjà. Pour les montures, les mascottes et les décorations, une requête groupée sur `source` compte les objets de la liste par source ; une catégorie qui est une extension (`CatalogCategoryLabels::isExpansion()`) se dit « de Legion », un thème « de la catégorie Durée limitée ». Les listes en `noindex` gardent leur introduction : elle sert le lecteur autant que le moteur, et une liste qui franchit le seuil après un import n'a rien à changer. L'accueil de la base n'en porte pas (`null`), ce n'est pas une liste.
+
+Les quêtes et les hauts-faits « non classés » ont leurs propres textes (`seo.database.{quests,achievements}.unclassified`), accordés au singulier pour un seul élément : ceux des extensions, écrits autour d'un nom, donneraient « Quêtes Non classé ». Une extension sans aucun haut-fait n'a pas d'introduction, la page explique elle-même pourquoi elle est vide.
 
 Toutes les URL du sitemap de la base portent pour `lastmod` la fin du dernier import abouti (`LastSuccessfulImport::latestOrFail()`), et non la date de génération du fichier : c'est l'import qui change les données de ces pages. Sans import abouti, la génération lève `NoSuccessfulImportException`. Le fichier est gardé une journée en cache (`sitemap_database_xml`) : un import qui aboutit se lit donc dans le sitemap au plus tard le lendemain.
 

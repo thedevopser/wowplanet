@@ -12,6 +12,9 @@ app/Domain/Services/ScoreCalculator.php
 app/Domain/Services/PvpBracketClassifier.php
 app/Domain/ValueObjects/ExpansionId.php
 
+# Why an expansion lists no achievement: older than them, or none left undated.
+app/Domain/ValueObjects/EmptyAchievementsReason.php
+
 # Talebound: which collectibles the client marks as coming from the game mode, and what a character owns of them.
 app/Domain/Services/TaleboundSource.php
 app/Domain/Services/TaleboundProgress.php

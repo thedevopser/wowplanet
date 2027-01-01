@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services;
 
+use App\Domain\ValueObjects\EmptyAchievementsReason;
 use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
 use App\Models\WowAchievement;
@@ -47,6 +48,8 @@ class DatabaseQueryService
     // The catalogue only changes on an admin import: an hour saves some fifteen aggregate queries per page.
     private const int COUNTS_CACHE_SECONDS = 3600;
 
+    public function __construct(private readonly ExpansionLabeler $expansionLabeler) {}
+
     /**
      * @return array{items: Collection<int, WowMount>, categories: list<CategoryEntry>, total: int}
      */
@@ -68,7 +71,7 @@ class DatabaseQueryService
     }
 
     /**
-     * @return array{items: array<int, WowAchievement>, expansions: list<ExpansionEntry>, total: int, current_page: int, last_page: int, per_page: int}
+     * @return array{items: array<int, WowAchievement>, expansion_name: string|null, empty_reason: string|null, total: int, current_page: int, last_page: int, per_page: int}
      */
     public function achievements(?string $expansionSlug = null, ?string $search = null, ?int $page = null, ?int $perPage = null): array
     {
@@ -83,7 +86,8 @@ class DatabaseQueryService
 
         return [
             'items' => $lengthAwarePaginator->items(),
-            'expansions' => $this->buildExpansionList(WowAchievement::class),
+            'expansion_name' => $this->expansionName($expansionSlug),
+            'empty_reason' => $this->emptyReason($expansionSlug)?->value,
             'total' => $lengthAwarePaginator->total(),
             'current_page' => $lengthAwarePaginator->currentPage(),
             'last_page' => $lengthAwarePaginator->lastPage(),
@@ -92,7 +96,7 @@ class DatabaseQueryService
     }
 
     /**
-     * @return array{items: array<int, WowQuest>, expansions: list<ExpansionEntry>, total: int, current_page: int, last_page: int, per_page: int}
+     * @return array{items: array<int, WowQuest>, expansion_name: string|null, total: int, current_page: int, last_page: int, per_page: int}
      */
     public function quests(?string $expansionSlug = null, ?string $search = null, ?int $page = null, ?int $perPage = null): array
     {
@@ -107,7 +111,7 @@ class DatabaseQueryService
 
         return [
             'items' => $lengthAwarePaginator->items(),
-            'expansions' => $this->buildExpansionList(WowQuest::class),
+            'expansion_name' => $this->expansionName($expansionSlug),
             'total' => $lengthAwarePaginator->total(),
             'current_page' => $lengthAwarePaginator->currentPage(),
             'last_page' => $lengthAwarePaginator->lastPage(),
@@ -375,6 +379,33 @@ class DatabaseQueryService
         }
     }
 
+    private function expansionName(?string $expansionSlug): ?string
+    {
+        $expansion = ExpansionId::fromSlug((string) $expansionSlug);
+
+        return $expansion instanceof ExpansionId ? $this->expansionLabeler->label($expansion) : null;
+    }
+
+    /**
+     * Read on the whole expansion, not on the page: a search that finds nothing empties the
+     * page, not the expansion.
+     */
+    private function emptyReason(?string $expansionSlug): ?EmptyAchievementsReason
+    {
+        $expansion = ExpansionId::fromSlug((string) $expansionSlug);
+
+        if (! $expansion instanceof ExpansionId) {
+            return null;
+        }
+
+        $achievementCount = WowAchievement::query()
+            ->where('is_active', true)
+            ->where('expansion_id', $expansion->value)
+            ->count();
+
+        return EmptyAchievementsReason::for($expansion, $achievementCount);
+    }
+
     private function slotLabel(string $slot): string
     {
         $key = 'database.slots.'.$slot;
@@ -459,7 +490,7 @@ class DatabaseQueryService
             if ($count > 0) {
                 $expansions[] = [
                     'id' => $id,
-                    'name' => new ExpansionId($id)->toString(),
+                    'name' => $this->expansionLabeler->label(new ExpansionId($id)),
                     'slug' => $slug,
                     'count' => $count,
                 ];

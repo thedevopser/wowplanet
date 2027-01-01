@@ -44,6 +44,12 @@ Tout ce qui parcourt les extensions passe par `allSlugs()` et non par une borne 
 
 ---
 
+### `EmptyAchievementsReason`
+
+Pourquoi une extension ne liste aucun haut-fait. `for(ExpansionId, int)` rend `PredatesAchievements` pour Classic et The Burning Crusade, antérieures aux hauts-faits apparus avec Wrath of the Lich King, `AllDated` pour le groupe « Non classé » quand tout est daté, et `null` dès qu'il y a un haut-fait ou pour une autre extension. Un nombre négatif lève une `InvalidArgumentException`.
+
+---
+
 ### `ScoreInput`
 
 Entrée du calcul de score, commune au profil d'un personnage et au profil virtuel d'un compte. `CharacterProfileService` la remplit avec ce que les agrégateurs ont produit pour un personnage, `AccountScoreService` avec le cumul de tous les personnages du compte. La formule ne sait pas lequel des deux elle note, et c'est voulu : un seul barème, deux usages.

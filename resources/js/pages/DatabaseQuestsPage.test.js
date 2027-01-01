@@ -27,12 +27,10 @@ const items = [
     { id: 2, name_fr: 'Le trésor perdu', zone_name: 'Désert', faction: 'Horde' },
 ];
 
-const expansions = [{ id: 10, name: 'The War Within', slug: 'the-war-within', count: 300 }];
-
 function mountPage(props = {}) {
     return mountWithPlugins(DatabaseQuestsPage, {
         props: {
-            meta, expansion: null, search: null, items, expansions,
+            meta, search: null, items,
             total: 2, current_page: 1, last_page: 3, ...props,
         },
         stubs: { SearchFilter: true },
@@ -159,5 +157,14 @@ describe('introduction', () => {
         const wrapper = await mountPage({ meta: { ...meta, introduction: '42 éléments de Legion.' } });
 
         expect(wrapper.get('header [data-introduction]').text()).toBe('42 éléments de Legion.');
+    });
+});
+
+describe('subtitle', () => {
+    it('names the expansion of an empty page', async () => {
+        const wrapper = await mountPage({ items: [], total: 0, last_page: 1, expansion_name: 'Non classé' });
+
+        expect(wrapper.get('header').text()).toContain('Non classé');
+        expect(wrapper.get('header').text()).not.toContain('Toutes les extensions');
     });
 });

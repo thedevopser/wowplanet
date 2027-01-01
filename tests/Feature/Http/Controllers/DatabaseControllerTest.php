@@ -48,7 +48,6 @@ test('achievements renders paginated DatabaseAchievementsPage', function (): voi
             ->component('DatabaseAchievementsPage')
             ->where('current_page', 1)
             ->has('items', 2)
-            ->has('expansions')
         );
 });
 
@@ -59,10 +58,9 @@ test('quests renders paginated DatabaseQuestsPage filtered by expansion', functi
         ->assertOk()
         ->assertInertia(fn (Assert $assert): Assert => $assert
             ->component('DatabaseQuestsPage')
-            ->where('expansion', 'the-war-within')
+            ->where('expansion_name', 'The War Within')
             ->where('search', 'chasse')
             ->has('items')
-            ->has('expansions')
         );
 });
 
