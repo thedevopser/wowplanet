@@ -14,7 +14,7 @@ use App\Infrastructure\Expansion\CatalogueEvidence;
 
 /**
  * The only door to the classification rule: it picks the rule of each type and keeps, with the
- * expansion, the evidence that gave it. A report and a reclassification cannot disagree.
+ * expansion, the evidence that gave it. A report, a reclassification and an import cannot disagree.
  */
 final readonly class ElementClassifier
 {

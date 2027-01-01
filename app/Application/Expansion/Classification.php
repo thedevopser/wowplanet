@@ -16,4 +16,14 @@ final readonly class Classification
         public ExpansionVerdict $verdict,
         public ElementOrigin $origin,
     ) {}
+
+    /**
+     * The expansion and its origin, as one write puts them on the line of the element.
+     *
+     * @return array{expansion_id: int, origin_source: string, origin_method: string|null, origin_version: string|null, origin_patch: int|null, origin_tier_id: int|null, origin_arrival: int|null}
+     */
+    public function columns(): array
+    {
+        return ['expansion_id' => $this->verdict->expansion->value, ...$this->origin->columns()];
+    }
 }

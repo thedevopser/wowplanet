@@ -4,33 +4,41 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Blizzard\Importers;
 
-use App\Domain\ValueObjects\ExpansionId;
+use App\Application\Expansion\ImportExpansionPolicy;
+use App\Domain\ValueObjects\ClassifiedType;
 use App\Infrastructure\Blizzard\AchievementCategorySweep;
 use App\Infrastructure\Blizzard\AchievementPlacement;
 use App\Infrastructure\Blizzard\AchievementTaxonomy;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Concerns\ImportsFromBlizzardApi;
+use App\Infrastructure\Blizzard\Concerns\WritesClassifiedElements;
 use App\Infrastructure\Blizzard\MediaSearchSweep;
 use App\Infrastructure\Blizzard\MediaSearchTag;
 use App\Infrastructure\Blizzard\Responses\AchievementDocument;
 use App\Infrastructure\Blizzard\SearchIdWindow;
+use App\Infrastructure\Expansion\CatalogueEvidence;
+use App\Infrastructure\Expansion\ExpansionEvidenceStore;
 use App\Models\WowAchievement;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Catalogue des hauts faits, entièrement tiré de l'API officielle.
+ * Catalogue des hauts faits, tiré de l'API officielle. L'extension seule vient des preuves.
  *
  * Trois sources, chacune pour ce qu'elle seule porte : la hiérarchie des catégories tranche
- * l'existence, le nom, la catégorie et l'extension ; le détail d'un haut fait donne ses
- * points et sa faction ; le balayage des media donne son icône.
+ * l'existence, le nom et la catégorie ; le détail d'un haut fait donne ses points et sa
+ * faction ; le balayage des media donne son icône.
  *
  * La hiérarchie est obligatoire, le reste ne l'est pas. Une catégorie manquante ferait
  * disparaître du lot des hauts faits que le balayage des lignes périmées supprimerait
  * ensuite : l'import s'interrompt. Un détail ou un media manquant, en revanche, laisse la
  * ligne existante avec les points, la faction et l'icône qu'elle avait.
+ *
+ * @phpstan-import-type ImportedElement from WritesClassifiedElements
  */
 final readonly class AchievementImporter
 {
     use ImportsFromBlizzardApi;
+    use WritesClassifiedElements;
 
     private const string DETAIL_ENDPOINT = 'data/wow/achievement/';
 
@@ -45,19 +53,20 @@ final readonly class AchievementImporter
 
     private const int SAVE_CHUNK = 500;
 
-    /** Au-delà, le rapport devient illisible : le compte total dit le reste. */
-    private const int REPORTED_CATEGORIES = 15;
-
     public function __construct(
         BlizzardApiClient $blizzardApiClient,
         private AchievementCategorySweep $achievementCategorySweep,
         private MediaSearchSweep $mediaSearchSweep,
+        private ExpansionEvidenceStore $expansionEvidenceStore,
+        private ImportExpansionPolicy $importExpansionPolicy,
     ) {
         $this->blizzardApiClient = $blizzardApiClient;
     }
 
     public function import(): void
     {
+        $catalogueEvidence = $this->expansionEvidenceStore->load()->evidence;
+
         $achievementTaxonomy = $this->achievementCategorySweep->fetchTaxonomy();
         if (! $achievementTaxonomy instanceof AchievementTaxonomy) {
             return;
@@ -70,17 +79,17 @@ final readonly class AchievementImporter
             return;
         }
 
-        $rows = $this->buildRows(
+        $elements = $this->buildElements(
             $placements,
             $this->fetchEnglishIndexNames(self::INDEX_ENDPOINT, 'achievements'),
             $this->fetchEnglishIndexNames(self::CATEGORY_INDEX_ENDPOINT, 'categories'),
             $this->fetchDetails($placements),
             $this->fetchIcons($placements),
-            $this->existingRows(),
+            $catalogueEvidence,
         );
 
-        $this->saveRows($rows, array_map(static fn (AchievementPlacement $achievementPlacement): int => $achievementPlacement->id, $placements));
-        $this->report($achievementTaxonomy);
+        $this->saveElements($elements, array_map(static fn (AchievementPlacement $achievementPlacement): int => $achievementPlacement->id, $placements));
+        $this->info(sprintf('Achievement import complete: %d in catalog, %d written.', count($placements), count($elements)));
     }
 
     /**
@@ -152,30 +161,6 @@ final readonly class AchievementImporter
     }
 
     /**
-     * @return array<int, array{name_fr: string, name_en: string|null, expansion_id: int, category_name: string, category_name_en: string|null, icon_url: string|null, points: int, faction: string|null, is_active: bool}>
-     */
-    private function existingRows(): array
-    {
-        $rows = [];
-
-        foreach (WowAchievement::query()->get(['id', 'name_fr', 'name_en', 'expansion_id', 'category_name', 'category_name_en', 'icon_url', 'points', 'faction', 'is_active']) as $achievement) {
-            $rows[$achievement->id] = [
-                'name_fr' => $achievement->name_fr,
-                'name_en' => $achievement->name_en,
-                'expansion_id' => $achievement->expansion_id,
-                'category_name' => $achievement->category_name,
-                'category_name_en' => $achievement->category_name_en,
-                'icon_url' => $achievement->icon_url,
-                'points' => $achievement->points,
-                'faction' => $achievement->faction,
-                'is_active' => $achievement->is_active,
-            ];
-        }
-
-        return $rows;
-    }
-
-    /**
      * Une ligne identique à celle déjà en base n'est pas réécrite : sans cela, chaque
      * passe toucherait les huit mille lignes et le mode incrémental ne voudrait plus rien
      * dire.
@@ -185,95 +170,84 @@ final readonly class AchievementImporter
      * @param  array<int, string>  $englishCategoryNames
      * @param  array<int, AchievementDocument>  $details
      * @param  array<int, string>  $icons
-     * @param  array<int, array{name_fr: string, name_en: string|null, expansion_id: int, category_name: string, category_name_en: string|null, icon_url: string|null, points: int, faction: string|null, is_active: bool}>  $existing
-     * @return list<array{id: int, name_fr: string, name_en: string|null, expansion_id: int, category_name: string, category_name_en: string|null, icon_url: string|null, points: int, faction: string|null, is_active: bool}>
+     * @return list<ImportedElement>
      */
-    private function buildRows(array $placements, array $englishNames, array $englishCategoryNames, array $details, array $icons, array $existing): array
+    private function buildElements(array $placements, array $englishNames, array $englishCategoryNames, array $details, array $icons, CatalogueEvidence $catalogueEvidence): array
     {
-        $rows = [];
+        /** @var Collection<int, WowAchievement> $stored */
+        $stored = WowAchievement::query()->get()->keyBy('id');
+        $elements = [];
         $unchanged = 0;
 
         foreach ($placements as $placement) {
-            $previous = $existing[$placement->id] ?? null;
-            $achievementDocument = $details[$placement->id] ?? null;
+            /** @var WowAchievement|null $existing */
+            $existing = $stored->get($placement->id);
+            $row = $this->achievementRow(
+                $placement,
+                $englishNames[$placement->id] ?? null,
+                $englishCategoryNames[$placement->categoryId] ?? null,
+                $details[$placement->id] ?? null,
+                $icons[$placement->id] ?? null,
+                $existing,
+            );
+            $importedExpansion = $this->importExpansionPolicy->decide(ClassifiedType::Achievement, $placement->id, $existing, $catalogueEvidence);
 
-            $row = [
-                'name_fr' => $placement->name,
-                'name_en' => $englishNames[$placement->id] ?? $previous['name_en'] ?? null,
-                'expansion_id' => $placement->expansionId,
-                'category_name' => $placement->categoryName,
-                'category_name_en' => $englishCategoryNames[$placement->categoryId] ?? $previous['category_name_en'] ?? null,
-                'icon_url' => $icons[$placement->id] ?? $previous['icon_url'] ?? null,
-                'points' => $achievementDocument instanceof AchievementDocument ? $achievementDocument->points : ($previous['points'] ?? 0),
-                'faction' => $achievementDocument instanceof AchievementDocument ? $achievementDocument->faction : ($previous['faction'] ?? null),
-                'is_active' => true,
-            ];
-
-            if ($row === $previous) {
+            if (! $importedExpansion->isClassified && $existing instanceof WowAchievement && $existing->only(array_keys($row)) === $row) {
                 $unchanged++;
 
                 continue;
             }
 
-            $rows[] = ['id' => $placement->id] + $row;
+            $elements[] = ['data' => $row, 'expansion' => $importedExpansion];
         }
 
         if ($unchanged > 0) {
             $this->info(sprintf('  %d rows already up to date.', $unchanged));
         }
 
-        return $rows;
+        return $elements;
     }
 
     /**
-     * @param  list<array{id: int, name_fr: string, name_en: string|null, expansion_id: int, category_name: string, category_name_en: string|null, icon_url: string|null, points: int, faction: string|null, is_active: bool}>  $rows
+     * @return array{id: int, name_fr: string, name_en: string|null, category_name: string, category_name_en: string|null, icon_url: string|null, points: int, faction: string|null, is_active: bool}
+     */
+    private function achievementRow(
+        AchievementPlacement $achievementPlacement,
+        ?string $englishName,
+        ?string $englishCategoryName,
+        ?AchievementDocument $achievementDocument,
+        ?string $iconUrl,
+        ?WowAchievement $wowAchievement,
+    ): array {
+        return [
+            'id' => $achievementPlacement->id,
+            'name_fr' => $achievementPlacement->name,
+            'name_en' => $englishName ?? $wowAchievement?->name_en,
+            'category_name' => $achievementPlacement->categoryName,
+            'category_name_en' => $englishCategoryName ?? $wowAchievement?->category_name_en,
+            'icon_url' => $iconUrl ?? $wowAchievement?->icon_url,
+            'points' => $achievementDocument instanceof AchievementDocument ? $achievementDocument->points : ($wowAchievement->points ?? 0),
+            'faction' => $achievementDocument instanceof AchievementDocument ? $achievementDocument->faction : $wowAchievement?->faction,
+            'is_active' => true,
+        ];
+    }
+
+    /**
+     * @param  list<ImportedElement>  $elements
      * @param  list<int>  $catalogIds
      */
-    private function saveRows(array $rows, array $catalogIds): void
+    private function saveElements(array $elements, array $catalogIds): void
     {
-        $this->info(sprintf('Saving %d achievements...', count($rows)));
+        $this->info(sprintf('Saving %d achievements...', count($elements)));
 
-        foreach (array_chunk($rows, self::SAVE_CHUNK) as $chunk) {
-            WowAchievement::query()->upsert(
+        foreach (array_chunk($elements, self::SAVE_CHUNK) as $chunk) {
+            $this->writeElements(
+                WowAchievement::class,
                 $chunk,
-                uniqueBy: ['id'],
-                update: ['name_fr', 'name_en', 'expansion_id', 'category_name', 'category_name_en', 'icon_url', 'points', 'faction', 'is_active'],
+                ['name_fr', 'name_en', 'category_name', 'category_name_en', 'icon_url', 'points', 'faction', 'is_active'],
             );
         }
 
         $this->deleteRowsOutsideCatalog(WowAchievement::class, $catalogIds, 'achievements');
-    }
-
-    /**
-     * Ce qui n'a pu être daté se lit dans le rapport, jamais dans un silence.
-     */
-    private function report(AchievementTaxonomy $achievementTaxonomy): void
-    {
-        $total = count($achievementTaxonomy->placements());
-        $unclassified = count(array_filter(
-            $achievementTaxonomy->placements(),
-            static fn (AchievementPlacement $achievementPlacement): bool => $achievementPlacement->expansionId === ExpansionId::UNCLASSIFIED,
-        ));
-
-        $this->info(sprintf(
-            'Achievement import complete: %d in catalog, %d dated by their category, %d unclassified.',
-            $total,
-            $total - $unclassified,
-            $unclassified,
-        ));
-
-        $unrankedCategories = $achievementTaxonomy->unrankedCategories();
-        if ($unrankedCategories !== []) {
-            arsort($unrankedCategories);
-            $this->info(sprintf('  %d categories nothing dates, largest first:', count($unrankedCategories)));
-
-            foreach (array_slice($unrankedCategories, 0, self::REPORTED_CATEGORIES, true) as $label => $count) {
-                $this->info(sprintf('    %s (%d)', $label, $count));
-            }
-        }
-
-        foreach ($achievementTaxonomy->staleDatingSignals() as $signal) {
-            $this->info(sprintf('  WARNING: a place-named category is going stale, dating by category no longer holds — %s', $signal));
-        }
     }
 }

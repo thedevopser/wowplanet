@@ -16,6 +16,12 @@ use Mockery\MockInterface;
 
 beforeEach(function (): void {
     Sleep::fake();
+    $this->evidenceDirectory = useTestExpansionEvidence();
+    writeTestEvidence($this->evidenceDirectory, []);
+});
+
+afterEach(function (): void {
+    removeDirectory($this->evidenceDirectory);
 });
 
 /**
@@ -95,7 +101,6 @@ test('it imports professions and recipes from the API', function (): void {
     expect(WowRecipe::query()->count())->toBe(2);
     expect(WowRecipe::query()->find(5001)->name_fr)->toBe('Plastron en acier');
     expect(WowRecipe::query()->find(5001)->profession_id)->toBe(164);
-    expect(WowRecipe::query()->find(5001)->expansion_id)->toBe(10); // Khaz Algar = TWW
     expect(WowRecipe::query()->find(5001)->category_name)->toBe('Armures');
     expect(WowRecipe::query()->find(5001)->is_active)->toBeTrue();
     expect(WowRecipe::query()->find(5002)->name_fr)->toBe('Jambiere en fer');

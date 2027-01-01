@@ -150,7 +150,7 @@ final readonly class ExpansionReclassifier
 
         foreach ($this->reclassifiedCatalogue->activeStates($classifiedType) as $current) {
             $classification = $this->elementClassifier->classify($classifiedType, $current['id'], $catalogueEvidence);
-            $fresh = ['id' => $current['id'], 'expansion_id' => $classification->verdict->expansion->value, ...$classification->origin->columns()];
+            $fresh = ['id' => $current['id'], ...$classification->columns()];
 
             if ($fresh !== $current) {
                 $changes[] = $fresh;

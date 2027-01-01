@@ -23,11 +23,17 @@ use Mockery\MockInterface;
 
 beforeEach(function (): void {
     Sleep::fake();
+    $this->evidenceDirectory = useTestExpansionEvidence();
+    writeTestEvidence($this->evidenceDirectory, []);
+});
+
+afterEach(function (): void {
+    removeDirectory($this->evidenceDirectory);
 });
 
 // ─── Quest Import ───────────────────────────────────────────
 
-test('importQuests creates quests with expansion and zone maps', function (): void {
+test('importQuests creates the quests of every zone', function (): void {
     $mock = $this->mock(BlizzardApiClient::class);
 
     // Area index with 2 areas
@@ -53,49 +59,17 @@ test('importQuests creates quests with expansion and zone maps', function (): vo
             'area' => ['name' => 'Nagrand'],
             'quests' => [
                 ['id' => 101, 'name' => 'Quête de Nagrand'],
-                ['id' => 200, 'name' => 'Quête sans expansion'],
+                ['id' => 200, 'name' => 'Autre quête de Nagrand'],
             ],
         ]))));
 
-    $areaExpansionMap = [10 => 0, 20 => 1];
-
     $blizzardBatchImporter = resolve(BlizzardBatchImporter::class);
-    $blizzardBatchImporter->importQuests($areaExpansionMap);
+    $blizzardBatchImporter->importQuests();
 
     expect(WowQuest::query()->count())->toBe(3);
-    expect(WowQuest::query()->find(100)->expansion_id)->toBe(0);
     expect(WowQuest::query()->find(100)->zone_name)->toBe('Durotar');
-    expect(WowQuest::query()->find(101)->expansion_id)->toBe(1);
     expect(WowQuest::query()->find(101)->zone_name)->toBe('Nagrand');
-    expect(WowQuest::query()->find(200)->expansion_id)->toBe(1); // fallback to area expansion
     expect(WowQuest::query()->find(200)->zone_name)->toBe('Nagrand');
-});
-
-test('importQuests uses ContentTuning expansion over area expansion', function (): void {
-    $mock = $this->mock(BlizzardApiClient::class);
-
-    $mock->shouldReceive('get')
-        ->with('data/wow/quest/area/index', Mockery::any())
-        ->andReturn(['areas' => [['id' => 10, 'name' => 'Zone']]]);
-
-    $mock->shouldReceive('getAsync')
-        ->with('data/wow/quest/area/10', Mockery::any())
-        ->andReturn(Create::promiseFor(new Response(200, [], json_encode([
-            'area' => ['name' => 'Durotar'],
-            'quests' => [
-                ['id' => 500, 'name' => 'Quête TWW'],
-                ['id' => 501, 'name' => 'Quête Midnight'],
-            ],
-        ]))));
-
-    $areaExpansionMap = [10 => 0]; // area says Classic
-    $questExpansionMap = [500 => 10, 501 => 11]; // ContentTuning says TWW/Midnight
-
-    $blizzardBatchImporter = resolve(BlizzardBatchImporter::class);
-    $blizzardBatchImporter->importQuests($areaExpansionMap, $questExpansionMap);
-
-    expect(WowQuest::query()->find(500)->expansion_id)->toBe(10); // CT wins
-    expect(WowQuest::query()->find(501)->expansion_id)->toBe(11); // CT wins
 });
 
 test('importQuests assigns faction from quest and zone faction maps', function (): void {
@@ -119,7 +93,7 @@ test('importQuests assigns faction from quest and zone faction maps', function (
     $zoneFactionMap = [10 => 'Alliance'];
 
     $blizzardBatchImporter = resolve(BlizzardBatchImporter::class);
-    $blizzardBatchImporter->importQuests([], [], $questFactionMap, $zoneFactionMap);
+    $blizzardBatchImporter->importQuests($questFactionMap, $zoneFactionMap);
 
     expect(WowQuest::query()->find(100)->faction)->toBe('Alliance'); // from questFactionMap
     expect(WowQuest::query()->find(101)->faction)->toBe('Alliance'); // from zoneFactionMap
@@ -133,29 +107,9 @@ test('importQuests handles empty area index', function (): void {
         ->andReturn(['areas' => []]);
 
     $blizzardBatchImporter = resolve(BlizzardBatchImporter::class);
-    $blizzardBatchImporter->importQuests([]);
+    $blizzardBatchImporter->importQuests();
 
     expect(WowQuest::query()->count())->toBe(0);
-});
-
-test('importQuests defaults unmapped areas to expansion 0', function (): void {
-    $mock = $this->mock(BlizzardApiClient::class);
-
-    $mock->shouldReceive('get')
-        ->with('data/wow/quest/area/index', Mockery::any())
-        ->andReturn(['areas' => [['id' => 99, 'name' => 'Unknown']]]);
-
-    $mock->shouldReceive('getAsync')
-        ->with('data/wow/quest/area/99', Mockery::any())
-        ->andReturn(Create::promiseFor(new Response(200, [], json_encode([
-            'area' => ['name' => 'Unknown Zone'],
-            'quests' => [['id' => 100, 'name' => 'Quête orpheline']],
-        ]))));
-
-    $blizzardBatchImporter = resolve(BlizzardBatchImporter::class);
-    $blizzardBatchImporter->importQuests([]); // no area expansion map
-
-    expect(WowQuest::query()->find(100)->expansion_id)->toBe(0);
 });
 
 // ─── Achievement Import ─────────────────────────────────────
@@ -181,7 +135,6 @@ test('importAchievements builds the catalog from the category hierarchy', functi
     $wowAchievement = WowAchievement::query()->findOrFail(41802);
     expect($wowAchievement->name_fr)->toBe('Reprise des Chants éternels')
         ->and($wowAchievement->category_name)->toBe('Quêtes')
-        ->and($wowAchievement->expansion_id)->toBe(11)
         ->and($wowAchievement->points)->toBe(25)
         ->and($wowAchievement->icon_url)->toBe('https://render.worldofwarcraft.com/eu/icons/56/41802.jpg');
 });
@@ -311,7 +264,6 @@ test('importProfessions creates professions and recipes from the API', function 
 
     expect(WowRecipe::query()->count())->toBe(2);
     expect(WowRecipe::query()->find(5001)->name_fr)->toBe('Potion de vie');
-    expect(WowRecipe::query()->find(5001)->expansion_id)->toBe(10); // Khaz Algar = TWW
     expect(WowRecipe::query()->find(5001)->category_name)->toBe('Potions');
 });
 

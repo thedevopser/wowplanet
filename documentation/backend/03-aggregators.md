@@ -45,7 +45,7 @@ aggregate(list<int> $completedAchievementIds): array<int, AchievementProgress>
 
 Prend la liste des IDs de hauts-faits complétés par le personnage. Retourne un tableau indexé par `expansion_id` contenant le total, le complété, et la liste détaillée par catégorie.
 
-Les clés viennent de `ExpansionId::allSlugs()` : les douze extensions **et** le seau `UNCLASSIFIED`, qui porte les hauts faits que leur catégorie ne date pas. Une borne `0..11` en dur les ferait sortir de l'agrégat, donc du score et de l'onglet.
+Les clés viennent de `ExpansionId::allSlugs()` : les douze extensions **et** le seau `UNCLASSIFIED`, qui porte les hauts faits qu'aucune preuve ne date. Une borne `0..11` en dur les ferait sortir de l'agrégat, donc du score et de l'onglet.
 
 ---
 

@@ -14,6 +14,12 @@ use Mockery\MockInterface;
 
 beforeEach(function (): void {
     Sleep::fake();
+    $this->evidenceDirectory = useTestExpansionEvidence();
+    writeTestEvidence($this->evidenceDirectory, []);
+});
+
+afterEach(function (): void {
+    removeDirectory($this->evidenceDirectory);
 });
 
 test('it imports quests from API', function (): void {
@@ -44,16 +50,12 @@ test('it imports quests from API', function (): void {
             ],
         ]))));
 
-    $areaExpansionMap = [10 => 0, 20 => 1];
-
     $questImporter = resolve(QuestImporter::class);
-    $questImporter->import($areaExpansionMap);
+    $questImporter->import();
 
     expect(WowQuest::query()->count())->toBe(3);
     expect(WowQuest::query()->find(100)->name_fr)->toBe('Quete de Durotar');
-    expect(WowQuest::query()->find(100)->expansion_id)->toBe(0);
     expect(WowQuest::query()->find(100)->zone_name)->toBe('Durotar');
-    expect(WowQuest::query()->find(101)->expansion_id)->toBe(1);
     expect(WowQuest::query()->find(101)->zone_name)->toBe('Nagrand');
     expect(WowQuest::query()->find(102)->zone_name)->toBe('Nagrand');
 });
@@ -67,7 +69,7 @@ test('it returns early when API fails', function (): void {
         ->andThrow(new Exception('API error: 500 Internal Server Error'));
 
     $questImporter = resolve(QuestImporter::class);
-    $questImporter->import([]);
+    $questImporter->import();
 
     expect(WowQuest::query()->count())->toBe(0);
 });
@@ -165,46 +167,54 @@ function questWritesDuring(callable $callback): int
 
 test('a second pass over unchanged quests writes nothing', function (): void {
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    $writes = questWritesDuring(fn () => resolve(QuestImporter::class)->import([10 => 0]));
+    $writes = questWritesDuring(fn () => resolve(QuestImporter::class)->import());
 
     expect($writes)->toBe(0);
 });
 
+test('a quest listed twice by Blizzard is written once, as last listed', function (): void {
+    questApiReturning([['id' => 100, 'name' => 'Premier nom'], ['id' => 100, 'name' => 'Second nom']]);
+
+    resolve(QuestImporter::class)->import();
+
+    expect(WowQuest::query()->pluck('name_fr', 'id')->all())->toBe([100 => 'Second nom']);
+});
+
 test('a quest whose name changed upstream is rewritten', function (): void {
     questApiReturning([['id' => 100, 'name' => 'Ancien nom']]);
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     questApiReturning([['id' => 100, 'name' => 'Nouveau nom']]);
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     expect(WowQuest::query()->find(100)->name_fr)->toBe('Nouveau nom');
 });
 
 test('a faction resolved by the mirror tagger survives the next import', function (): void {
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     // Ce que fait tagMirrorQuestFactions : il écrit une faction que les cartes de
     // référence ne portent pas, déduite des récompenses de réputation.
     WowQuest::query()->where('id', 100)->update(['faction' => 'Alliance']);
 
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     expect(WowQuest::query()->find(100)->faction)->toBe('Alliance');
 });
 
 test('a faction carried by the reference maps still wins over the stored one', function (): void {
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     WowQuest::query()->where('id', 100)->update(['faction' => 'Alliance']);
 
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    resolve(QuestImporter::class)->import([10 => 0], questFactionMap: [100 => 'Horde']);
+    resolve(QuestImporter::class)->import(questFactionMap: [100 => 'Horde']);
 
     expect(WowQuest::query()->find(100)->faction)->toBe('Horde');
 });
@@ -216,7 +226,7 @@ test('a quest carrying an internal Blizzard name is not imported', function (): 
         ['id' => 102, 'name' => 'Le héraut <NYI>'],
     ]);
 
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     expect(WowQuest::query()->pluck('name_fr')->all())->toBe(['Test de courage']);
 });
@@ -228,7 +238,7 @@ test('a stored quest carrying an internal Blizzard name is removed on the next i
         ['id' => 101, 'name' => '[PÉRIMÉ]Semez votre graine'],
     ]);
 
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
 
     expect(WowQuest::query()->pluck('id')->all())->toBe([100]);
 });
@@ -390,11 +400,11 @@ test('a judged pair that a forced pass resolves gets its factions and loses its 
 
 test('the verdict of a judged quest survives the next import untouched', function (): void {
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    resolve(QuestImporter::class)->import([10 => 0]);
+    resolve(QuestImporter::class)->import();
     WowQuest::query()->where('id', 100)->update(['mirror_unresolved_at' => '2026-10-01 08:00:00']);
 
     questApiReturning([['id' => 100, 'name' => 'Quete de Durotar']]);
-    $writes = questWritesDuring(fn () => resolve(QuestImporter::class)->import([10 => 0]));
+    $writes = questWritesDuring(fn () => resolve(QuestImporter::class)->import());
 
     expect($writes)->toBe(0)
         ->and(mirrorVerdict(100))->toBe('2026-10-01 08:00:00');
@@ -419,7 +429,7 @@ test('it stores the english names of the quests and of their zone', function ():
             'quests' => [['id' => 100, 'name' => 'Quête de Durotar']],
         ]))));
 
-    resolve(QuestImporter::class)->import([]);
+    resolve(QuestImporter::class)->import();
 
     $wowQuest = WowQuest::query()->findOrFail(100);
 
@@ -446,7 +456,7 @@ test('it keeps the english names a quest already had when the english detail fai
             'quests' => [['id' => 100, 'name' => 'Quête de Durotar']],
         ]))));
 
-    resolve(QuestImporter::class)->import([]);
+    resolve(QuestImporter::class)->import();
 
     expect(WowQuest::query()->findOrFail(100)->name_en)->toBe('Durotar Quest')
         ->and(WowQuest::query()->findOrFail(100)->zone_name_en)->toBe('Durotar (EN)');

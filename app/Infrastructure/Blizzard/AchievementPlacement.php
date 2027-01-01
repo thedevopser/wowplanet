@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Blizzard;
 
 /**
- * Le rangement d'un haut fait : sa catégorie racine et son extension.
+ * Le rangement d'un haut fait : sa catégorie racine.
  */
 final readonly class AchievementPlacement
 {
@@ -14,6 +14,5 @@ final readonly class AchievementPlacement
         public string $name,
         public string $categoryName,
         public int $categoryId,
-        public int $expansionId,
     ) {}
 }

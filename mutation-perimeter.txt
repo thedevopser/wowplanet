@@ -155,10 +155,11 @@ app/Application/Expansion/ClassifiedElement.php
 app/Application/Expansion/DraenorLegionAnswer.php
 app/Application/Expansion/ExpansionSampleDraw.php
 
-# Applying a reclassification: which rule and which origin each type gets, what has to hold before
-# anything is written or undone, that no active element is lost on the way, and whether the last
-# report still describes the catalogue.
+# Applying the rule: which origin each type gets, which elements an import classifies and which
+# it keeps, what has to hold before a reclassification is written or undone, that no active
+# element is lost on the way, and whether the last report still describes the catalogue.
 app/Application/Expansion/ElementClassifier.php
+app/Application/Expansion/ImportExpansionPolicy.php
 app/Application/Expansion/ReclassificationGate.php
 app/Application/Expansion/ReclassificationState.php
 app/Application/Expansion/ExpansionReclassifier.php

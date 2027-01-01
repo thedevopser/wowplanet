@@ -30,7 +30,6 @@ beforeEach(function (): void {
     $this->referenceMapsMock = $this->mock(ReferenceMaps::class);
     $this->factionReferenceMock = $this->mock(FactionReference::class);
 
-    $this->referenceMapsMock->shouldReceive('questExpansions')->andReturn([])->byDefault();
     $this->referenceMapsMock->shouldReceive('questFactions')->andReturn([])->byDefault();
     $this->referenceMapsMock->shouldReceive('zoneFactions')->andReturn([])->byDefault();
     $this->referenceMapsMock->shouldReceive('recipeFactions')->andReturn([])->byDefault();
@@ -75,11 +74,10 @@ test('a stage reports the API calls it consumed', function (): void {
     expect(runStage(ImportStage::Pets)->apiCalls)->toBe(12);
 });
 
-test('the quest stage feeds the importer with the reference maps', function (): void {
-    $this->referenceMapsMock->shouldReceive('questExpansions')->once()->andReturn([1 => 9]);
-    $this->importerMock->shouldReceive('importQuests')
-        ->once()
-        ->withArgs(fn (array $areas, array $questExpansions): bool => $questExpansions === [1 => 9]);
+test('the quest stage feeds the importer with the faction maps', function (): void {
+    $this->referenceMapsMock->shouldReceive('questFactions')->once()->andReturn([1 => 'Alliance']);
+    $this->referenceMapsMock->shouldReceive('zoneFactions')->once()->andReturn([10 => 'Horde']);
+    $this->importerMock->shouldReceive('importQuests')->once()->with([1 => 'Alliance'], [10 => 'Horde']);
     $this->importerMock->shouldReceive('tagMirrorQuestFactions')->once();
 
     expect(runStage(ImportStage::Quests)->status)->toBe(ImportStepStatus::Completed);
