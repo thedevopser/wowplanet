@@ -176,6 +176,8 @@ Ce sont les tests qui protègent ces valeurs, pas la mutation : `ScoreCalculator
 
 Le `true` d'un `match (true)` est parfois compté comme un mutant non couvert, alors que les tests vérifient chaque branche : c'est le cas dans `CharacterSheetGate` et `ReturnsObjective`. Il se justifie par écrit et ne demande pas de test supplémentaire, une fois vérifié que chaque branche a le sien.
 
+Retirer un `array_values` donne un mutant équivalent quand les clés ne sont lues nulle part, comme dans `ClientDating` et `ExpansionReportTotals::ofType()`, ou quand le tableau est aussitôt décomposé par `...`, qui renumérote les clés entières. Il ne l'est pas si le tableau part en JSON : des clés non consécutives y changent la liste en objet, et il faut alors un test sur un tableau à trous.
+
 ---
 
 ## La suite en parallèle
