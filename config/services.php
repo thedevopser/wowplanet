@@ -43,6 +43,12 @@ return [
         'timeout' => (int) env('WAGO_TIMEOUT', 120),
     ],
 
+    'att' => [
+        'api_url' => 'https://api.github.com/repos/ATTWoWAddon/AllTheThings',
+        'raw_url' => 'https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings',
+        'timeout' => 120,
+    ],
+
     // L'export qui suit un arbitrage réécrit l'instantané du dépôt. En production ce fichier
     // vit dans l'image et ne peut pas être commité : il y reste la version commitée.
     'taxonomy' => [

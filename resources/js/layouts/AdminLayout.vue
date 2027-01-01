@@ -37,6 +37,7 @@ const sections = [
     { path: '/admin/history', label: 'Historique' },
     { path: '/admin/reference', label: 'Socle de référence' },
     { path: '/admin/taxonomy', label: 'Taxonomie' },
+    { path: '/admin/expansions', label: 'Extensions' },
     { path: '/admin/health', label: 'Santé' },
     { path: '/admin/tools', label: 'Outils' },
 ];

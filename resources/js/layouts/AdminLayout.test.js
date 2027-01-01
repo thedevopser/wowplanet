@@ -21,12 +21,12 @@ const activeLink = wrapper => wrapper.findAll('a').find(a => a.attributes('aria-
 beforeEach(() => vi.clearAllMocks());
 
 describe('AdminLayout', () => {
-    it('links to the eight sections of the panel', async () => {
+    it('links to the nine sections of the panel', async () => {
         const wrapper = await mountLayout();
 
         const targets = wrapper.findAll('nav a').map(a => a.attributes('href'));
 
-        expect(targets).toEqual(['/admin', '/admin/returns', '/admin/imports', '/admin/history', '/admin/reference', '/admin/taxonomy', '/admin/health', '/admin/tools']);
+        expect(targets).toEqual(['/admin', '/admin/returns', '/admin/imports', '/admin/history', '/admin/reference', '/admin/taxonomy', '/admin/expansions', '/admin/health', '/admin/tools']);
     });
 
     it('renders the page inside the layout', async () => {
@@ -43,6 +43,7 @@ describe('AdminLayout', () => {
         ['/admin/history/job-1', 'Historique'],
         ['/admin/reference', 'Socle de référence'],
         ['/admin/taxonomy', 'Taxonomie'],
+        ['/admin/expansions', 'Extensions'],
         ['/admin/health', 'Santé'],
         ['/admin/tools', 'Outils'],
     ])('marks the tab of %s as the current one', async (url, label) => {

@@ -123,6 +123,18 @@ La sortie rend, par collection, le nombre d'entrées à arbitrer sur le total du
 
 ---
 
+## `app:expansion-evidence-build`
+
+Construit les preuves d'extension des six types depuis les anciens clients de Blizzard et AllTheThings (ATT).
+
+**Signature** : `app:expansion-evidence-build`, **Classe** : `ExpansionEvidenceBuildCommand`
+
+La commande lit `database/data/expansion-evidence/manifest.json`, télécharge les tables de chaque client listé sur wago.tools et les fichiers d'ATT au commit épinglé sur GitHub, puis réécrit `blizzard/` et `att/`, licence d'ATT comprise. Elle ne lit ni la base ni le catalogue : le même manifeste rend les mêmes fichiers, à l'octet près, sur n'importe quelle machine. Un téléchargement refusé, une table vide ou une extension absente du manifeste l'arrête, et les fichiers précédents restent en place.
+
+Elle se lance à la main, à la sortie d'une extension ou d'une nouvelle version de client : ajouter la version au manifeste, ou changer le commit d'ATT, relancer, relire le diff, puis commiter le manifeste et les preuves.
+
+---
+
 ## `coverage:crap`
 
 Liste les méthodes dont le CRAP dépasse un seuil, lues dans un rapport clover de PHPUnit.

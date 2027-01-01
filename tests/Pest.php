@@ -3,6 +3,7 @@
 use App\Application\Player\AccountRoster;
 use App\Application\Player\RosterCharacter;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
+use App\Infrastructure\Expansion\ExpansionEvidenceStore;
 use App\Infrastructure\Reference\ReferenceCatalog;
 use App\Infrastructure\Taxonomy\CollectionTaxonomySnapshot;
 use App\Infrastructure\Taxonomy\TaxonomyEntry;
@@ -144,6 +145,50 @@ function seedCollectionTaxonomy(): void
 function archiveSuccessfulImport(string $finishedAt = '2026-10-11 22:00:00'): void
 {
     ImportHistoryEntry::factory()->create(['status' => 'completed', 'finished_at' => $finishedAt]);
+}
+
+/**
+ * Points the evidence store to a directory of the test: the evidence of the repository is
+ * versioned, and no test may write it. The caller removes the directory.
+ */
+function useTestExpansionEvidence(): string
+{
+    $directory = testTempPath('expansion-evidence');
+    mkdir($directory.'/blizzard', 0o777, true);
+    mkdir($directory.'/att', 0o777);
+    app()->bind(ExpansionEvidenceStore::class, fn (): ExpansionEvidenceStore => new ExpansionEvidenceStore($directory));
+
+    return $directory;
+}
+
+/**
+ * Writes the evidence files of the test. A report needs them all: the ones not given hold a
+ * single element no test creates.
+ *
+ * @param  array<string, string>  $lines  Lines after the header, by file of Blizzard
+ * @param  array<string, string>  $attLines  Lines after the header, by type
+ * @return array<string, string> Contents of every file, in the order of their path
+ */
+function writeTestEvidence(string $directory, array $lines, array $attLines = []): array
+{
+    $types = ['achievement', 'appearance', 'mount', 'pet', 'quest', 'recipe'];
+    $defaults = [
+        ...array_fill_keys($types, "999999,0,client,1.14.4.51829\n"),
+        'recipe_tier' => "999999,2437,0\n",
+    ];
+    $files = [];
+
+    foreach (array_replace(array_fill_keys($types, "999999,10001,Zones\n"), $attLines) as $type => $content) {
+        $files['att/'.$type] = "id,patch,filing\n".$content;
+        file_put_contents(sprintf('%s/att/%s.csv', $directory, $type), $files['att/'.$type]);
+    }
+
+    foreach (array_replace($defaults, $lines) as $file => $content) {
+        $files[$file] = ($file === 'recipe_tier' ? "id,tier_id,expansion\n" : "id,expansion,method,version\n").$content;
+        file_put_contents(sprintf('%s/blizzard/%s.csv', $directory, $file), $files[$file]);
+    }
+
+    return $files;
 }
 
 function useRedisQueue(): void

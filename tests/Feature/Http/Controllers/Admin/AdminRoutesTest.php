@@ -15,6 +15,7 @@ dataset('admin pages', [
     'health' => ['/admin/health'],
     'history' => ['/admin/history'],
     'taxonomy' => ['/admin/taxonomy'],
+    'expansions' => ['/admin/expansions'],
     'tools' => ['/admin/tools'],
 ]);
 

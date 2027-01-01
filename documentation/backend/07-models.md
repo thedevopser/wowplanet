@@ -381,3 +381,17 @@ C'est notre donnée, pas celle de l'API, qui n'expose qu'un vocabulaire de onze 
 Une ligne dont la catégorie est nulle est une entrée rangée nulle part **en connaissance de cause** ; l'absence de ligne est une entrée à arbitrer, que `app:collection-taxonomy-report` liste. Ne pas confondre les deux.
 
 Le nom échappe au préfixe `wow_ref_` pour la même raison que `wow_reference_downloads` : aucun balayage des tables de référence DB2 ne doit pouvoir vider la curation.
+
+---
+
+## `ExpansionReport`
+
+Table `expansion_reports`. Un rapport des extensions, calculé une fois et jamais modifié : sa date et `evidence_fingerprint`, l'empreinte des preuves dont il vient. Les rapports précédents restent en base, la page affiche le dernier. Supprimer un rapport supprime ses comptes et ses éléments.
+
+## `ExpansionReportCount`
+
+Table `expansion_report_counts`. Nombre d'éléments d'un rapport par type, extension actuelle, extension proposée et source. Tous les totaux de la page en viennent, éléments inchangés compris.
+
+## `ExpansionReportItem`
+
+Table `expansion_report_items`. Un élément à lire un par un, avec son nom et sa preuve au moment du rapport : déplacé, invalide, non classé, daté différemment par les deux sources (`is_disagreement`), haut fait que Blizzard laisse entre Draenor et Legion, recette arrivée hors de son palier, ou élément tiré pour l'échantillon (`in_sample`). Pour une recette, `tier_id` est son palier et `blizzard_expansion` l'extension de son arrivée dans le jeu. `att_patch` est le patch donné par ATT, dont `attExpansion()` tire l'extension.

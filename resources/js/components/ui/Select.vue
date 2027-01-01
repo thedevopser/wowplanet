@@ -1,11 +1,11 @@
 <template>
-    <div class="flex flex-wrap items-center gap-2">
-        <SelectRoot v-model="model">
+    <div class="flex max-w-full flex-wrap items-center gap-2">
+        <SelectRoot v-model="model" :disabled="disabled">
             <label :id="labelId" class="text-sm font-medium text-muted">{{ label }}</label>
             <SelectTrigger
                 :aria-labelledby="labelId"
-                class="inline-flex h-11 min-w-64 items-center justify-between gap-3 rounded-ui-md border border-strong bg-surface px-3 text-sm text-default
-                    transition-colors duration-fast hover:bg-surface-raised
+                class="inline-flex h-11 min-w-64 max-w-full items-center justify-between gap-3 rounded-ui-md border border-strong bg-surface px-3 text-sm text-default
+                    transition-colors duration-fast hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-50
                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
                 <span class="flex min-w-0 items-baseline gap-2">
@@ -78,6 +78,7 @@ import Icon from './Icon.vue';
 const props = defineProps({
     label: { type: String, required: true },
     options: { type: Array, required: true, validator: (options) => options.every(isValidOption) },
+    disabled: { type: Boolean, default: false },
 });
 
 const model = defineModel({ type: String, required: true });

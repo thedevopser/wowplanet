@@ -74,3 +74,23 @@ test('it exposes a French ordinal label for every expansion', function (): void 
         ->and(new ExpansionId(ExpansionId::THE_WAR_WITHIN)->toOrdinal())->toBe('la 10e extension')
         ->and(new ExpansionId(ExpansionId::MIDNIGHT)->toOrdinal())->toBe('la 11e extension');
 });
+
+test('it tells an expansion that exists from a raw value', function (int $value, bool $exists): void {
+    expect(ExpansionId::exists($value))->toBe($exists);
+})->with([
+    'the first' => [0, true],
+    'the last' => [11, true],
+    'the unclassified bucket' => [99, true],
+    'negative' => [-3, false],
+    'yet to come' => [12, false],
+]);
+
+test('the unclassified bucket is no expansion of the game', function (int $value, bool $released): void {
+    expect(ExpansionId::isReleased($value))->toBe($released);
+})->with([
+    'the first' => [0, true],
+    'the last' => [11, true],
+    'the unclassified bucket' => [99, false],
+    'negative' => [-3, false],
+    'yet to come' => [12, false],
+]);

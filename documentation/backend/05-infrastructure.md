@@ -575,6 +575,27 @@ Un libellé vide est un rangement nul et non une chaîne vide : c'est la distinc
 
 ---
 
+## Preuves d'extension (`app/Infrastructure/Expansion/`)
+
+Les preuves vivent dans `database/data/expansion-evidence/`, versionnées. `manifest.json` épingle les versions de clients, listes `retail` et `classic` séparées, et le commit d'AllTheThings (ATT) sous `att`. `blizzard/` contient un fichier par type (`quest`, `achievement`, `appearance`, `mount`, `pet`, `recipe`), une ligne par élément : identifiant, extension, méthode, version. `blizzard/recipe_tier.csv` donne le palier de chaque recette et son extension. `att/` contient l'instantané réduit d'ATT, un fichier par type lui aussi : identifiant du catalogue, plus ancien patch, vide si ATT connaît l'élément sans le dater, et noms des fichiers d'ATT où il est rangé. Aucun texte d'ATT n'est repris, et sa licence MIT accompagne l'instantané. Le site ne lit que ces fichiers ; seule la commande `app:expansion-evidence-build` va sur le réseau.
+
+- `ExpansionEvidenceStore` lit le manifeste et les preuves (`load()`), et les remplace (`write()`) une fois tous les brouillons écrits : une écriture qui échoue laisse les anciens intacts.
+- `CatalogueEvidence` : les preuves de Blizzard et d'ATT pour les six types, et les paliers des recettes.
+- `LoadedEvidence` : les preuves lues et l'empreinte de ce qui a été lu. `EvidenceFingerprint` calcule cette empreinte, un SHA-256 des fichiers dans l'ordre de leurs chemins, qui rattache un rapport à ses preuves.
+- `BlizzardEvidenceFile`, `RecipeTierFile` et `AttEvidenceFile` : le format des fichiers, dont `EvidenceLines` porte la partie commune. À la lecture, chaque ligne est reconstruite depuis sa méthode et sa version puis comparée : une extension qui contredit sa version, un identifiant en double ou en désordre, une fin de fichier coupée sont refusés. Un palier d'extension inconnue, lui, est lu tel quel : le rapport montre la recette, le fichier n'est pas en faute.
+- `ClientManifest` : les versions de clients du manifeste, chacune complète, et le commit d'ATT, entier lui aussi : une branche ou un tag peut bouger.
+- `CatalogueEvidenceBuilder` reconstruit l'ensemble, avec un constructeur par source.
+- `BlizzardEvidenceBuilder` télécharge les tables de chaque client et les confie à `ClientDating`. Les liens d'un élément vers son sort, ses objets, sa catégorie ou son palier viennent du client Retail le plus récent.
+- `AttEvidenceBuilder` réduit ATT aux preuves du catalogue. ATT désigne une recette ou une monture par son sort et une apparence par l'objet qui la donne : les tables du client Retail le plus récent rendent l'identifiant du catalogue.
+- `AttClient` lit les fichiers de `db/Standard/Categories` d'ATT sur GitHub, au commit épinglé, sauf `ReferenceDB.lua` qui n'est fait que de textes.
+- `AttCategory` lit l'un de ces fichiers Lua. Un élément prend son propre patch (`awp`), sinon celui de son plus proche parent qui en porte un. Chaque fichier déclare ses alias en tête : `AttConstructor` énumère les fonctions d'ATT qui construisent un élément du catalogue. Un fichier coupé, sans alias ou d'un patch impossible est refusé.
+- `ClientTable` lit une table par le nom de ses colonnes, et refuse une table vide ou une valeur qui n'est pas un nombre.
+- `AchievementCategoryExpansions` donne l'extension de chaque catégorie de hauts faits, d'après son nom ou celui de son plus proche ancêtre qui en porte une.
+
+`UnreadableEvidenceException` nomme le fichier de preuves refusé et sa raison. `InvalidManifestException` dit ce qui manque au manifeste.
+
+---
+
 ## Mappings (`app/Infrastructure/Mappings/`)
 
 ### `FrozenAreaExpansionMap`
@@ -759,7 +780,7 @@ Le disque porte `throw` (`config/filesystems.php`), contrairement au disque `loc
 
 ### `WagoClient`
 
-Frontière wago.tools. `liveBuild()` lit la version LIVE sur `/api/builds`, `fetch()` télécharge une table sur `/db2/{table}/csv`. Le produit est épinglé sur `wow` dans les deux cas : sans lui, wago sert son dernier build tous produits confondus, souvent un PTR dont la localisation française est incomplète.
+Frontière wago.tools. `liveBuild()` lit la version LIVE sur `/api/builds`, `fetch()` télécharge une table sur `/db2/{table}/csv`. Le produit est épinglé sur `wow` dans les deux cas : sans lui, wago sert son dernier build tous produits confondus, souvent un PTR dont la localisation française est incomplète. `fetchArchive()` télécharge une table d'un ancien client, désigné par sa version complète et sans produit : les clients Classic n'appartiennent pas à `wow`, et la version suffit à les désigner.
 
 ### `RaceMask`
 
@@ -833,8 +854,8 @@ Toutes descendent de `ReferenceSyncException`, ce qui permet à la commande de r
 | Exception | Levée quand |
 |---|---|
 | `BuildUnavailableException` | wago ne rend pas de version pour le produit configuré. |
-| `DownloadFailedException` | Téléchargement refusé, ou corps vide. |
-| `MalformedSourceException` | Fichier servi sans ligne d'en-tête. |
+| `DownloadFailedException` | Téléchargement refusé, corps vide, version de client que wago n'a pas archivée, ou fichier d'ATT absent du commit épinglé. |
+| `MalformedSourceException` | Fichier servi sans ligne d'en-tête, sans ligne de données, ou avec un identifiant ou une valeur qui n'est pas un nombre ; fichier d'ATT illisible. |
 | `MissingColumnException` | Une colonne déclarée a disparu de la source. |
 | `TruncatedSourceException` | Volumétrie effondrée sous la moitié du dernier chargement. |
 | `UnknownTableException` | `--table` désigne une table absente du catalogue. |
