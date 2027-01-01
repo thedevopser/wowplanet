@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountDataController;
 use App\Http\Controllers\AccountTaleboundController;
 use App\Http\Controllers\AccountTodoController;
 use App\Http\Controllers\AccountWeekController;
+use App\Http\Controllers\Admin\ExpansionReclassificationsController;
 use App\Http\Controllers\Admin\ExpansionsController;
 use App\Http\Controllers\Admin\HealthController;
 use App\Http\Controllers\AdminController;
@@ -70,6 +71,7 @@ Route::middleware(['throttle:admin', 'admin'])->prefix('admin')->group(function 
     Route::post('/taxonomy/load', [AdminController::class, 'loadTaxonomySnapshot']);
     Route::get('/taxonomy/snapshot', [AdminController::class, 'downloadTaxonomySnapshot']);
     Route::post('/expansion-reports', [ExpansionsController::class, 'produce']);
+    Route::post('/expansion-reclassifications', [ExpansionReclassificationsController::class, 'apply']);
     Route::get('/health/queue', [HealthController::class, 'queue']);
     Route::post('/failed-jobs/{uuid}/retry', [AdminController::class, 'retryFailedJob']);
     Route::delete('/failed-jobs/{uuid}', [AdminController::class, 'forgetFailedJob']);

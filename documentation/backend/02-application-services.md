@@ -369,7 +369,9 @@ Ce qu'il reste à faire à chaque personnage avant la remise à zéro, pour la p
 
 ## Le rapport des extensions (`app/Application/Expansion/`)
 
-Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actuelle de chaque élément actif et celle que les preuves versionnées proposent. Produire un rapport n'écrit rien dans les tables du catalogue.
+Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actuelle de chaque élément actif et celle que les preuves versionnées proposent. Produire un rapport n'écrit rien dans les tables du catalogue, c'est le reclassement qui l'applique.
+
+**`ElementClassifier`** est la seule porte d'entrée de la règle de classement : il reçoit un type, un identifiant et les preuves chargées, appelle la méthode d'`ExpansionClassifier` propre au type et rend une `Classification`, l'extension avec son `ElementOrigin`. Le rapport et le reclassement y passent tous les deux. Aucun autre code n'appelle `ExpansionClassifier` ni ne construit une origine.
 
 **`ExpansionReportProducer`** lit les preuves, classe les éléments d'`ActiveCatalogue` et enregistre le rapport. Un import en cours lève `ImportAlreadyRunningException`, un fichier de preuves absent ou mal formé lève `UnreadableEvidenceException`, et rien n'est écrit dans ces deux cas. La lecture du catalogue et l'écriture du rapport tiennent dans une seule transaction en `REPEATABLE READ` : le rapport décrit un seul état du catalogue, et il existe en entier ou pas du tout. La trace « qui a produit quoi » part dans `AdminAudit` après l'enregistrement. Seuls les éléments à lire un par un ont une ligne à eux ; les autres sont comptés. C'est `ClassifiedElement`, un élément avec ses preuves, son palier et l'extension proposée, qui le décide : déplacés, invalides, non classés, en désaccord, hauts faits que Blizzard laisse entre Draenor et Legion et que le site ne classe pas, recettes arrivées avec une autre extension que celle de leur palier.
 
@@ -385,9 +387,17 @@ Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actue
 
 **`ReportItems`** met les éléments en forme pour ces listes, par page de 50, triés par type, dans l'ordre de la synthèse, puis par identifiant. **`WowheadReferences`** donne à chaque élément listé l'identifiant de sa page Wowhead, lu dans le catalogue du jour : objet d'une apparence, sort d'une monture ou d'une recette, créature d'une mascotte.
 
-**`ExpansionReportTotals`** additionne tous les totaux de la page à partir des `ReportCount`, les comptes par type, extension actuelle, extension proposée et source : par type et pour la base entière, par extension avant et après, et les six plus gros déplacements. `missingTypes()` nomme les types qu'un rapport ne contient pas, parce qu'il est plus ancien qu'eux ou que le catalogue n'en avait alors aucun d'actif.
+**`ExpansionReportTotals`** additionne tous les totaux de la page à partir des `ReportCount`, les comptes par type, extension actuelle, extension proposée et source : par type et pour la base entière, par extension avant et après, et les six plus gros déplacements. `changed` compte les éléments dont l'extension serait différente : un élément déjà non classé qui le reste est de nature « non classé » sans changer pour autant. `missingTypes()` nomme les types qu'un rapport ne contient pas, parce qu'il est plus ancien qu'eux ou que le catalogue n'en avait alors aucun d'actif.
 
 **`ChangesFilter`** retient les filtres de l'adresse que la page propose vraiment. Une valeur inconnue est ignorée, un ancien lien ouvre donc toujours la liste. `ListedNature` énumère ce que la liste montre ; `off_tier`, les recettes arrivées hors de leur palier, impose le type recette.
+
+### Le reclassement
+
+**`ExpansionReclassifier`** donne à chaque quête, haut fait et recette actif l'extension que le rapport propose, avec son origine. Les éléments inactifs et les trois autres types ne sont pas touchés. Les preuves sont lues une seule fois : l'empreinte contrôlée est celle des preuves appliquées. Tout le reste tient dans une transaction, qui verrouille les trois tables avant de lire quoi que ce soit : le site continue de les lire, un import qui démarre attend. Si le nombre d'éléments actifs d'un type diffère à la fin, `ActiveCatalogueChangedException` annule tout. Un reclassement qui ne changerait ni extension ni origine n'écrit rien et garde le précédent. La trace « qui a appliqué quoi » part dans `AdminAudit` après la validation, puis les compteurs de la barre latérale et le plan de site de la base sont vidés.
+
+**`ReclassificationGate`** porte les conditions : aucun import en cours, des preuves lisibles, et un dernier rapport fait de ces mêmes preuves. Un refus lève `ReclassificationRefusedException`, dont `ReclassificationRefusal` énumère les motifs. S'y ajoute `busy`, quand les tables restent occupées plus de 5 secondes. **`ReclassificationState`** passe les mêmes contrôles pour que la page annonce le refus avant le clic, et rend le dernier reclassement.
+
+**`ReclassifiedCatalogue`** lit et écrit les trois tables. Il passe à côté d'Eloquent, qui daterait les lignes : `updated_at` ne date que les écritures d'import, sur lesquelles `RowTallyCounter` compte. Avant d'écrire, il copie l'extension et l'origine de chaque élément modifié dans `expansion_restore_points`, à la place du point de retour précédent.
 
 ## La santé vue du panneau (`app/Application/Health/`)
 

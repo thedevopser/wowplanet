@@ -35,6 +35,8 @@ use Spatie\Sitemap\Sitemap;
  */
 class DatabaseSeoService
 {
+    private const string SITEMAP_CACHE_KEY = 'sitemap_database_xml';
+
     public function __construct(
         private readonly LocalizedUrls $localizedUrls,
         private readonly CatalogCategoryLabeler $catalogCategoryLabeler,
@@ -511,7 +513,7 @@ class DatabaseSeoService
     public function generateSitemap(): string
     {
         /** @var string $xml */
-        $xml = Cache::remember('sitemap_database_xml', 86400, function (): string {
+        $xml = Cache::remember(self::SITEMAP_CACHE_KEY, 86400, function (): string {
             $sitemap = Sitemap::create();
             $lastImport = $this->lastSuccessfulImport->latestOrFail();
 
@@ -525,6 +527,15 @@ class DatabaseSeoService
         });
 
         return $xml;
+    }
+
+    /**
+     * A reclassification fills and empties the pages of an expansion outside of any import: the
+     * sitemap must not announce the old ones for the rest of the day.
+     */
+    public function forgetSitemap(): void
+    {
+        Cache::forget(self::SITEMAP_CACHE_KEY);
     }
 
     /**

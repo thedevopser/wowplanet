@@ -6,7 +6,6 @@ namespace App\Application\Expansion;
 
 use App\Application\Import\CurrentImport;
 use App\Application\Import\ImportAlreadyRunningException;
-use App\Domain\Services\ExpansionClassifier;
 use App\Domain\ValueObjects\ClassifiedType;
 use App\Infrastructure\Expansion\CatalogueEvidence;
 use App\Infrastructure\Expansion\Exceptions\UnreadableEvidenceException;
@@ -34,7 +33,7 @@ final readonly class ExpansionReportProducer
         private CurrentImport $currentImport,
         private ExpansionEvidenceStore $expansionEvidenceStore,
         private ActiveCatalogue $activeCatalogue,
-        private ExpansionClassifier $expansionClassifier,
+        private ElementClassifier $elementClassifier,
         private AdminAudit $adminAudit,
         private Randomizer $randomizer,
     ) {}
@@ -107,21 +106,15 @@ final readonly class ExpansionReportProducer
 
     private function classify(CatalogueElement $catalogueElement, CatalogueEvidence $catalogueEvidence): ClassifiedElement
     {
-        $blizzard = $catalogueEvidence->blizzardOf($catalogueElement->type, $catalogueElement->id);
-        $att = $catalogueEvidence->attOf($catalogueElement->type, $catalogueElement->id);
-        $tier = $catalogueElement->type === ClassifiedType::Recipe ? $catalogueEvidence->recipeTiers[$catalogueElement->id] ?? null : null;
+        $classification = $this->elementClassifier->classify($catalogueElement->type, $catalogueElement->id, $catalogueEvidence);
 
         return new ClassifiedElement(
             $catalogueElement,
-            $blizzard,
-            $att,
-            $tier,
-            match ($catalogueElement->type) {
-                ClassifiedType::Achievement => $this->expansionClassifier->classifyAchievement($catalogueElement->id, $blizzard, $att),
-                ClassifiedType::Recipe => $this->expansionClassifier->classifyRecipe($tier, $blizzard, $att),
-                default => $this->expansionClassifier->classify($blizzard, $att),
-            },
-            $this->expansionClassifier->arrival($blizzard, $att),
+            $catalogueEvidence->blizzardOf($catalogueElement->type, $catalogueElement->id),
+            $catalogueEvidence->attOf($catalogueElement->type, $catalogueElement->id),
+            $catalogueElement->type === ClassifiedType::Recipe ? $catalogueEvidence->recipeTiers[$catalogueElement->id] ?? null : null,
+            $classification->verdict,
+            $classification->origin->arrival,
         );
     }
 

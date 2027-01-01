@@ -213,6 +213,10 @@ La seule règle de classement. `classify()` retient l'extension que prouve Blizz
 
 `classifyAchievement()` suit la même règle, sauf pour un haut fait dont la preuve est `silent_category` : ATT n'est alors retenu que si l'identifiant va dans le même sens. Une réponse Draenor ou Legion l'est toujours, une extension antérieure seulement pour un identifiant d'avant Draenor, une extension postérieure jamais, puisque le client de Legion porte déjà le haut fait. Sinon, `DraenorLegionOrder` décide et la source est `identifier_order` ; un identifiant d'avant Draenor reste non classé.
 
+### `ElementOrigin`
+
+Ce qui justifie l'extension d'un élément, tel que sa ligne le garde : la source (`blizzard`, `att`, `identifier_order`, `tier` ou `none`), la méthode, puis la version du client ou le patch d'ATT. Pour une recette, dont l'extension vient du palier, la méthode, la version et le patch datent l'arrivée dans le jeu, et `origin_tier_id` et `origin_arrival` s'y ajoutent, même quand le palier ne donne aucune extension. `columns()` rend les six colonnes `origin_*`.
+
 ### `DraenorLegionOrder`
 
 Place un haut fait en Draenor ou en Legion d'après son seul identifiant, Legion à partir de 10398. `precedesDraenor()` écarte les identifiants jusqu'à 8795, le dernier du client de Pandaria : l'ordre n'en dit rien. `ExpansionClassifier` dit quand cet ordre décide ; ailleurs, c'est un point de comparaison pour le mainteneur.

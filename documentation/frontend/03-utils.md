@@ -108,6 +108,12 @@ Libellés et adresses du rapport des extensions.
 
 ---
 
+## `expansionReclassification.js`
+
+Les messages du reclassement. `refusalNotice({ reason, file })` traduit le motif du serveur en titre, explication et ton. `failureNotice(error, isStateRead)` en fait autant d'une requête échouée ; sans motif connu, le résultat est inconnu, et le message le dit au lieu d'annoncer un échec.
+
+---
+
 ## `expansionSample.js`
 
 Le contrôle de l'échantillon, en fonctions pures.

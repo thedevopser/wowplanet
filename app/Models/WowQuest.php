@@ -21,6 +21,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $zone_name_en
  * @property string|null $faction
  * @property bool $is_active
+ * @property string|null $origin_source
+ * @property string|null $origin_method
+ * @property string|null $origin_version
+ * @property int|null $origin_patch
+ * @property int|null $origin_tier_id
+ * @property int|null $origin_arrival
  * @property Carbon|null $mirror_unresolved_at
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static> query()

@@ -581,6 +581,7 @@ Les preuves vivent dans `database/data/expansion-evidence/`, versionnées. `mani
 
 - `ExpansionEvidenceStore` lit le manifeste et les preuves (`load()`), et les remplace (`write()`) une fois tous les brouillons écrits : une écriture qui échoue laisse les anciens intacts.
 - `CatalogueEvidence` : les preuves de Blizzard et d'ATT pour les six types, et les paliers des recettes.
+- `OriginColumns` : les six colonnes d'origine, définies une fois pour toutes les tables qui les portent.
 - `LoadedEvidence` : les preuves lues et l'empreinte de ce qui a été lu. `EvidenceFingerprint` calcule cette empreinte, un SHA-256 des fichiers dans l'ordre de leurs chemins, qui rattache un rapport à ses preuves.
 - `BlizzardEvidenceFile`, `RecipeTierFile` et `AttEvidenceFile` : le format des fichiers, dont `EvidenceLines` porte la partie commune. À la lecture, chaque ligne est reconstruite depuis sa méthode et sa version puis comparée : une extension qui contredit sa version, un identifiant en double ou en désordre, une fin de fichier coupée sont refusés. Un palier d'extension inconnue, lui, est lu tel quel : le rapport montre la recette, le fichier n'est pas en faute.
 - `ClientManifest` : les versions de clients du manifeste, chacune complète, et le commit d'ATT, entier lui aussi : une branche ou un tag peut bouger.

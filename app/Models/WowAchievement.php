@@ -22,6 +22,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $points
  * @property string|null $faction
  * @property bool $is_active
+ * @property string|null $origin_source
+ * @property string|null $origin_method
+ * @property string|null $origin_version
+ * @property int|null $origin_patch
+ * @property int|null $origin_tier_id
+ * @property int|null $origin_arrival
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static> query()
  * @method static int count(string $columns = '*')

@@ -6,7 +6,7 @@ const visit = vi.fn();
 vi.mock('@inertiajs/vue3', () => ({
     Head: { name: 'Head', template: '<div><slot /></div>' },
     Link: { name: 'Link', props: ['href'], template: '<a :href="href"><slot /></a>' },
-    router: { visit: (...args) => visit(...args) },
+    router: { visit: (...args) => visit(...args), reload: vi.fn() },
     usePage: () => ({ props: {} }),
 }));
 
@@ -38,7 +38,10 @@ const base = () => ({
     disagreements: null,
     draenorLegion: null,
     sample: null,
+    reclassification: null,
 });
+
+const reclassification = (overrides = {}) => ({ refusal: null, importRunning: false, latest: null, canUndo: false, ...overrides });
 
 const figures = (overrides = {}) => ({
     active: 0, unchanged: 0, moved: 0, firstDated: 0, unclassified: 0, invalid: 0, proposedUnclassified: 0, ...overrides,
@@ -46,6 +49,7 @@ const figures = (overrides = {}) => ({
 
 const onSummary = () => ({
     ...base(),
+    reclassification: reclassification(),
     summary: {
         types: [
             { type: 'quest', ...figures({ active: 22148, unchanged: 14587, moved: 4037, unclassified: 3519, invalid: 5, proposedUnclassified: 3520 }) },
@@ -81,7 +85,13 @@ const onChanges = (overrides = {}) => ({
     },
 });
 
-const withoutReport = () => ({ ...base(), report: null, totals: null });
+const withoutReport = (overrides = {}) => ({
+    ...base(),
+    report: null,
+    totals: null,
+    reclassification: reclassification({ refusal: { reason: 'report_missing', file: null } }),
+    ...overrides,
+});
 
 const mountPage = (props = onSummary()) => mountWithPlugins(AdminExpansionsPage, { props });
 const produceButton = (wrapper) => wrapper.get('[data-action="produce"]');
@@ -146,7 +156,7 @@ describe('AdminExpansionsPage', () => {
     it('gives the date of the report and its evidence, and offers a new one', async () => {
         const wrapper = await mountPage();
 
-        expect(wrapper.get('h1').text()).toBe('Rapport des extensions');
+        expect(wrapper.get('h1').text()).toBe('Extensions');
         expect(wrapper.get('[data-role="produced"]').text()).toBe('Produit le 29/12/2026 à 18:40 · preuves 3f9a21c8');
         expect(produceButton(wrapper).text()).toBe('Produire un nouveau rapport');
     });
@@ -416,7 +426,23 @@ describe('AdminExpansionsPage', () => {
         expect(wrapper.text()).toContain('Aucun rapport produit');
         expect(wrapper.findAll('[data-action="produce"]')).toHaveLength(1);
         expect(produceButton(wrapper).text()).toBe('Produire le rapport');
-        expect(wrapper.findAll('[data-tile], [role="tab"]')).toHaveLength(0);
+        expect(wrapper.findAll('[data-tile]')).toHaveLength(0);
+    });
+
+    it.each(['summary', 'changes', 'disagreements', 'draenor-legion', 'sample'])('keeps the tabs without a report, each with the way to produce one: %s', async (view) => {
+        const wrapper = await mountPage(withoutReport({ view, ...(view === 'summary' ? {} : { reclassification: null }) }));
+
+        expect(wrapper.findAll('[role="tab"]')).toHaveLength(5);
+        expect(wrapper.get('[role="tabpanel"][data-state="active"]').text()).toContain('Aucun rapport produit');
+        expect(wrapper.findAll('[data-action="produce"]')).toHaveLength(1);
+        expect(wrapper.find('[data-action="reclassify"]').exists()).toBe(view === 'summary');
+    });
+
+    it('opens the summary with the reclassification', async () => {
+        const wrapper = await mountPage();
+
+        expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Reclassement', 'Par type', 'Par extension, avant et après']);
+        expect((await mountPage(onChanges())).text()).not.toContain('Appliquer le reclassement');
     });
 
     it('keeps the previous report readable while a new one is produced, then shows it on the same tab', async () => {
@@ -537,12 +563,21 @@ describe('AdminExpansionsPage', () => {
     it('says when a tab has nothing to show, without any action', async () => {
         const nothing = { items: [], total: 0 };
 
-        for (const props of [onDisagreements(nothing), onDraenorLegion({ ...nothing, counts: { same: 0, other: 0, neither: 0 } }), onSample({ type: 'pet', items: sampled.slice(0, 10) })]) {
+        for (const props of [onDisagreements(nothing), onDraenorLegion(nothing), onSample({ type: 'pet', items: sampled.slice(0, 10) })]) {
             const wrapper = await mountPage(props);
 
             expect(wrapper.text()).toContain('Aucun élément');
             expect(wrapper.findAll('tbody tr')).toHaveLength(0);
         }
+    });
+
+    it('says that no achievement is left between Draenor and Legion, and keeps the title alone', async () => {
+        const wrapper = await mountPage(onDraenorLegion({ items: [], total: 0, counts: { same: 0, other: 0, neither: 0 } }));
+        const panel = wrapper.get('[role="tabpanel"][data-state="active"]');
+
+        expect(panel.get('h2').text()).toBe('Draenor ou Légion ?');
+        expect(spaced(panel)).toBe('Draenor ou Légion ? Plus aucun haut fait à départager Cet onglet compare les hauts faits que le site laisse « non classés ». Le reclassement leur a donné une extension.');
+        expect(panel.findAll('[data-answer], [data-scope], [role="status"]')).toHaveLength(0);
     });
 
     it('says that an older report holds neither ATT nor a sample', async () => {

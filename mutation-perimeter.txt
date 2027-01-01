@@ -154,3 +154,9 @@ app/Application/Expansion/ChangesFilter.php
 app/Application/Expansion/ClassifiedElement.php
 app/Application/Expansion/DraenorLegionAnswer.php
 app/Application/Expansion/ExpansionSampleDraw.php
+
+# Applying a reclassification: which rule and which origin each type gets, what has to hold before
+# anything is written, and that no active element is lost on the way.
+app/Application/Expansion/ElementClassifier.php
+app/Application/Expansion/ReclassificationGate.php
+app/Application/Expansion/ExpansionReclassifier.php
