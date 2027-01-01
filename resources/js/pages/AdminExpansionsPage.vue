@@ -93,6 +93,9 @@
                     @answer="answer"
                 />
             </template>
+            <template #search>
+                <ExpansionOriginSearch v-if="originSearch" :address="originSearch" :expansion-names="expansionNames" />
+            </template>
         </Tabs>
 
         <Dialog v-model:open="isConfirming" title="Produire un nouveau rapport ?" :description="confirmation">
@@ -118,6 +121,7 @@ import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import axios from 'axios';
 import AdminPageHeader from '../components/admin/AdminPageHeader.vue';
+import ExpansionOriginSearch from '../components/admin/ExpansionOriginSearch.vue';
 import ExpansionReclassificationCard from '../components/admin/ExpansionReclassificationCard.vue';
 import ExpansionReportChanges from '../components/admin/ExpansionReportChanges.vue';
 import ExpansionReportDisagreements from '../components/admin/ExpansionReportDisagreements.vue';
@@ -133,7 +137,7 @@ import Tabs from '../components/ui/Tabs.vue';
 import { useToastStore } from '../stores/toasts';
 import { useSampleAnswers } from '../composables/useSampleAnswers';
 import {
-    CHANGES_VIEW, DEFAULT_TYPE, DISAGREEMENTS_VIEW, DRAENOR_LEGION_VIEW, MISSING_DATA, SAMPLE_VIEW, SUMMARY_VIEW,
+    CHANGES_VIEW, DEFAULT_TYPE, DISAGREEMENTS_VIEW, DRAENOR_LEGION_VIEW, MISSING_DATA, SAMPLE_VIEW, SEARCH_VIEW, SUMMARY_VIEW,
     producedAt, reportUrl, shareRoundedDown, shareRoundedUp,
 } from '../utils/expansionReport';
 
@@ -143,6 +147,7 @@ const TABS = Object.freeze([
     { value: DISAGREEMENTS_VIEW, label: 'Désaccords' },
     { value: DRAENOR_LEGION_VIEW, label: 'Draenor ou Légion' },
     { value: SAMPLE_VIEW, label: 'Échantillon' },
+    { value: SEARCH_VIEW, label: 'Recherche' },
 ]);
 
 // The share of the catalogue left unclassified above which the project stops.
@@ -161,6 +166,7 @@ const props = defineProps({
     disagreements: { type: Object, default: null },
     draenorLegion: { type: Object, default: null },
     sample: { type: Object, default: null },
+    originSearch: { type: Object, default: null },
     // Read for the summary alone, with or without a report.
     reclassification: { type: Object, default: null },
 });

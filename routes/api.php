@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountDataController;
 use App\Http\Controllers\AccountTaleboundController;
 use App\Http\Controllers\AccountTodoController;
 use App\Http\Controllers\AccountWeekController;
+use App\Http\Controllers\Admin\ExpansionOriginsController;
 use App\Http\Controllers\Admin\ExpansionReclassificationsController;
 use App\Http\Controllers\Admin\ExpansionsController;
 use App\Http\Controllers\Admin\HealthController;
@@ -73,6 +74,7 @@ Route::middleware(['throttle:admin', 'admin'])->prefix('admin')->group(function 
     Route::post('/expansion-reports', [ExpansionsController::class, 'produce']);
     Route::post('/expansion-reclassifications', [ExpansionReclassificationsController::class, 'apply']);
     Route::post('/expansion-reclassifications/{id}/undo', [ExpansionReclassificationsController::class, 'undo'])->where('id', '[0-9]{1,18}');
+    Route::get('/expansion-origins', [ExpansionOriginsController::class, 'search']);
     Route::get('/health/queue', [HealthController::class, 'queue']);
     Route::post('/failed-jobs/{uuid}/retry', [AdminController::class, 'retryFailedJob']);
     Route::delete('/failed-jobs/{uuid}', [AdminController::class, 'forgetFailedJob']);

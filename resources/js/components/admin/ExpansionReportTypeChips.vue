@@ -23,6 +23,7 @@ import { ELEMENT_TYPES } from '../../utils/expansionReport';
 const props = defineProps({
     // Null for every type.
     type: { type: String, default: null },
+    types: { type: Array, default: () => ELEMENT_TYPES },
     withAll: { type: Boolean, default: false },
     // What to say next to each type, and under `all` for every type.
     hints: { type: Object, default: null },
@@ -30,5 +31,5 @@ const props = defineProps({
 
 const emit = defineEmits(['choose']);
 
-const choices = computed(() => [...(props.withAll ? [{ value: null, label: 'Tous' }] : []), ...ELEMENT_TYPES]);
+const choices = computed(() => [...(props.withAll ? [{ value: null, label: 'Tous' }] : []), ...props.types]);
 </script>

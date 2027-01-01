@@ -102,9 +102,18 @@ Libellés et adresses du rapport des extensions.
 - `originLabel(item)` dit ce qui prouve l'extension proposée : « Blizzard · premier client 4.4.2 », « ATT · patch 4.0.3 », « Palier de métier » pour une recette, « Ordre des identifiants » pour un haut fait qu'ATT place hors de Draenor et de Legion, ou « Aucune preuve ». `blizzardProof()` et `attProof()` en donnent la preuve seule, `clientLabel(version)` retire le build de la version, `patchLabel(patch)` écrit `40003` « 4.0.3 ».
 - `shareRoundedUp(part, total)` : une part en pour cent arrondie au centième supérieur, pour que zéro ne s'affiche que s'il ne manque rien. `shareRoundedDown()` arrondit au centième inférieur, pour que cent ne s'affiche que si tout est prouvé.
 - `producedAt(createdAt)` date un rapport, `countLabel(page)` compte une liste.
-- `ELEMENT_TYPES` : les six types dans l'ordre du rapport, avec leurs libellés. `elementType(type)` rend l'un d'eux.
+- `ELEMENT_TYPES` : les six types dans l'ordre du rapport, avec leurs libellés. `ORIGIN_TYPES` : les trois dont le catalogue garde l'origine. `elementType(type)` rend l'un d'eux.
 - `elementUrl(element)` : la page Wowhead d'un élément, ou une recherche sur son nom s'il n'a pas d'identifiant.
 - `reportUrl(target)` : l'adresse d'une vue du rapport, sans les valeurs par défaut.
+
+---
+
+## `expansionOrigin.js`
+
+L'origine qu'un élément du catalogue porte, pour l'onglet « Recherche ».
+
+- `recordedOrigin(element, names)` la dit en une ou plusieurs lignes, la principale d'abord : « Blizzard · premier client 4.4.2 », ou le palier d'une recette suivi de son arrivée dans le jeu. « Non enregistrée » tant que la règle n'a pas classé l'élément.
+- `isSearchable(text)` : vrai à partir de deux caractères, ou d'un seul chiffre.
 
 ---
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Expansion;
 
 /**
- * The tabs of the report, as the address spells them.
+ * The tabs of the page, as the address spells them.
  */
 enum ReportView: string
 {
@@ -18,4 +18,6 @@ enum ReportView: string
     case DraenorLegion = 'draenor-legion';
 
     case Sample = 'sample';
+
+    case Search = 'search';
 }

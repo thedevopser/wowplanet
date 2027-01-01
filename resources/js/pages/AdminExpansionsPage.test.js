@@ -188,8 +188,8 @@ describe('AdminExpansionsPage', () => {
         expect((await mountPage()).text()).not.toContain('Rapport partiel');
     });
 
-    it('offers the five tabs', async () => {
-        expect((await mountPage()).findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Synthèse', 'Écarts', 'Désaccords', 'Draenor ou Légion', 'Échantillon']);
+    it('offers the six tabs, the search last', async () => {
+        expect((await mountPage()).findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Synthèse', 'Écarts', 'Désaccords', 'Draenor ou Légion', 'Échantillon', 'Recherche']);
     });
 
     it('sums each type and the whole base up by nature, then a type by expansion before and after', async () => {
@@ -249,6 +249,13 @@ describe('AdminExpansionsPage', () => {
         expect(listPage.text()).not.toContain('Aucun élément');
 
         expect((await mountPage()).text()).not.toContain('Absent de ce rapport');
+    });
+
+    it('searches an element even without a report', async () => {
+        const wrapper = await mountPage(withoutReport({ view: 'search', originSearch: { search: '', type: null, page: 1 } }));
+
+        expect(wrapper.text()).toContain('Extension et origine d’un élément');
+        expect(wrapper.text()).not.toContain('Aucun rapport produit');
     });
 
     it('changes tab by its address, which drops the filters', async () => {
@@ -432,7 +439,7 @@ describe('AdminExpansionsPage', () => {
     it.each(['summary', 'changes', 'disagreements', 'draenor-legion', 'sample'])('keeps the tabs without a report, each with the way to produce one: %s', async (view) => {
         const wrapper = await mountPage(withoutReport({ view, ...(view === 'summary' ? {} : { reclassification: null }) }));
 
-        expect(wrapper.findAll('[role="tab"]')).toHaveLength(5);
+        expect(wrapper.findAll('[role="tab"]')).toHaveLength(6);
         expect(wrapper.get('[role="tabpanel"][data-state="active"]').text()).toContain('Aucun rapport produit');
         expect(wrapper.findAll('[data-action="produce"]')).toHaveLength(1);
         expect(wrapper.find('[data-action="reclassify"]').exists()).toBe(view === 'summary');

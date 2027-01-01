@@ -219,6 +219,18 @@ En test, `tests/setup.js` installe la traduction en français pour tout montage 
 
 ---
 
+## `useOriginSearch` (`composables/useOriginSearch.js`)
+
+Les résultats de la recherche que décrit l'adresse, pour l'onglet « Recherche » de `/admin/expansions`.
+
+```js
+const { results, busy, failed, load } = useOriginSearch(() => props.address);
+```
+
+La recherche part au montage, puis à chaque changement de l'adresse, et jamais pendant le rendu serveur. Les derniers résultats restent dans `results` pendant la suivante. Une réponse dépassée par une recherche plus récente est ignorée. Après un échec, `load()` refait la même demande.
+
+---
+
 ## `useSampleAnswers` (`composables/useSampleAnswers.js`)
 
 Garde les réponses données sur l'échantillon d'un rapport des extensions dans le `localStorage`, sous une clé formée de l'identifiant et de la date du rapport. Elles ne partent jamais au serveur.

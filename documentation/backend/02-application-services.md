@@ -403,6 +403,12 @@ Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actue
 
 **`ReclassifiedCatalogue`** lit et écrit les trois tables. Il passe à côté d'Eloquent, qui daterait les lignes : `updated_at` ne date que les écritures d'import, sur lesquelles `RowTallyCounter` compte. Avant d'écrire, il copie l'extension et l'origine de chaque élément modifié dans `expansion_restore_points`, à la place du point de retour précédent.
 
+### La recherche d'une origine
+
+**`OriginSearch`** cherche les quêtes, hauts faits et recettes actifs dont le nom français ou anglais contient le texte, sans tenir compte de la casse, des accents, des ligatures ni de la forme des apostrophes : « l'oeil de yot » trouve « L’œil de Yotnar ». Il compare avec `ILIKE` les noms passés par `unaccent`, l'extension PostgreSQL qu'une migration installe. Les signes `%`, `_` et `\` sont cherchés tels quels. Un texte fait de chiffres trouve aussi l'élément de cet identifiant, placé en premier. Viennent ensuite les noms français dans l'ordre alphabétique, puis les types, puis les identifiants. La recherche des pages publiques reste sensible aux accents.
+
+**`OriginQuery`** lit le texte, le type et la page de l'adresse, pour la page comme pour l'API.
+
 ## La santé vue du panneau (`app/Application/Health/`)
 
 Ce que `/admin/health` affiche, section par section. C'est un outil de diagnostic, pas un tableau de bord de métriques : tout est lu à l'ouverture de la page, rien n'est historisé.
