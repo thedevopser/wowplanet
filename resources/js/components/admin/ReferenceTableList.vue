@@ -53,7 +53,6 @@ import Badge from '../ui/Badge.vue';
 import Button from '../ui/Button.vue';
 defineProps({
     tables: { type: Array, required: true },
-    liveBuild: { type: String, default: null },
     disabled: { type: Boolean, default: false },
 });
 

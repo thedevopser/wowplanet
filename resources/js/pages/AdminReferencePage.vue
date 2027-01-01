@@ -25,7 +25,6 @@
 
             <ReferenceTableList
                 :tables="tables"
-                :live-build="liveBuild"
                 :disabled="tracking.isRunning.value"
                 @sync="syncTable"
             />
