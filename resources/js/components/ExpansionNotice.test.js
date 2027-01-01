@@ -35,8 +35,8 @@ afterEach(() => {
 
 describe('ExpansionNotice', () => {
     it.each([
-        ['fr', 'Annonce', 'L’extension des quêtes et des hauts-faits a été revue : les totaux par extension ont changé.', 'Comprendre ce changement', '/faq', 'Fermer l’annonce'],
-        ['en', 'Announcement', 'Quests and achievements have been re-sorted by expansion: the totals per expansion have changed.', 'Why they changed', '/en/faq', 'Dismiss the announcement'],
+        ['fr', 'Annonce', 'Quêtes et hauts-faits sont maintenant rangés dans l’extension où ils sont sortis. Vos totaux par extension changent, pas votre progression.', 'Voir ce qui change', '/faq', 'Fermer l’annonce'],
+        ['en', 'Announcement', 'Quests and achievements are now sorted by the expansion they were released in. Your totals per expansion change, your progress does not.', 'See what changed', '/en/faq', 'Dismiss the announcement'],
     ])('announces in %s that the totals changed, and leads to the question of the faq', async (locale, label, text, action, faq, dismiss) => {
         const wrapper = await mountNotice(locale);
 
