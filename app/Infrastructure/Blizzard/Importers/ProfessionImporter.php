@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Blizzard\Importers;
 
+use App\Application\Expansion\ImportExpansionPolicy;
+use App\Domain\ValueObjects\ClassifiedType;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\Concerns\ImportsFromBlizzardApi;
+use App\Infrastructure\Blizzard\Concerns\WritesClassifiedElements;
 use App\Infrastructure\Blizzard\ExpansionTierMatcher;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
+use App\Infrastructure\Expansion\CatalogueEvidence;
+use App\Infrastructure\Expansion\ExpansionEvidenceStore;
 use App\Models\WowProfession;
 use App\Models\WowRecipe;
 use Illuminate\Support\Collection;
@@ -16,12 +21,13 @@ use Illuminate\Support\Collection;
  * Importe métiers et recettes depuis l'API officielle Blizzard (Profession API).
  *
  * Pipeline : index des métiers → détail par métier (type, skill tiers) → détail
- * par tier (catégories → recettes, id = SkillLineAbility, noms FR). L'extension
- * d'une recette vient du nom de son tier via ExpansionTierMatcher.
+ * par tier (catégories → recettes, id = SkillLineAbility, noms FR). Le nom d'un tier
+ * ne range que les niveaux maximaux : l'extension d'une recette vient des preuves.
  */
 final readonly class ProfessionImporter
 {
     use ImportsFromBlizzardApi;
+    use WritesClassifiedElements;
 
     // @pest-mutate-ignore
     private const string TYPE_PRIMARY = 'PRIMARY';
@@ -34,6 +40,8 @@ final readonly class ProfessionImporter
 
     public function __construct(
         BlizzardApiClient $blizzardApiClient,
+        private ExpansionEvidenceStore $expansionEvidenceStore,
+        private ImportExpansionPolicy $importExpansionPolicy,
     ) {
         $this->blizzardApiClient = $blizzardApiClient;
     }
@@ -44,6 +52,8 @@ final readonly class ProfessionImporter
      */
     public function import(array $recipeFactionMap = [], array $recipeSpellMap = []): void
     {
+        $catalogueEvidence = $this->expansionEvidenceStore->load()->evidence;
+
         $this->info('Fetching profession index from Blizzard API...');
         $this->info(sprintf('  Recipe faction map: %d entries', count($recipeFactionMap)));
         $this->info(sprintf('  Recipe spell map: %d entries', count($recipeSpellMap)));
@@ -69,7 +79,7 @@ final readonly class ProfessionImporter
 
         $this->saveProfessions($professions, $this->fetchEnglishIndexNames('data/wow/profession/index', 'professions'), $skillLevels, $incomplete);
         $this->deactivateProfessionsNotRetained(array_keys($professions), $unresolved);
-        $this->saveRecipes($recipes);
+        $this->saveRecipes($recipes, $catalogueEvidence);
         $this->deactivateRecipesNotReturned(array_column($recipes, 'id'), [...$unresolved, ...$incomplete]);
 
         $this->info(sprintf('Profession import complete: %d professions, %d recipes.', count($professions), count($recipes)));
@@ -149,14 +159,14 @@ final readonly class ProfessionImporter
     }
 
     /**
-     * Recettes par tier : catégories → recettes, extension déduite du nom du tier.
+     * Recettes par tier : catégories → recettes.
      * Un métier dont un palier n'a pas répondu est rendu dans `incomplete`. Le niveau
      * maximal de chaque palier est relevé par extension, sans les paliers non reconnus.
      *
      * @param  array<int, array{id: int, name_fr: string, type: string, tiers: list<array{id: int, name: string}>}>  $professions
      * @param  array<int, string>  $recipeFactionMap
      * @param  array<int, int>  $recipeSpellMap
-     * @return array{recipes: list<array{id: int, name_fr: string, name_en: string|null, profession_id: int, expansion_id: int, category_name: string, category_name_en: string|null, faction: string|null, wowhead_spell_id: int|null, is_active: bool}>, incomplete: list<int>, skill_levels: array<int, array<int, int>>}
+     * @return array{recipes: list<array{id: int, name_fr: string, name_en: string|null, profession_id: int, category_name: string, category_name_en: string|null, faction: string|null, wowhead_spell_id: int|null, is_active: bool}>, incomplete: list<int>, skill_levels: array<int, array<int, int>>}
      */
     private function fetchRecipes(array $professions, array $recipeFactionMap, array $recipeSpellMap): array
     {
@@ -199,8 +209,6 @@ final readonly class ProfessionImporter
                 $skillLevels[$meta['profession_id']][$meta['matched_expansion_id']] = $maximumSkillLevel;
             }
 
-            $expansionId = $meta['matched_expansion_id'] ?? 0;
-
             foreach ($tierDetail->objectList('categories') as $category) {
                 $categoryName = trim($category->optionalString('name') ?? '');
                 foreach ($category->objectList('recipes') as $recipe) {
@@ -219,7 +227,6 @@ final readonly class ProfessionImporter
                         'name_fr' => $recipeName,
                         'name_en' => $englishRecipeNames[$recipeId] ?? null,
                         'profession_id' => $meta['profession_id'],
-                        'expansion_id' => $expansionId,
                         'category_name' => $categoryName,
                         'category_name_en' => $englishRecipeCategories[$recipeId] ?? null,
                         'faction' => $recipeFactionMap[$recipeId] ?? null,
@@ -373,9 +380,9 @@ final readonly class ProfessionImporter
      * (`SkillLineAbility.Spell`). Une recette que le socle ne connaît pas encore garde
      * la valeur déjà en base.
      *
-     * @param  list<array{id: int, name_fr: string, name_en: string|null, profession_id: int, expansion_id: int, category_name: string, category_name_en: string|null, faction: string|null, wowhead_spell_id: int|null, is_active: bool}>  $recipes
+     * @param  list<array{id: int, name_fr: string, name_en: string|null, profession_id: int, category_name: string, category_name_en: string|null, faction: string|null, wowhead_spell_id: int|null, is_active: bool}>  $recipes
      */
-    private function saveRecipes(array $recipes): void
+    private function saveRecipes(array $recipes, CatalogueEvidence $catalogueEvidence): void
     {
         $written = 0;
 
@@ -386,7 +393,7 @@ final readonly class ProfessionImporter
                 ->get()
                 ->keyBy('id');
 
-            $rows = [];
+            $elements = [];
 
             foreach ($chunk as $recipe) {
                 /** @var WowRecipe|null $existing */
@@ -400,24 +407,26 @@ final readonly class ProfessionImporter
                 $recipe['name_en'] ??= $existing?->name_en;
                 $recipe['category_name_en'] ??= $existing?->category_name_en;
 
-                if ($existing instanceof WowRecipe && $this->isRecipeUnchanged($existing, $recipe)) {
+                $importedExpansion = $this->importExpansionPolicy->decide(ClassifiedType::Recipe, $recipe['id'], $existing, $catalogueEvidence);
+
+                if (! $importedExpansion->isClassified && $existing instanceof WowRecipe && $this->isRecipeUnchanged($existing, $recipe)) {
                     continue;
                 }
 
-                $rows[] = $recipe;
+                $elements[] = ['data' => $recipe, 'expansion' => $importedExpansion];
             }
 
-            if ($rows === []) {
+            if ($elements === []) {
                 continue;
             }
 
-            WowRecipe::query()->upsert(
-                $rows,
-                uniqueBy: ['id'],
-                update: ['name_fr', 'name_en', 'profession_id', 'expansion_id', 'category_name', 'category_name_en', 'faction', 'wowhead_spell_id', 'is_active'],
+            $this->writeElements(
+                WowRecipe::class,
+                $elements,
+                ['name_fr', 'name_en', 'profession_id', 'category_name', 'category_name_en', 'faction', 'wowhead_spell_id', 'is_active'],
             );
 
-            $written += count($rows);
+            $written += count($elements);
         }
 
         $this->info(sprintf('  %d recipes written.', $written));
@@ -451,14 +460,13 @@ final readonly class ProfessionImporter
     }
 
     /**
-     * @param  array{id: int, name_fr: string, name_en: string|null, profession_id: int, expansion_id: int, category_name: string, category_name_en: string|null, faction: string|null, wowhead_spell_id: int|null, is_active: bool}  $recipe
+     * @param  array{id: int, name_fr: string, name_en: string|null, profession_id: int, category_name: string, category_name_en: string|null, faction: string|null, wowhead_spell_id: int|null, is_active: bool}  $recipe
      */
     private function isRecipeUnchanged(WowRecipe $wowRecipe, array $recipe): bool
     {
         return $wowRecipe->name_fr === $recipe['name_fr']
             && $wowRecipe->name_en === $recipe['name_en']
             && $wowRecipe->profession_id === $recipe['profession_id']
-            && $wowRecipe->expansion_id === $recipe['expansion_id']
             && $wowRecipe->category_name === $recipe['category_name']
             && $wowRecipe->category_name_en === $recipe['category_name_en']
             && $wowRecipe->faction === $recipe['faction']

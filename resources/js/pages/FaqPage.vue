@@ -17,7 +17,7 @@
             <meta name="twitter:image" :content="meta.ogImage">
         </Head>
 
-        <component :is="content" :counts="counts" :score-dimensions="scoreDimensions" />
+        <component :is="content" :counts="counts" :score-dimensions="scoreDimensions" :has-reclassification="hasReclassification" />
 
         <template #wide>
             <div class="mx-auto max-w-3xl space-y-3">
@@ -50,6 +50,7 @@ const SECTION_IDS = [
     'quest-ce-que-wowplanet',
     'comment-importer-mes-personnages',
     'quest-ce-que-le-score',
+    'comment-sont-datees-les-extensions',
     'peut-on-utiliser-le-site',
     'comment-fonctionnent-les-taches-quotidiennes',
 ];
@@ -63,5 +64,7 @@ defineProps({
     meta: { type: Object, required: true },
     counts: { type: Object, required: true },
     scoreDimensions: { type: Array, required: true },
+    // Whether a reclassification is in force: the totals per expansion are no longer those of before.
+    hasReclassification: { type: Boolean, default: false },
 });
 </script>

@@ -35,12 +35,15 @@ use Spatie\Sitemap\Sitemap;
  */
 class DatabaseSeoService
 {
+    private const string SITEMAP_CACHE_KEY = 'sitemap_database_xml';
+
     public function __construct(
         private readonly LocalizedUrls $localizedUrls,
         private readonly CatalogCategoryLabeler $catalogCategoryLabeler,
         private readonly LastSuccessfulImport $lastSuccessfulImport,
         private readonly ListingIntroduction $listingIntroduction,
         private readonly CatalogCategoryLabels $catalogCategoryLabels,
+        private readonly ExpansionLabeler $expansionLabeler,
     ) {}
 
     /**
@@ -139,17 +142,14 @@ class DatabaseSeoService
                 ->where('expansion_id', $expansion->value)
                 ->count();
 
-            $expansionName = $expansion->toString();
-            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Achievements, ListingScope::Expansion, $expansionName, $count));
-            $title = __('seo.database.achievements.expansion.title', ['a' => $expansionName, 'b' => (string) $count]);
-            $heading = __('seo.database.headings.achievements.expansion', ['expansion' => $expansionName]);
-            $description = __('seo.database.achievements.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
+            ['title' => $title, 'heading' => $heading, 'description' => $description, 'introduction' => $introduction] = $this->expansionTexts(ListingCollection::Achievements, $expansion, $count);
+            $introduction = $count === 0 ? null : $introduction;
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/hauts-faits/'.$expansionSlug);
             $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.achievements'), $this->localizedUrls->current('/base-de-donnees/hauts-faits')],
-                [$expansionName, $canonicalUrl],
+                [$this->expansionLabeler->label($expansion), $canonicalUrl],
             ];
         } else {
             $count = WowAchievement::query()->where('is_active', true)->count();
@@ -189,21 +189,17 @@ class DatabaseSeoService
                 return null;
             }
 
-            $expansionName = $expansion->toString();
             $count = WowQuest::query()->where('is_active', true)
                 ->where('expansion_id', $expansion->value)
                 ->count();
 
-            $introduction = $this->listingIntroduction->compose(ListingFacts::scoped(ListingCollection::Quests, ListingScope::Expansion, $expansionName, $count));
-            $title = __('seo.database.quests.expansion.title', ['a' => $expansionName, 'b' => (string) $count]);
-            $heading = __('seo.database.headings.quests.expansion', ['expansion' => $expansionName]);
-            $description = __('seo.database.quests.expansion.description', ['a' => (string) $count, 'b' => $expansionName]);
+            ['title' => $title, 'heading' => $heading, 'description' => $description, 'introduction' => $introduction] = $this->expansionTexts(ListingCollection::Quests, $expansion, $count);
             $canonicalUrl = $this->localizedUrls->current('/base-de-donnees/quetes/'.$expansionSlug);
             $robots = ListingIndexability::robotsFor($count);
             $breadcrumbs = [
                 [__('seo.database.breadcrumb.index'), $this->localizedUrls->current('/base-de-donnees')],
                 [__('seo.database.breadcrumb.quests'), $this->localizedUrls->current('/base-de-donnees/quetes')],
-                [$expansionName, $canonicalUrl],
+                [$this->expansionLabeler->label($expansion), $canonicalUrl],
             ];
         } else {
             $count = WowQuest::query()->where('is_active', true)->count();
@@ -511,7 +507,7 @@ class DatabaseSeoService
     public function generateSitemap(): string
     {
         /** @var string $xml */
-        $xml = Cache::remember('sitemap_database_xml', 86400, function (): string {
+        $xml = Cache::remember(self::SITEMAP_CACHE_KEY, 86400, function (): string {
             $sitemap = Sitemap::create();
             $lastImport = $this->lastSuccessfulImport->latestOrFail();
 
@@ -525,6 +521,15 @@ class DatabaseSeoService
         });
 
         return $xml;
+    }
+
+    /**
+     * A reclassification fills and empties the pages of an expansion outside of any import: the
+     * sitemap must not announce the old ones for the rest of the day.
+     */
+    public function forgetSitemap(): void
+    {
+        Cache::forget(self::SITEMAP_CACHE_KEY);
     }
 
     /**
@@ -639,6 +644,44 @@ class DatabaseSeoService
             ->all();
 
         return $itemCounts;
+    }
+
+    /**
+     * @return array{title: string, heading: string, description: string, introduction: string}
+     */
+    private function expansionTexts(ListingCollection $listingCollection, ExpansionId $expansionId, int $count): array
+    {
+        if ($expansionId->value === ExpansionId::UNCLASSIFIED) {
+            return $this->unclassifiedTexts($listingCollection, $count);
+        }
+
+        $expansionName = $expansionId->toString();
+        $keyPrefix = sprintf('seo.database.%s.expansion', $listingCollection->value);
+
+        return [
+            'title' => __($keyPrefix.'.title', ['a' => $expansionName, 'b' => (string) $count]),
+            'heading' => __(sprintf('seo.database.headings.%s.expansion', $listingCollection->value), ['expansion' => $expansionName]),
+            'description' => __($keyPrefix.'.description', ['a' => (string) $count, 'b' => $expansionName]),
+            'introduction' => $this->listingIntroduction->compose(ListingFacts::scoped($listingCollection, ListingScope::Expansion, $expansionName, $count)),
+        ];
+    }
+
+    /**
+     * The texts written around the name of an expansion do not read well with the group.
+     *
+     * @return array{title: string, heading: string, description: string, introduction: string}
+     */
+    private function unclassifiedTexts(ListingCollection $listingCollection, int $count): array
+    {
+        $keyPrefix = sprintf('seo.database.%s.unclassified.%s', $listingCollection->value, $count === 1 ? 'one' : 'many');
+        $replace = ['count' => $this->formatCount($count)];
+
+        return [
+            'title' => __($keyPrefix.'.title', $replace),
+            'heading' => __(sprintf('seo.database.headings.%s.unclassified', $listingCollection->value)),
+            'description' => __($keyPrefix.'.description', $replace),
+            'introduction' => __($keyPrefix.'.introduction', $replace),
+        ];
     }
 
     private function formatCount(int $count): string

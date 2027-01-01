@@ -395,3 +395,13 @@ Table `expansion_report_counts`. Nombre d'éléments d'un rapport par type, exte
 ## `ExpansionReportItem`
 
 Table `expansion_report_items`. Un élément à lire un par un, avec son nom et sa preuve au moment du rapport : déplacé, invalide, non classé, daté différemment par les deux sources (`is_disagreement`), haut fait que Blizzard laisse entre Draenor et Legion, recette arrivée hors de son palier, ou élément tiré pour l'échantillon (`in_sample`). Pour une recette, `tier_id` est son palier et `blizzard_expansion` l'extension de son arrivée dans le jeu. `att_patch` est le patch donné par ATT, dont `attExpansion()` tire l'extension.
+
+## `ExpansionReclassification`
+
+Table `expansion_reclassifications`. Un reclassement appliqué au catalogue : le rapport qui l'a autorisé (`report_id`, nul si ce rapport est supprimé), l'empreinte des preuves, le nombre d'éléments écrits et sa date. `undone_at` est nul tant que le reclassement est en vigueur.
+
+L'état d'avant est dans `expansion_restore_points`, sans modèle : l'extension et l'origine de chaque élément modifié, une ligne par type et identifiant. Seul le dernier reclassement en a, et son annulation les supprime. Aucune clé étrangère ne lie ces lignes au catalogue, dont un import peut supprimer un élément entre-temps.
+
+## Les colonnes d'origine
+
+`wow_quests`, `wow_achievements` et `wow_recipes` portent à côté de `expansion_id` ce qui le justifie : `origin_source`, `origin_method`, `origin_version`, `origin_patch`, et pour une recette `origin_tier_id` et `origin_arrival`. Une source nulle signifie que l'élément n'est jamais passé par la règle, `none` qu'aucune preuve ne le date. Ces colonnes ne sont pas remplissables en masse et ne figurent sur aucune page publique.

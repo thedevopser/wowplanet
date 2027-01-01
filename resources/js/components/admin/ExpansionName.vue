@@ -6,9 +6,8 @@
 <script setup>
 import { computed } from 'vue';
 import Badge from '../ui/Badge.vue';
+import { UNCLASSIFIED_EXPANSION } from '../../utils/expansions';
 import { expansionLabel, isInvalidExpansion } from '../../utils/expansionReport';
-
-const UNCLASSIFIED = 99;
 
 const props = defineProps({
     // Null for an element that has no expansion at all.
@@ -23,6 +22,6 @@ const tone = computed(() => {
         return 'danger';
     }
 
-    return props.expansion === UNCLASSIFIED ? 'warning' : null;
+    return props.expansion === UNCLASSIFIED_EXPANSION ? 'warning' : null;
 });
 </script>

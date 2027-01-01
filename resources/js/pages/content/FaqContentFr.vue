@@ -80,6 +80,30 @@
 
     </section>
 
+    <section id="comment-sont-datees-les-extensions">
+        <h2>Comment sont datées les extensions&nbsp;?</h2>
+        <p>
+            Une quête ou un haut-fait est rangé dans l’extension <strong>qui l’a ajouté au jeu</strong>, et non dans celle de la zone
+            où il se déroule. Par exemple, la quête «&nbsp;Le loup et le kodo&nbsp;» se passe en Durotar, une zone du jeu d’origine,
+            mais elle est arrivée avec Cataclysm&nbsp;: elle compte en Cataclysm.
+        </p>
+        <p>
+            Cette date vient des données du jeu, comparées d’une version à l’autre. Quand elles ne suffisent pas, elle est complétée
+            par celles d’AllTheThings, un add-on tenu par la communauté. Une recette, elle, suit le <strong>palier de métier</strong>
+            où elle s’apprend, même si elle a été ajoutée plus tard.
+        </p>
+        <p>
+            Un élément que rien ne permet de dater apparaît dans <strong>«&nbsp;Non classé&nbsp;»</strong>.
+            Il compte dans les totaux et dans le score comme les autres.
+        </p>
+        <EditorialNotice v-if="hasReclassification" tone="info">
+            <strong>Pourquoi les totaux par extension ont changé&nbsp;:</strong>
+            les quêtes étaient rangées d’après leur zone, et plus de la moitié des hauts-faits n’avaient pas d’extension.
+            Certaines extensions gagnent donc des éléments, d’autres en perdent. Classic et The Burning Crusade n’ont plus de hauts-faits,
+            car ils sont apparus avec Wrath of the Lich King. Aucun élément n’a été retiré, et tout ce que vous avez accompli reste acquis.
+        </EditorialNotice>
+    </section>
+
     <!-- Q4 : Peut-on utiliser le site sans se connecter ? -->
     <section id="peut-on-utiliser-le-site">
         <h2>Peut-on utiliser le site sans se connecter&nbsp;?</h2>
@@ -137,6 +161,7 @@ import { useLocaleFormat } from '../../composables/useLocaleFormat';
 defineProps({
     counts: { type: Object, required: true },
     scoreDimensions: { type: Array, required: true },
+    hasReclassification: { type: Boolean, default: false },
 });
 
 const { formatNumber } = useLocaleFormat();

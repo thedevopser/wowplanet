@@ -11,8 +11,8 @@ use App\Domain\ValueObjects\ExpansionId;
 /**
  * Every total of the page, added up from the counts of a report.
  *
- * @phpstan-type Summary array{active: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, proposedUnclassified: int}
- * @phpstan-type TypeSummary array{type: string, active: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, proposedUnclassified: int}
+ * @phpstan-type Summary array{active: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, changed: int, proposedUnclassified: int}
+ * @phpstan-type TypeSummary array{type: string, active: int, unchanged: int, moved: int, firstDated: int, unclassified: int, invalid: int, changed: int, proposedUnclassified: int}
  * @phpstan-type ExpansionRow array{expansion: int|null, before: int, after: int}
  * @phpstan-type Move array{type: string, from: int|null, to: int, elements: int}
  * @phpstan-type NatureCounts array{moved: int, invalid: int, unclassified: int}
@@ -71,6 +71,7 @@ final readonly class ExpansionReportTotals
             'firstDated' => $this->sum($this->isChange(ExpansionChange::FirstDated)),
             'unclassified' => $this->sum($this->isChange(ExpansionChange::Unclassified)),
             'invalid' => $this->sum($this->isChange(ExpansionChange::Invalid)),
+            'changed' => $this->sum(static fn (ReportCount $reportCount): bool => $reportCount->current !== $reportCount->proposed),
             'proposedUnclassified' => $this->sum(static fn (ReportCount $reportCount): bool => $reportCount->proposed === ExpansionId::UNCLASSIFIED),
         ];
     }

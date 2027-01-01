@@ -45,7 +45,7 @@ aggregate(list<int> $completedAchievementIds): array<int, AchievementProgress>
 
 Prend la liste des IDs de hauts-faits complétés par le personnage. Retourne un tableau indexé par `expansion_id` contenant le total, le complété, et la liste détaillée par catégorie.
 
-Les clés viennent de `ExpansionId::allSlugs()` : les douze extensions **et** le seau `UNCLASSIFIED`, qui porte les hauts faits que leur catégorie ne date pas. Une borne `0..11` en dur les ferait sortir de l'agrégat, donc du score et de l'onglet.
+Les clés viennent de `ExpansionId::allSlugs()` : les douze extensions **et** le seau `UNCLASSIFIED`, qui porte les hauts faits qu'aucune preuve ne date. Une borne `0..11` en dur les ferait sortir de l'agrégat, donc du score et de l'onglet.
 
 ---
 
@@ -99,6 +99,8 @@ aggregate(CharacterProfessionsResponse $professions, string $characterFaction): 
 
 Retourne la liste des métiers du personnage, principaux puis secondaires, avec pour chaque extension (`ProfessionExpansionProgress`) le nombre de recettes connues/total et les points de compétence. L'extension d'un palier se déduit de son nom par `ExpansionTierMatcher`. Quand le personnage n'a pas pratiqué une extension, le maximum de points vient de la colonne `max_skill_levels` de `wow_professions`. Les recettes de même nom sont dédoublonnées au profit de celle qui est connue.
 
+Les recettes « non classées » sont sous l'entrée 99, après les extensions. Aucun palier ne leur correspond : `has_tier` et `tier_exists` y sont à faux, et les points de compétence à zéro.
+
 ---
 
 ## `QuestProgressAggregator`
@@ -113,7 +115,7 @@ aggregate(list<int> $completedQuestIds, string $faction): array<int, QuestProgre
 
 `QuestProgress` se décline en `QuestZone` puis `QuestItem` (`id`, `name`, `is_completed`).
 
-Le paramètre `$faction` (`Alliance` ou `Horde`) filtre les quêtes de faction opposée. Retourne un tableau indexé par `expansion_id`.
+Le paramètre `$faction` (`Alliance` ou `Horde`) filtre les quêtes de faction opposée. Retourne un tableau indexé par `expansion_id`, dans l'ordre d'`ExpansionId::allSlugs()` : les quêtes « non classées » sont sous l'entrée 99 et comptent dans les totaux. Une quête sans zone n'y compte pas, quelle que soit son extension.
 
 ---
 

@@ -239,6 +239,13 @@ test('aggregate progress groups by expansion and zone', function (): void {
         'zone_name' => 'Khaz Algar',
         'is_active' => true,
     ]);
+    WowQuest::factory()->create([
+        'id' => 4,
+        'name_fr' => 'Arcanock',
+        'expansion_id' => ExpansionId::UNCLASSIFIED,
+        'zone_name' => 'Azsuna',
+        'is_active' => true,
+    ]);
 
     $mock = $this->partialMock(BlizzardApiClient::class);
 
@@ -264,7 +271,7 @@ test('aggregate progress groups by expansion and zone', function (): void {
 
     mockAsyncEndpoints($mock, [
         'character-media' => ['assets' => [['key' => 'avatar', 'value' => '']]],
-        'quests/completed' => ['quests' => [['id' => 1]]],
+        'quests/completed' => ['quests' => [['id' => 1], ['id' => 4]]],
         'achievements' => ['achievements' => []],
         'collections/mounts' => ['mounts' => []],
         'collections/pets' => ['pets' => []],
@@ -286,9 +293,13 @@ test('aggregate progress groups by expansion and zone', function (): void {
     expect($twwData['quests']['total'])->toBe(1)
         ->and($twwData['quests']['completed'])->toBe(0);
 
-    /** @var array{achievements: array{total: int}} $unclassifiedData */
+    /** @var array{quests: array{total: int, completed: int}, achievements: array{total: int}} $unclassifiedData */
     $unclassifiedData = $characterProfileDTO->collections[ExpansionId::UNCLASSIFIED];
+    $questScore = collect($characterProfileDTO->score->dimensions)->firstWhere('key', 'quests');
     expect($unclassifiedData['achievements']['total'])->toBe(1)
+        ->and($unclassifiedData['quests'])->toMatchArray(['total' => 1, 'completed' => 1])
+        ->and($questScore->completed)->toBe(2.0)
+        ->and($questScore->total)->toBe(4)
         ->and(array_keys($characterProfileDTO->collections))->toBe([...range(0, 11), ExpansionId::UNCLASSIFIED]);
 });
 

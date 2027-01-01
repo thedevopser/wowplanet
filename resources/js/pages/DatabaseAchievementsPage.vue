@@ -15,7 +15,7 @@
 
         <DatabasePageHeader
             :title="meta.heading"
-            :subtitle="activeExpansionName || $t('database.all_expansions')"
+            :subtitle="expansion_name || $t('database.all_expansions')"
             :count="total"
             :count-label="$t('database.achievements.count_label')"
             dimension="achievements"
@@ -23,40 +23,43 @@
             :synced-at="lastSyncedAt"
         />
 
-        <SearchFilter
-            v-model:search="search"
-            :placeholder="$t('database.achievements.search')"
-            :show-hide-toggle="false"
-            :debounce-ms="300"
-            @search-debounced="searchFor"
-        />
+        <EmptyAchievements v-if="empty_reason" :reason="empty_reason" :expansion="expansion_name" />
+        <template v-else>
+            <SearchFilter
+                v-model:search="search"
+                :placeholder="$t('database.achievements.search')"
+                :show-hide-toggle="false"
+                :debounce-ms="300"
+                @search-debounced="searchFor"
+            />
 
-        <DatabasePagination
-            placement="top"
-            :current-page="current_page"
-            :last-page="last_page"
-            :total="total"
-            :label="$t('database.achievements.pages')"
-            @page-change="goToPage"
-        />
+            <DatabasePagination
+                placement="top"
+                :current-page="current_page"
+                :last-page="last_page"
+                :total="total"
+                :label="$t('database.achievements.pages')"
+                @page-change="goToPage"
+            />
 
-        <CatalogTable v-if="items.length" :caption="$t('database.achievements.caption')" :columns="COLUMNS" :rows="items" :busy="busy">
-            <template #cell-icon="{ row, imageLoading }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="HF" size="sm" :loading="imageLoading" class="text-muted" /></template>
-            <template #cell-name="{ row, linkClass }">
-                <a :class="linkClass" :href="wowheadLink(`achievement=${row.id}`)" target="_blank" rel="noopener" class="text-default hover:underline">{{ nameOf(row) }}</a>
-            </template>
-            <template #cell-category="{ row }"><span class="text-muted">{{ categoryNameOf(row) }}</span></template>
-            <template #cell-points="{ row }"><span class="tabular-nums text-muted">{{ $t('database.points', { points: String(row.points) }) }}</span></template>
-        </CatalogTable>
-        <EmptyState v-else :icon="SearchX" :title="$t('database.empty.title')" :message="$t('database.empty.message')" />
+            <CatalogTable v-if="items.length" :caption="$t('database.achievements.caption')" :columns="COLUMNS" :rows="items" :busy="busy">
+                <template #cell-icon="{ row, imageLoading }"><CollectionIcon :src="row.icon_url" :alt="nameOf(row)" fallback="HF" size="sm" :loading="imageLoading" class="text-muted" /></template>
+                <template #cell-name="{ row, linkClass }">
+                    <a :class="linkClass" :href="wowheadLink(`achievement=${row.id}`)" target="_blank" rel="noopener" class="text-default hover:underline">{{ nameOf(row) }}</a>
+                </template>
+                <template #cell-category="{ row }"><span class="text-muted">{{ categoryNameOf(row) }}</span></template>
+                <template #cell-points="{ row }"><span class="tabular-nums text-muted">{{ $t('database.points', { points: String(row.points) }) }}</span></template>
+            </CatalogTable>
+            <EmptyState v-else :icon="SearchX" :title="$t('database.empty.title')" :message="$t('database.empty.message')" />
 
-        <DatabasePagination
-            :current-page="current_page"
-            :last-page="last_page"
-            :total="total"
-            :label="$t('database.achievements.pages')"
-            @page-change="goToPage"
-        />
+            <DatabasePagination
+                :current-page="current_page"
+                :last-page="last_page"
+                :total="total"
+                :label="$t('database.achievements.pages')"
+                @page-change="goToPage"
+            />
+        </template>
     </div>
 </template>
 
@@ -78,6 +81,7 @@ import SearchFilter from '../components/SearchFilter.vue';
 import CollectionIcon from '../components/CollectionIcon.vue';
 import DatabasePageHeader from '../components/DatabasePageHeader.vue';
 import DatabasePagination from '../components/DatabasePagination.vue';
+import EmptyAchievements from '../components/EmptyAchievements.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import { useCatalogPaging } from '../composables/useCatalogPaging';
 import { useCatalogLocale } from '../composables/useCatalogLocale';
@@ -95,10 +99,11 @@ const COLUMNS = computed(() => [
 
 const props = defineProps({
     meta: { type: Object, required: true },
-    expansion: { type: String, default: null },
     search: { type: String, default: null },
     items: { type: Array, default: () => [] },
-    expansions: { type: Array, default: () => [] },
+    expansion_name: { type: String, default: null },
+    // Why the expansion holds no achievement at all, null when it holds some or the search is what finds nothing.
+    empty_reason: { type: String, default: null },
     total: { type: Number, default: 0 },
     current_page: { type: Number, default: 1 },
     last_page: { type: Number, default: 1 },
@@ -107,12 +112,7 @@ const props = defineProps({
 
 const search = ref(props.search ?? '');
 
-const activeExpansionName = computed(() => {
-    const exp = props.expansions.find(e => e.slug === props.expansion);
-    return exp?.name || '';
-});
-
-const dataOnly = ['items', 'expansions', 'total', 'current_page', 'last_page', 'search'];
+const dataOnly = ['items', 'empty_reason', 'total', 'current_page', 'last_page', 'search'];
 
 const { busy, goToPage, searchFor } = useCatalogPaging(dataOnly, search);
 </script>

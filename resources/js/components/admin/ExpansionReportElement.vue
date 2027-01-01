@@ -9,6 +9,7 @@
         >
             <span class="text-accent">{{ element.name }}<span class="sr-only"> {{ $t('common.new_tab') }}</span></span>
         </a>
+        <p v-if="element.otherName" class="text-xs text-subtle">{{ element.otherName }}</p>
         <p class="text-xs tabular-nums text-subtle">{{ elementType(element.type).singular }} {{ element.id }}</p>
     </div>
 </template>

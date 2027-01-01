@@ -107,6 +107,49 @@ beforeEach(() => {
 });
 
 describe('ProfessionsTab', () => {
+    describe('with unclassified recipes', () => {
+        const unclassified = {
+            has_tier: false, tier_exists: false, completed: 1, total: 2, skill_points: 0, max_skill_points: 0,
+            categories: [{ name: 'Curiosités', completed: 1, total: 2, items: [
+                { id: 20, name: 'Recette perdue', is_completed: true, wowhead_spell_id: 1 },
+                { id: 21, name: 'Recette oubliée', is_completed: false, wowhead_spell_id: 2 },
+            ] }],
+        };
+        const withUnclassified = { ...standardProfession, expansions: { ...standardProfession.expansions, 99: unclassified } };
+        const expansionSelect = (wrapper) => wrapper.findAllComponents({ name: 'Select' }).find((select) => ['Extension', 'Expansion'].includes(select.props('label')));
+
+        beforeEach(() => {
+            __page.url = '/character/hyjal/arthas/progression/metiers?extension=99';
+        });
+
+        it('lists them by category, without any skill', async () => {
+            const wrapper = await mountComponent([withUnclassified]);
+
+            expect(expansionSelect(wrapper).props('options').at(-1)).toMatchObject({ value: '99', label: 'Non classé', hint: '1 / 2' });
+            expect(wrapper.text()).toContain('Recettes dont l’extension n’est pas connue');
+            expect(groupNames(wrapper)).toEqual(['Curiosités']);
+            expect(wrapper.find('[data-skill]').exists()).toBe(false);
+            expect(wrapper.text()).not.toContain('n’a pas été appris');
+        });
+
+        it('describes the group in English', async () => {
+            const wrapper = await mountWithPlugins(ProfessionsTab, {
+                initialState: { character: { character: makeCharacter([withUnclassified]) } }, stubActions: false, locale: 'en',
+            });
+
+            expect(expansionSelect(wrapper).props('options').at(-1).label).toBe('Uncategorized');
+            expect(wrapper.text()).toContain('Recipes whose expansion is not known');
+        });
+
+        it('opens the latest expansion of a profession that has none', async () => {
+            __page.url += '&metier=202';
+            const wrapper = await mountComponent([withUnclassified, secondProfession]);
+
+            expect(expansionSelect(wrapper).props('modelValue')).toBe('11');
+            expect(groupNames(wrapper)).toEqual(['Gadgets']);
+        });
+    });
+
     it('explains a character without profession', async () => {
         const wrapper = await mountComponent([]);
 

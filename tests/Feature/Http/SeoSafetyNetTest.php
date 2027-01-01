@@ -156,7 +156,7 @@ const SITEMAP_START_OF_DAY = '2026-10-12T00:00:00+00:00';
 
 const SITEMAP_PAGE_REVISION = '2026-11-22T00:00:00+00:00';
 
-const SITEMAP_PRIVACY_REVISION = '2026-12-27T00:00:00+00:00';
+const SITEMAP_PRIVACY_REVISION = '2027-01-01T00:00:00+00:00';
 
 const SITEMAP_URLSET_OPENING = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">';
 

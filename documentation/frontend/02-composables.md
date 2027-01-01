@@ -49,6 +49,18 @@ const { visible, accountDataAt, refreshUrl, dismiss } = useAccountDataNotice();
 
 ---
 
+## `useExpansionNotice` (`composables/useExpansionNotice.js`)
+
+Dit si la page annonce le dernier reclassement des extensions, et comment fermer l'annonce. Appelé par `ExpansionNotice`.
+
+```js
+const { visible, dismiss } = useExpansionNotice();
+```
+
+`visible` suit la prop partagée `expansionNotice`, sauf si son `id` est celui qui a été fermé. `dismiss()` garde cet `id` 30 jours dans le cookie `wowplanet-expansion-notice`, que le serveur relit pour ne plus rendre l'annonce ; un nouveau reclassement, avec un autre `id`, l'affiche de nouveau. Le cookie est relu au montage : une page reprise de l'historique porte encore l'annonce fermée entre-temps.
+
+---
+
 ## `useAccountComputation` (`composables/useAccountComputation.js`)
 
 Une vue du compte dont le serveur calcule les données en arrière-plan (« À faire », « Semaine ») : elle interroge `endpoint` dès le montage, toutes les 2,5 s tant que la réponse dit `computing`, et garde cette réponse dans `computing` (étape, avancement, `jobId`). Une réponse 429 du limiteur de session est attendue dix secondes au lieu d'être affichée ; une réponse 502 donne `messages.failed`, toute autre erreur `messages.unavailable`.
@@ -75,6 +87,22 @@ extension.value = 'tww'; // …?extension=tww
 ```
 
 La valeur suit l'adresse de la page. L'écrire passe par `router.replace` d'Inertia, sans requête serveur et sans empiler l'historique ; les autres paramètres sont gardés, et revenir à la valeur par défaut retire le paramètre.
+
+---
+
+## `useExpansionChoice` (`composables/useExpansionChoice.js`)
+
+L'extension affichée par un onglet de la fiche, gardée dans le paramètre `extension` de l'adresse.
+
+```js
+const expansionId = useExpansionChoice(() => store.character?.collections ?? {}, 'quests');
+```
+
+Sans paramètre, c'est l'extension la plus récente. C'est elle aussi quand l'adresse demande le groupe « Non classé » dans un onglet ou un métier qui n'en a pas.
+
+## `useExpansionName` (`composables/useExpansionName.js`)
+
+Rend une fonction qui nomme une extension du store. Les extensions gardent leur nom dans les deux langues, seul le groupe « Non classé » est traduit.
 
 ---
 
@@ -216,6 +244,18 @@ Le lien de connexion se construit par `loginUrl(locale, origin)` (`utils/auth.js
 Les appels XHR vers `/api` portent la langue de la page dans l'en-tête `X-App-Locale`, posé sur axios par `applyPageLocale()` (`resources/js/i18n/pageLocale.js`) au démarrage et à chaque changement de langue, qui règle aussi la langue des infobulles Wowhead.
 
 En test, `tests/setup.js` installe la traduction en français pour tout montage ; `mountWithPlugins(composant, { locale: 'en' })` monte en anglais.
+
+---
+
+## `useOriginSearch` (`composables/useOriginSearch.js`)
+
+Les résultats de la recherche que décrit l'adresse, pour l'onglet « Recherche » de `/admin/expansions`.
+
+```js
+const { results, busy, failed, load } = useOriginSearch(() => props.address);
+```
+
+La recherche part au montage, puis à chaque changement de l'adresse, et jamais pendant le rendu serveur. Les derniers résultats restent dans `results` pendant la suivante. Une réponse dépassée par une recherche plus récente est ignorée. Après un échec, `load()` refait la même demande.
 
 ---
 

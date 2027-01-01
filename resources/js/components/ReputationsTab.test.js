@@ -4,9 +4,10 @@ vi.mock('@inertiajs/vue3', async () => {
     const { reactive } = await import('vue');
     const page = reactive({ url: '/character/hyjal/arthas/progression/reputations', props: {} });
 
-    return { usePage: () => page, router: { replace: vi.fn() } };
+    return { __page: page, usePage: () => page, router: { replace: vi.fn() } };
 });
 
+import { __page } from '@inertiajs/vue3';
 import { standingColor } from '../utils/wowColors';
 import { mountWithPlugins } from '../tests/helpers';
 import ReputationsTab from './ReputationsTab.vue';
@@ -38,6 +39,15 @@ const mountTab = (state = {}) => mountWithPlugins(ReputationsTab, {
 const card = (wrapper, name) => wrapper.findAll('[data-faction]').find((entry) => entry.find('a').text() === name);
 
 describe('ReputationsTab', () => {
+    it('opens the latest expansion when the address asks for the unclassified group', async () => {
+        const address = __page.url;
+        __page.url += '?extension=99';
+        const wrapper = await mountTab();
+        __page.url = address;
+
+        expect(wrapper.text()).toContain('2 / 5');
+    });
+
     it('titles the sub-tab and counts the finished factions', async () => {
         const wrapper = await mountTab();
 

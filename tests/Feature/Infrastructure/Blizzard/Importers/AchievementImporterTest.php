@@ -10,12 +10,17 @@ use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Mockery\MockInterface;
 
 beforeEach(function (): void {
     Sleep::fake();
+    $this->evidenceDirectory = useTestExpansionEvidence();
+    writeTestEvidence($this->evidenceDirectory, []);
+});
+
+afterEach(function (): void {
+    removeDirectory($this->evidenceDirectory);
 });
 
 /**
@@ -142,7 +147,6 @@ test('the catalog is built from the hierarchy, the details and the media', funct
     $wowAchievement = WowAchievement::query()->findOrFail(504);
     expect($wowAchievement->name_fr)->toBe('100 quêtes achevées')
         ->and($wowAchievement->category_name)->toBe('Quêtes')
-        ->and($wowAchievement->expansion_id)->toBe(ExpansionId::UNCLASSIFIED)
         ->and($wowAchievement->points)->toBe(10)
         ->and($wowAchievement->faction)->toBeNull()
         ->and($wowAchievement->icon_url)->toBe('https://render.worldofwarcraft.com/eu/icons/56/504.jpg')
@@ -150,26 +154,9 @@ test('the catalog is built from the hierarchy, the details and the media', funct
 
     $midnight = WowAchievement::query()->findOrFail(41802);
     expect($midnight->category_name)->toBe('Quêtes')
-        ->and($midnight->expansion_id)->toBe(ExpansionId::MIDNIGHT)
         ->and($midnight->points)->toBe(25)
         ->and($midnight->faction)->toBe('Horde')
         ->and($midnight->icon_url)->toBe('https://render.worldofwarcraft.com/eu/icons/56/41802.jpg');
-});
-
-test('an achievement no ancestor dates lands in the unclassified bucket, not in Classic', function (): void {
-    /** @var BlizzardApiClient|MockInterface $client */
-    $client = $this->mock(BlizzardApiClient::class);
-
-    mockAchievementHierarchy($client, [
-        ['id' => 155, 'name' => 'Évènements mondiaux'],
-        ['id' => 156, 'name' => "Voile d'hiver", 'parent' => 155, 'achievements' => [1685 => 'Joyeuses fêtes !']],
-    ]);
-    mockAchievementDetails($client, [1685 => ['points' => 10]]);
-    mockAchievementMedia($client, [1 => [1685 => 'https://render.worldofwarcraft.com/eu/icons/56/1685.jpg']]);
-
-    resolve(AchievementImporter::class)->import();
-
-    expect(WowAchievement::query()->findOrFail(1685)->expansion_id)->toBe(ExpansionId::UNCLASSIFIED);
 });
 
 test('a hierarchy holding no achievement at all touches nothing', function (): void {
@@ -303,30 +290,6 @@ test('a second pass over an unchanged catalog writes nothing', function (): void
 
     expect($writes)->toBe([])
         ->and(WowAchievement::query()->count())->toBe(2);
-});
-
-test('the report names the categories nothing dates and the dating signals going stale', function (): void {
-    /** @var BlizzardApiClient|MockInterface $client */
-    $client = $this->mock(BlizzardApiClient::class);
-    mockAchievementHierarchy($client, [
-        ['id' => 96, 'name' => 'Quêtes'],
-        ['id' => 14863, 'name' => 'Norfendre', 'parent' => 96, 'achievements' => [41999 => 'Bien trop récent']],
-        ['id' => 156, 'name' => "Voile d'hiver", 'parent' => 96, 'achievements' => [1685 => 'Joyeuses fêtes !']],
-    ]);
-    mockAchievementDetails($client, [41999 => ['points' => 10], 1685 => ['points' => 10]]);
-    mockAchievementMedia($client, [41 => [41999 => null], 1 => [1685 => null]]);
-
-    $report = [];
-    Log::shouldReceive('info')->andReturnUsing(function (string $message) use (&$report): void {
-        $report[] = $message;
-    });
-
-    resolve(AchievementImporter::class)->import();
-
-    $reported = implode("\n", $report);
-    expect($reported)->toContain("Quêtes > Voile d'hiver")
-        ->and($reported)->toContain('Quêtes > Norfendre: 41999 Bien trop récent')
-        ->and($reported)->toContain('going stale');
 });
 
 test('it stores the english name read from the achievement index in english', function (): void {

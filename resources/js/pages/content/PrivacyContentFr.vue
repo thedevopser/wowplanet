@@ -99,6 +99,7 @@
             (cookie de session, jeton CSRF), ainsi qu'un cookie de pr&eacute;f&eacute;rence de th&egrave;me, <code>wowplanet-theme</code>,
             qui retient pendant un an votre choix entre th&egrave;me clair, sombre ou celui de votre syst&egrave;me, afin d'afficher
             chaque page directement dans ce th&egrave;me. Un cookie <code>wowplanet-locale</code> retient de la m&ecirc;me fa&ccedil;on la langue que vous avez choisie, fran&ccedil;ais ou anglais.
+            Un cookie <code>wowplanet-expansion-notice</code> retient que vous avez fermé l’annonce sur les extensions, pour ne plus vous la montrer.
             Si vous laissez coch&eacute;e la case «&nbsp;Se souvenir de moi&nbsp;» en vous connectant, un cookie <code>wowplanet_remember</code> vous garde connect&eacute;
             pendant 30 jours sur cet appareil&nbsp;; vous d&eacute;connecter le supprime. Aucun cookie publicitaire ou de tra&ccedil;age n'est utilis&eacute;.
             Ces cookies ne n&eacute;cessitent pas votre consentement pr&eacute;alable conform&eacute;ment &agrave; la l&eacute;gislation en vigueur.

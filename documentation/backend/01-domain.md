@@ -44,6 +44,12 @@ Tout ce qui parcourt les extensions passe par `allSlugs()` et non par une borne 
 
 ---
 
+### `EmptyAchievementsReason`
+
+Pourquoi une extension ne liste aucun haut-fait. `for(ExpansionId, int)` rend `PredatesAchievements` pour Classic et The Burning Crusade, antérieures aux hauts-faits apparus avec Wrath of the Lich King, `AllDated` pour le groupe « Non classé » quand tout est daté, et `null` dès qu'il y a un haut-fait ou pour une autre extension. Un nombre négatif lève une `InvalidArgumentException`.
+
+---
+
 ### `ScoreInput`
 
 Entrée du calcul de score, commune au profil d'un personnage et au profil virtuel d'un compte. `CharacterProfileService` la remplit avec ce que les agrégateurs ont produit pour un personnage, `AccountScoreService` avec le cumul de tous les personnages du compte. La formule ne sait pas lequel des deux elle note, et c'est voulu : un seul barème, deux usages.
@@ -212,6 +218,10 @@ Date des identifiants par le premier client Retail qui les porte. Les archives d
 La seule règle de classement. `classify()` retient l'extension que prouve Blizzard, à défaut celle d'ATT, et tout le reste est non classé. Ni la zone, ni l'extension actuelle n'entrent dans la décision. `classifyRecipe()` donne à une recette l'extension de son palier de métier, quelle que soit son arrivée dans le jeu ; un palier non reconnu la laisse non classée, jamais en Classic. `arrival()` donne cette arrivée, de Blizzard ou à défaut d'ATT. Il y a désaccord quand les deux donnent une extension différente ; une preuve sans extension n'en crée jamais.
 
 `classifyAchievement()` suit la même règle, sauf pour un haut fait dont la preuve est `silent_category` : ATT n'est alors retenu que si l'identifiant va dans le même sens. Une réponse Draenor ou Legion l'est toujours, une extension antérieure seulement pour un identifiant d'avant Draenor, une extension postérieure jamais, puisque le client de Legion porte déjà le haut fait. Sinon, `DraenorLegionOrder` décide et la source est `identifier_order` ; un identifiant d'avant Draenor reste non classé.
+
+### `ElementOrigin`
+
+Ce qui justifie l'extension d'un élément, tel que sa ligne le garde : la source (`blizzard`, `att`, `identifier_order`, `tier` ou `none`), la méthode, puis la version du client ou le patch d'ATT. Pour une recette, dont l'extension vient du palier, la méthode, la version et le patch datent l'arrivée dans le jeu, et `origin_tier_id` et `origin_arrival` s'y ajoutent, même quand le palier ne donne aucune extension. `columns()` rend les six colonnes `origin_*`.
 
 ### `DraenorLegionOrder`
 

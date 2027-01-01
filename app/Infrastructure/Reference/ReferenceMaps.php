@@ -7,8 +7,8 @@ namespace App\Infrastructure\Reference;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Les correspondances que l'import tire du socle : extension et faction des quêtes,
- * faction des recettes, faction des zones, extension des décorations.
+ * Les correspondances que l'import tire du socle : faction des quêtes, des recettes et des
+ * zones, extension des décorations.
  *
  * Ces cartes remplacent le parsing de CSV à chaque import. Elles sont construites une
  * fois en début de passe et gardées en mémoire : quelques dizaines de milliers d'entiers
@@ -36,25 +36,6 @@ class ReferenceMaps
      * l'extension, celui-là même que la taxonomie curée range en catégorie.
      */
     private const int EXPANSION_TAG_GROUP = 4; // @pest-mutate-ignore
-
-    /**
-     * @return array<int, int> [quest_id => expansion_id]
-     */
-    public function questExpansions(): array
-    {
-        $rows = DB::table('wow_ref_quest_v2_cli_task')
-            ->join('wow_ref_content_tuning', 'wow_ref_quest_v2_cli_task.content_tuning_id', '=', 'wow_ref_content_tuning.id')
-            ->where('wow_ref_quest_v2_cli_task.quest_title_lang', '!=', '')
-            ->whereNotNull('wow_ref_content_tuning.expansion_id')
-            ->get(['wow_ref_quest_v2_cli_task.id as quest_id', 'wow_ref_content_tuning.expansion_id as expansion_id']);
-
-        $map = [];
-        foreach ($rows as $row) {
-            $map[ReferenceValue::int($row->quest_id)] = ReferenceValue::int($row->expansion_id);
-        }
-
-        return $map;
-    }
 
     /**
      * @return array<int, string> [quest_id => 'Alliance'|'Horde']

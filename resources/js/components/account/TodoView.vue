@@ -121,6 +121,7 @@ import { computed } from 'vue';
 import { ChevronLeft, ChevronRight, Filter, PartyPopper, RotateCw } from 'lucide-vue-next';
 import { useAccountComputation } from '../../composables/useAccountComputation';
 import { useClientPaging } from '../../composables/useClientPaging';
+import { useExpansionName } from '../../composables/useExpansionName';
 import { useQueryParam, useQueryParamsUpdate } from '../../composables/useQueryParam';
 import { useWowColor } from '../../composables/useWowColor';
 import { useLocaleFormat } from '../../composables/useLocaleFormat';
@@ -148,6 +149,7 @@ const EXPANSION_PARAM = 'extension';
 
 const store = useCharacterStore();
 const t = useTranslate();
+const nameOf = useExpansionName();
 const tChoice = useTranslateChoice();
 const { formatDate } = useLocaleFormat();
 const { readable } = useWowColor();
@@ -168,7 +170,7 @@ const todo = computed(() => data.value ?? EMPTY_TODO);
 
 const processed = computed(() => Math.min(progress.value.loaded + progress.value.errors, progress.value.total));
 
-const expansionNames = computed(() => new Map(store.expansions.map((entry) => [entry.id, entry.name])));
+const expansionNames = computed(() => new Map(store.expansions.map((entry) => [entry.id, nameOf(entry)])));
 
 // A filter of the address the list does not offer falls back to the whole list.
 const knownOr = (param, options) => computed({

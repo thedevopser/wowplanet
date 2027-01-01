@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Application\Expansion\ReclassificationAnnouncement;
 use App\Application\Player\CurrentPlayer;
 use App\Http\Localization\AppLocale;
 use App\Http\Localization\LocaleSuggestion;
@@ -14,7 +15,10 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    public function __construct(private readonly LocalizedRouteTable $localizedRouteTable) {}
+    public function __construct(
+        private readonly LocalizedRouteTable $localizedRouteTable,
+        private readonly ReclassificationAnnouncement $reclassificationAnnouncement,
+    ) {}
 
     /**
      * Le template Blade racine chargé au premier rendu (contient @inertia / @inertiaHead).
@@ -52,11 +56,26 @@ class HandleInertiaRequests extends Middleware
             'localeSuggestion' => fn (): ?string => $this->alternateUrls($request) === null
                 ? null
                 : LocaleSuggestion::for($request, AppLocale::fromPath($request->path()))?->value,
+            'expansionNotice' => fn (): ?array => $this->expansionNotice($request),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
         ];
+    }
+
+    /**
+     * @return array{id: int}|null
+     */
+    private function expansionNotice(Request $request): ?array
+    {
+        if ($request->is('admin', 'admin/*')) {
+            return null;
+        }
+
+        $dismissedId = $request->cookie(ReclassificationAnnouncement::COOKIE);
+
+        return $this->reclassificationAnnouncement->notice(is_string($dismissedId) ? $dismissedId : null);
     }
 
     /**

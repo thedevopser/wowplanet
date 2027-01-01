@@ -173,6 +173,18 @@ describe('TodoView', () => {
             expect(cardNames(wrapper)).toEqual(['Plaines d’Ohn’ahra']);
         });
 
+        it.each([['fr', 'Non classé', 'Quêtes'], ['en', 'Uncategorized', 'Quests']])('names the unclassified group in the language of the page, last in the filter: %s', async (locale, label, dimension) => {
+            goTo('/mon-compte/a-faire?dimension=quests');
+            const unclassified = category('quests:99:Azsuna', 'Azsuna', 'quests', 99, [item(400, 'Arcanock', account)]);
+            axios.get.mockResolvedValueOnce(readyWith({ ...todo, categories: [unclassified, ...todo.categories] }));
+
+            const wrapper = await mountWithPlugins(TodoView, { locale });
+            await flushPromises();
+
+            expect(wrapper.findAll('[data-expansion]').at(-1).text()).toBe(`${label} 1`);
+            expect(card(wrapper, 'Azsuna').text()).toContain(`${dimension} · ${label}`);
+        });
+
         it('pages a long dimension by twelve', async () => {
             goTo('/mon-compte/a-faire?dimension=achievements');
             const many = Array.from({ length: 13 }, (_, index) => category(`achievements:10:${index}`, `Catégorie ${index}`, 'achievements', 10, [item(index, `Haut-fait ${index}`, account)]));

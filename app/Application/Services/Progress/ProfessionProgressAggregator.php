@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services\Progress;
 
+use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
 use App\Infrastructure\Blizzard\ExpansionTierMatcher;
 use App\Infrastructure\Blizzard\Responses\Profile\CharacterProfession;
@@ -145,24 +146,24 @@ class ProfessionProgressAggregator
         $recipesByExpansion = $allRecipes->groupBy('expansion_id');
         $expansionProgress = [];
 
-        for ($exp = 0; $exp <= 11; $exp++) {
+        foreach (array_keys(ExpansionId::allSlugs()) as $expansionId) {
             /** @var Collection<int, WowRecipe> $expansionRecipes */
-            $expansionRecipes = $recipesByExpansion->get($exp, new Collection);
+            $expansionRecipes = $recipesByExpansion->get($expansionId, new Collection);
             $categoryProgress = $this->buildCategoryProgress($expansionRecipes, $knownRecipeIds);
 
-            $hasTier = array_key_exists($exp, $skillPointsByExpansion);
-            $tierExistsInGame = array_key_exists($exp, $dbMaxSkillLevels);
+            $hasTier = array_key_exists($expansionId, $skillPointsByExpansion);
+            $tierExistsInGame = array_key_exists($expansionId, $dbMaxSkillLevels);
 
-            $expansionProgress[$exp] = [
+            $expansionProgress[$expansionId] = [
                 'total' => array_sum(array_column($categoryProgress, 'total')),
                 'completed' => array_sum(array_column($categoryProgress, 'completed')),
                 'categories' => $categoryProgress,
                 'has_tier' => $hasTier,
                 'tier_exists' => $tierExistsInGame,
-                'skill_points' => $skillPointsByExpansion[$exp]['skill_points'] ?? 0,
+                'skill_points' => $skillPointsByExpansion[$expansionId]['skill_points'] ?? 0,
                 'max_skill_points' => $hasTier
-                    ? $skillPointsByExpansion[$exp]['max_skill_points']
-                    : ($dbMaxSkillLevels[$exp] ?? 0),
+                    ? $skillPointsByExpansion[$expansionId]['max_skill_points']
+                    : ($dbMaxSkillLevels[$expansionId] ?? 0),
             ];
         }
 

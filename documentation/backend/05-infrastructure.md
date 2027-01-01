@@ -1,6 +1,6 @@
 # Couche Infrastructure
 
-Adaptateurs techniques : client API Blizzard et ses garde-fous de quota, importers, socle de référence DB2, taxonomie des collections, mappings d'extensions, journalisation. Cette couche isole les détails d'implémentation du domaine métier. Aucun import ne lit de fichier du disque au moment de l'import : le socle DB2 est chargé en base par `app:wow-reference-sync`, et le rangement des collections vient d'un instantané versionné.
+Adaptateurs techniques : client API Blizzard et ses garde-fous de quota, importers, socle de référence DB2, taxonomie des collections, preuves d'extension, journalisation. Cette couche isole les détails d'implémentation du domaine métier. Un import ne dépend d'aucun fichier téléchargé : le socle DB2 est chargé en base par `app:wow-reference-sync`, le rangement des collections et les preuves d'extension sont versionnés.
 
 ---
 
@@ -56,7 +56,7 @@ Façade qui délègue chaque type d'import à l'importeur spécialisé correspon
 | Méthode | Description |
 |---|---|
 | `importAchievements()` | Lance l'import des hauts-faits. |
-| `importQuests(array $areaExpansionMap, array $questExpansionMap, array $questFactionMap, array $zoneFactionMap)` | Lance l'import des quêtes avec les cartes d'extension et de faction tirées du socle. |
+| `importQuests(array $questFactionMap, array $zoneFactionMap)` | Lance l'import des quêtes avec les cartes de faction tirées du socle. |
 | `importMounts()` | Lance l'import des montures. |
 | `importPets()` | Lance l'import des mascottes. |
 | `importDecor()` | Lance l'import des décorations. |
@@ -272,15 +272,9 @@ fetchTaxonomy(): ?AchievementTaxonomy
 | Méthode | Retour | Description |
 |---|---|---|
 | `fromCategories(array $categories)` | `self` | Construit la taxonomie (statique). |
-| `placements()` | `list<AchievementPlacement>` | Un `AchievementPlacement` par haut fait : `id`, `name`, `categoryName`, `expansionId`. |
-| `unrankedCategories()` | `array<string, int>` | Catégories dont rien ne date les hauts faits, et combien chacune en porte. |
-| `staleDatingSignals()` | `list<string>` | Signes que la datation par la catégorie se périme. |
+| `placements()` | `list<AchievementPlacement>` | Un `AchievementPlacement` par haut fait : `id`, `name`, `categoryName`, `categoryId`. |
 
-**La catégorie racine nomme, la sous-catégorie date.** L'extension est celle du premier ancêtre daté, la racine exclue — aucune racine ne porte de nom d'extension. L'appariement passe par `ExpansionTierMatcher`, sans second mécanisme concurrent.
-
-Ces catégories suivent la sortie du contenu et non la géographie : « Reprise des Chants éternels », situé en Quel'Thalas, est rangé sous Midnight et non sous Royaumes de l'Est. **Une extension ne se déduit donc jamais d'un nom de lieu.** Le garde-fou est posé dans la taxonomie elle-même : une sous-catégorie à nom de continent — `Kalimdor`, `Royaumes de l'Est`, `Outreterre`, `Norfendre` — qui reçoit un haut fait d'identifiant supérieur ou égal à 40 000 sort dans `staleDatingSignals()`, et l'import le signale. Ces quatre catégories sont les seaux Classic de l'onglet Quêtes, et n'ont jamais reçu de contenu récent.
-
-Ce que rien ne date tombe dans `ExpansionId::UNCLASSIFIED`, pas dans l'extension 0, et figure au rapport d'import : un rangement qu'on ignore doit se lire, jamais se découvrir par un tri devenu faux. Un haut fait listé sous deux catégories est arbitré par un ordre total — le rangement daté d'abord, puis la plus petite catégorie — pour qu'un import le range toujours au même endroit.
+**Un haut fait porte le nom de sa catégorie racine.** Quand il est listé sous deux catégories, un ordre total les départage, pour qu'un import le range toujours au même endroit : d'abord celle dont le nom, ou celui d'un ancêtre, désigne une extension, la racine exclue, puis la plus petite. Cette lecture, faite par `ExpansionTierMatcher`, ne sert qu'à cet arbitrage. L'extension du haut fait vient des [preuves](#preuves-dextension-appinfrastructureexpansion).
 
 ---
 
@@ -425,18 +419,20 @@ Chaque importeur lit les données sources, les transforme et les sauvegarde via 
 
 | Classe | Source principale | Modèle cible |
 |---|---|---|
-| `AchievementImporter` | hiérarchie `achievement-category` + détail de chaque haut fait + balayage des media | `WowAchievement` |
+| `AchievementImporter` | hiérarchie `achievement-category` + détail de chaque haut fait + balayage des media + preuves d'extension | `WowAchievement` |
 | `MountImporter` | `mount/index` + balayage `search/mount` + taxonomie curée + socle pour le sort et l'icône | `WowMount` |
 | `PetImporter` | `pet/index` + détail de chaque mascotte + taxonomie curée | `WowPet` |
 | `DecorImporter` | `decor/index` + balayage `search/decor` + balayage des media d'items + taxonomie curée + socle pour l'extension suggérée | `WowDecor` |
-| `QuestImporter` | API Blizzard (liste par zone) + DB2 area/quest maps, sans les quêtes au nom interne, supprimées si déjà en base ; détail des quêtes miroir pas encore jugées | `WowQuest` |
-| `ProfessionImporter` | `skill_line_ability.csv` + API Blizzard | `WowProfession`, `WowRecipe` |
+| `QuestImporter` | API Blizzard (liste par zone) + factions du socle + preuves d'extension, sans les quêtes au nom interne, supprimées si déjà en base ; détail des quêtes miroir pas encore jugées | `WowQuest` |
+| `ProfessionImporter` | API Blizzard + factions et sorts du socle + preuves d'extension | `WowProfession`, `WowRecipe` |
 | `TitleImporter` | `title/index` en deux langues + détail des seuls titres nouveaux (tous en mode forcé) | `WowTitle` |
 | `TaleboundImporter` | textes de source du socle (`Mount`, `BattlePetSpecies`, `Toy`) + `wow_mounts` et `wow_pets` + `data/wow/toy/{id}` en deux langues et media de l'objet + `wow_titles` et hauts faits de la catégorie Talebound | `WowTaleboundReward` |
 
 Pour les trois collections, le partage d'autorité est explicite : **l'API tranche l'existence**, la **taxonomie curée tranche le rangement**. Une entrée que l'API ignore n'entre pas au catalogue ; une entrée que la taxonomie ne range pas entre avec le type de source de l'API en valeur d'attente, et figure au rapport d'entrées à arbitrer. Voir [Taxonomie des collections](#taxonomie-des-collections-appinfrastructuretaxonomy).
 
 **L'index est obligatoire, l'enrichissement ne l'est pas.** Un index manquant ferait disparaître du lot des entrées que le balayage des lignes périmées supprimerait ensuite : l'import s'interrompt sans toucher au catalogue. Une fenêtre de recherche ou un détail manquant, en revanche, laisse la ligne avec ce qu'elle avait. Une ligne identique à celle déjà en base n'est pas réécrite.
+
+**L'extension des quêtes, des hauts faits et des recettes vient des preuves, jamais de l'API.** `WritesClassifiedElements`, le trait que partagent ces trois importers, n'écrit l'extension et son origine que pour les éléments que l'import classe. Voir [L'extension pendant un import](11-import.md#lextension-pendant-un-import).
 
 **Les montures sont le seul cas où le socle de référence est indispensable.** L'API n'expose l'icône d'une monture nulle part — `data/wow/media/mount/{id}` répond 404, `search/media?tags=mount` rend zéro résultat, et l'espace de media des sorts est creux —, ni le sort source qui porte son lien Wowhead. `Mount.SourceSpellID` puis `SpellMisc.SpellIconFileDataID` sont le seul chemin, et ils couvrent 1 686 montures sur 1 689.
 
@@ -581,6 +577,7 @@ Les preuves vivent dans `database/data/expansion-evidence/`, versionnées. `mani
 
 - `ExpansionEvidenceStore` lit le manifeste et les preuves (`load()`), et les remplace (`write()`) une fois tous les brouillons écrits : une écriture qui échoue laisse les anciens intacts.
 - `CatalogueEvidence` : les preuves de Blizzard et d'ATT pour les six types, et les paliers des recettes.
+- `OriginColumns` : les six colonnes d'origine, définies une fois pour toutes les tables qui les portent.
 - `LoadedEvidence` : les preuves lues et l'empreinte de ce qui a été lu. `EvidenceFingerprint` calcule cette empreinte, un SHA-256 des fichiers dans l'ordre de leurs chemins, qui rattache un rapport à ses preuves.
 - `BlizzardEvidenceFile`, `RecipeTierFile` et `AttEvidenceFile` : le format des fichiers, dont `EvidenceLines` porte la partie commune. À la lecture, chaque ligne est reconstruite depuis sa méthode et sa version puis comparée : une extension qui contredit sa version, un identifiant en double ou en désordre, une fin de fichier coupée sont refusés. Un palier d'extension inconnue, lui, est lu tel quel : le rapport montre la recette, le fichier n'est pas en faute.
 - `ClientManifest` : les versions de clients du manifeste, chacune complète, et le commit d'ATT, entier lui aussi : une branche ou un tag peut bouger.
@@ -593,18 +590,6 @@ Les preuves vivent dans `database/data/expansion-evidence/`, versionnées. `mani
 - `AchievementCategoryExpansions` donne l'extension de chaque catégorie de hauts faits, d'après son nom ou celui de son plus proche ancêtre qui en porte une.
 
 `UnreadableEvidenceException` nomme le fichier de preuves refusé et sa raison. `InvalidManifestException` dit ce qui manque au manifeste.
-
----
-
-## Mappings (`app/Infrastructure/Mappings/`)
-
-### `FrozenAreaExpansionMap`
-
-Carte `zone → extension` figée dans `database/data/area_expansion_map.json`, versionnée avec le dépôt.
-
-**Méthode** : `load(): array<int, int>` (statique)
-
-Elle survit au socle de référence, et ce n'est pas un oubli : `AreaTable` ne porte pas l'extension d'une zone. Cette carte a été générée une fois en croisant `AreaTable`, `Map` et `ContentTuning`, corrections manuelles comprises, et ce croisement n'est pas reproductible depuis les seules colonnes du socle. Comme l'instantané de la taxonomie, elle vit dans `database/data/`, donc dans le dépôt.
 
 ---
 
@@ -697,7 +682,7 @@ Levée quand une commande Git lancée par `mutation:scope` échoue, typiquement 
 
 ## Socle de référence DB2 (`app/Infrastructure/Reference/`)
 
-Les correspondances que l'API Blizzard n'expose sur aucun endpoint — extension d'une quête, faction d'une zone, renom d'une réputation — viennent des tables DB2 publiées par wago.tools. Elles sont chargées une fois par patch dans des tables `wow_ref_*` par la commande [`app:wow-reference-sync`](09-commands.md), au lieu d'être reparsées depuis le disque à chaque import.
+Les correspondances que l'API Blizzard n'expose sur aucun endpoint — faction d'une quête ou d'une zone, renom d'une réputation — viennent des tables DB2 publiées par wago.tools. Elles sont chargées une fois par patch dans des tables `wow_ref_*` par la commande [`app:wow-reference-sync`](09-commands.md), au lieu d'être reparsées depuis le disque à chaque import.
 
 ### `ReferenceCatalog`
 
@@ -803,7 +788,6 @@ Les correspondances que l'import tire du socle.
 
 | Méthode | Retour | Source |
 |---|---|---|
-| `questExpansions()` | `array<int, int>` | `wow_ref_quest_v2_cli_task` joint à `wow_ref_content_tuning` |
 | `questFactions()` | `array<int, string>` | `wow_ref_quest_v2_cli_task`, masque de race |
 | `recipeFactions()` | `array<int, string>` | `wow_ref_skill_line_ability`, masque de race |
 | `zoneFactions()` | `array<int, string>` | `wow_ref_area_table`, `FactionGroupMask` : 2 pour l'Alliance, 4 pour la Horde |

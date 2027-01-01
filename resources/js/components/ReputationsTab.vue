@@ -79,7 +79,7 @@
 import { computed, ref, watch } from 'vue';
 import { Eye, EyeOff, Inbox, SearchX } from 'lucide-vue-next';
 import { useCharacterStore } from '../stores/character';
-import { useQueryParam } from '../composables/useQueryParam';
+import { useExpansionChoice } from '../composables/useExpansionChoice';
 import { useWowColor } from '../composables/useWowColor';
 import { useWowheadTooltips } from '../composables/useWowheadTooltips';
 import { useCatalogLocale } from '../composables/useCatalogLocale';
@@ -109,13 +109,7 @@ useWowheadTooltips();
 const store = useCharacterStore();
 const { safe } = useWowColor();
 
-const extension = useQueryParam('extension', String(store.latestExpansionId));
-const expansionId = computed({
-    get: () => Number(extension.value),
-    set: (value) => {
-        extension.value = String(value);
-    },
-});
+const expansionId = useExpansionChoice(() => store.character?.collections ?? {}, 'reputations');
 
 const search = ref('');
 const hideCompleted = ref(false);

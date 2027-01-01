@@ -196,6 +196,7 @@ test('the natures add up to the active quests, and the inactive ones are counted
         'firstDated' => 0,
         'unclassified' => 2,
         'invalid' => 1,
+        'changed' => 4,
         'proposedUnclassified' => 2,
     ]])
         ->and($props['totals'])->toBe(['active' => 5, 'moved' => 1, 'proposedUnclassified' => 2])

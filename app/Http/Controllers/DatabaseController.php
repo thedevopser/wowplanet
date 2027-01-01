@@ -55,7 +55,6 @@ class DatabaseController extends Controller
 
         return Inertia::render('DatabaseAchievementsPage', [
             'meta' => $meta,
-            'expansion' => $expansion,
             'search' => $this->search($request),
             ...$this->databaseQueryService->achievements($expansion, $this->search($request), $this->page($request)),
             ...$this->sidebarProps(),
@@ -72,7 +71,6 @@ class DatabaseController extends Controller
 
         return Inertia::render('DatabaseQuestsPage', [
             'meta' => $meta,
-            'expansion' => $expansion,
             'search' => $this->search($request),
             ...$this->databaseQueryService->quests($expansion, $this->search($request), $this->page($request)),
             ...$this->sidebarProps(),
@@ -168,9 +166,9 @@ class DatabaseController extends Controller
      * database. Closures lazy : non évaluées lors des rechargements partiels Inertia
      * (pagination/recherche) qui ne les incluent pas dans `only`.
      *
-     * Ces données ne changent qu'à l'import admin ou à un arbitrage de taxonomie, qui les
-     * invalide : mises en cache (1 h) pour éviter de recalculer ~15 requêtes d'agrégation
-     * à chaque navigation dans la base.
+     * Ces données ne changent qu'à l'import admin, à un arbitrage de taxonomie ou à un
+     * reclassement, qui les invalident : mises en cache (1 h) pour éviter de recalculer
+     * ~15 requêtes d'agrégation à chaque navigation dans la base.
      *
      * @return array<string, \Closure>
      */

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\ValueObjects\ExpansionId;
 use App\Infrastructure\Blizzard\AchievementCategorySweep;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use GuzzleHttp\Promise\Create;
@@ -61,7 +60,7 @@ test('the taxonomy is built from the index and the detail of every category', fu
     expect($achievementTaxonomy)->not->toBeNull()
         ->and($achievementTaxonomy->placements())->toHaveCount(2)
         ->and($achievementTaxonomy->placements()[0]->id)->toBe(504)
-        ->and($achievementTaxonomy->placements()[1]->expansionId)->toBe(ExpansionId::MIDNIGHT);
+        ->and($achievementTaxonomy->placements()[1]->categoryName)->toBe('Quêtes');
 });
 
 test('the guild categories listed apart are never fetched', function (): void {

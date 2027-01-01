@@ -6,7 +6,7 @@ import ExpansionFilter from './ExpansionFilter.vue';
 const EXPANSIONS = [
     { id: 9, name: 'Dragonflight' },
     { id: 10, name: 'The War Within' },
-    { id: 99, name: 'Non classé', onlyWhenFilled: true },
+    { id: 99, name: 'Non classé' },
 ];
 
 const COLLECTIONS = {
@@ -40,10 +40,14 @@ describe('ExpansionFilter', () => {
         expect(options[0].progress).toEqual({ value: 5, max: 20, color: dimensionColor('quests').base });
     });
 
-    it('shows a bucket only where it holds something', () => {
+    it('shows the unclassified group last, and only where it holds something', () => {
         const wrapper = mountFilter({ collections: { ...COLLECTIONS, 99: { quests: { completed: 1, total: 3 } } } });
 
-        expect(select(wrapper).props('options').map((option) => option.label)).toContain('Non classé');
+        expect(select(wrapper).props('options').map((option) => [option.value, option.label, option.hint])).toEqual([
+            ['10', 'The War Within', '5 / 20'],
+            ['9', 'Dragonflight', expect.any(String)],
+            ['99', 'Non classé', '1 / 3'],
+        ]);
     });
 
     it('selects the current expansion and reports a new one as a number', async () => {

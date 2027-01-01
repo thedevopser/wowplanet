@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Services\Progress;
 
+use App\Domain\ValueObjects\ExpansionId;
 use App\Http\Localization\AppLocale;
 use App\Models\WowQuest;
 use Illuminate\Contracts\Database\Query\Builder;
@@ -48,12 +49,12 @@ class QuestProgressAggregator
     {
         $results = [];
 
-        for ($expansionIndex = 0; $expansionIndex <= 11; $expansionIndex++) {
+        foreach (array_keys(ExpansionId::allSlugs()) as $expansionId) {
             /** @var Collection<int, WowQuest> $expansionQuests */
-            $expansionQuests = $questsByExpansion->get($expansionIndex, new Collection);
+            $expansionQuests = $questsByExpansion->get($expansionId, new Collection);
             $zoneProgress = $this->buildZoneProgress($expansionQuests, $completedQuestIds);
 
-            $results[$expansionIndex] = [
+            $results[$expansionId] = [
                 'total' => array_sum(array_column($zoneProgress, 'total')),
                 'completed' => array_sum(array_column($zoneProgress, 'completed')),
                 'zones' => $zoneProgress,

@@ -293,8 +293,8 @@
             "is_archaeology": false,
             "global_skill_points": 100,
             "global_max_skill_points": 100,
-            "expansions": [
-                {
+            "expansions": {
+                "0": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -303,7 +303,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "1": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -312,7 +312,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "2": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -321,7 +321,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "3": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -330,7 +330,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "4": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -339,7 +339,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "5": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -348,7 +348,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "6": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -357,7 +357,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "7": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -366,7 +366,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "8": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -375,7 +375,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "9": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -384,7 +384,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 },
-                {
+                "10": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -393,7 +393,16 @@
                     "skill_points": 50,
                     "max_skill_points": 100
                 },
-                {
+                "11": {
+                    "total": 0,
+                    "completed": 0,
+                    "categories": [],
+                    "has_tier": false,
+                    "tier_exists": false,
+                    "skill_points": 0,
+                    "max_skill_points": 0
+                },
+                "99": {
                     "total": 0,
                     "completed": 0,
                     "categories": [],
@@ -402,7 +411,7 @@
                     "skill_points": 0,
                     "max_skill_points": 0
                 }
-            ]
+            }
         }
     ],
     "decorCount": 1,

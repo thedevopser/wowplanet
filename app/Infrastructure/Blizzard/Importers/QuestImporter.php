@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Blizzard\Importers;
 
+use App\Application\Expansion\ImportExpansionPolicy;
+use App\Domain\ValueObjects\ClassifiedType;
 use App\Infrastructure\Blizzard\BlizzardApiClient;
 use App\Infrastructure\Blizzard\BlizzardInternalName;
 use App\Infrastructure\Blizzard\Concerns\ImportsFromBlizzardApi;
+use App\Infrastructure\Blizzard\Concerns\WritesClassifiedElements;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
+use App\Infrastructure\Expansion\CatalogueEvidence;
+use App\Infrastructure\Expansion\ExpansionEvidenceStore;
 use App\Models\WowQuest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -18,28 +23,25 @@ use Illuminate\Support\Collection;
 final readonly class QuestImporter
 {
     use ImportsFromBlizzardApi;
+    use WritesClassifiedElements;
 
     public function __construct(
         BlizzardApiClient $blizzardApiClient,
+        private ExpansionEvidenceStore $expansionEvidenceStore,
+        private ImportExpansionPolicy $importExpansionPolicy,
     ) {
         $this->blizzardApiClient = $blizzardApiClient;
     }
 
     /**
-     * @param  array<int, int>  $areaExpansionMap  [areaId => expansionId]
-     * @param  array<int, int>  $questExpansionMap  [questId => expansionId] from ContentTuning
      * @param  array<int, string>  $questFactionMap  [questId => 'Alliance'|'Horde']
      * @param  array<int, string>  $zoneFactionMap  [areaId => 'Alliance'|'Horde']
      */
-    public function import(
-        array $areaExpansionMap,
-        array $questExpansionMap = [],
-        array $questFactionMap = [],
-        array $zoneFactionMap = [],
-    ): void {
+    public function import(array $questFactionMap = [], array $zoneFactionMap = []): void
+    {
+        $catalogueEvidence = $this->expansionEvidenceStore->load()->evidence;
+
         $this->info('Fetching quest area index from Blizzard API...');
-        $this->info(sprintf('  Area expansion map: %d entries', count($areaExpansionMap)));
-        $this->info(sprintf('  Quest expansion map (ContentTuning): %d entries', count($questExpansionMap)));
         $this->info(sprintf('  Quest faction map: %d entries', count($questFactionMap)));
         $this->info(sprintf('  Zone faction map: %d entries', count($zoneFactionMap)));
 
@@ -61,11 +63,11 @@ final readonly class QuestImporter
 
         $englishNames = $this->englishNames($this->fetchAreaDetailsConcurrently($areas, self::ENGLISH_QUERY));
 
-        $builtRows = $this->buildQuestRows($areas, $areaDetails, $englishNames, $areaExpansionMap, $questExpansionMap, $questFactionMap, $zoneFactionMap);
+        $builtRows = $this->buildQuestRows($areas, $areaDetails, $englishNames, $questFactionMap, $zoneFactionMap);
         $rows = array_values(array_filter($builtRows, static fn (array $row): bool => ! BlizzardInternalName::isInternal($row['name_fr'])));
         $this->info(sprintf('Built %d quest rows. Saving to database...', count($rows)));
 
-        $this->saveQuests($rows);
+        $this->saveQuests($rows, $catalogueEvidence);
         $this->deleteInternalQuests(array_values(array_diff(array_column($builtRows, 'id'), array_column($rows, 'id'))));
     }
 
@@ -134,18 +136,14 @@ final readonly class QuestImporter
      * @param  list<array{id: int, name: string}>  $areas
      * @param  array<int|string, ResponsePayload|null>  $areaDetails
      * @param  array{quests: array<int, string>, zones: array<int|string, string>}  $englishNames
-     * @param  array<int, int>  $areaExpansionMap
-     * @param  array<int, int>  $questExpansionMap
      * @param  array<int, string>  $questFactionMap
      * @param  array<int, string>  $zoneFactionMap
-     * @return list<array{id: int, name_fr: string, name_en: string|null, expansion_id: int, zone_name: string|null, zone_name_en: string|null, faction: string|null}>
+     * @return list<array{id: int, name_fr: string, name_en: string|null, zone_name: string|null, zone_name_en: string|null, faction: string|null}>
      */
     private function buildQuestRows(
         array $areas,
         array $areaDetails,
         array $englishNames,
-        array $areaExpansionMap,
-        array $questExpansionMap,
         array $questFactionMap,
         array $zoneFactionMap,
     ): array {
@@ -156,7 +154,6 @@ final readonly class QuestImporter
         }
 
         $rows = [];
-        $mapped = 0;
         $withZone = 0;
 
         foreach ($areaDetails as $areaId => $detail) {
@@ -165,7 +162,6 @@ final readonly class QuestImporter
             }
 
             $areaName = $this->resolveAreaName($detail, $areaNameFallback[$areaId] ?? '');
-            $areaExpansionId = $areaExpansionMap[$areaId] ?? 0;
 
             foreach ($detail->objectList('quests') as $quest) {
                 $questName = $quest->optionalString('name') ?? '';
@@ -174,22 +170,16 @@ final readonly class QuestImporter
                 }
 
                 $questId = $quest->requiredInt('id');
-                $expansionId = $questExpansionMap[$questId] ?? $areaExpansionId;
                 $faction = $questFactionMap[$questId] ?? $zoneFactionMap[$areaId] ?? null;
-
-                if ($expansionId > 0) {
-                    $mapped++;
-                }
 
                 if ($areaName !== '') {
                     $withZone++;
                 }
 
-                $rows[] = [
+                $rows[$questId] = [
                     'id' => $questId,
                     'name_fr' => $questName,
                     'name_en' => $englishNames['quests'][$questId] ?? null,
-                    'expansion_id' => $expansionId,
                     'zone_name' => $areaName !== '' ? $areaName : null,
                     'zone_name_en' => $englishNames['zones'][$areaId] ?? null,
                     'faction' => $faction,
@@ -197,15 +187,15 @@ final readonly class QuestImporter
             }
         }
 
-        $this->info(sprintf('  %d with expansion, %d with zone.', $mapped, $withZone));
+        $this->info(sprintf('  %d with zone.', $withZone));
 
-        return $rows;
+        return array_values($rows);
     }
 
     /**
-     * @param  list<array{id: int, name_fr: string, name_en: string|null, expansion_id: int, zone_name: string|null, zone_name_en: string|null, faction: string|null}>  $rows
+     * @param  list<array{id: int, name_fr: string, name_en: string|null, zone_name: string|null, zone_name_en: string|null, faction: string|null}>  $rows
      */
-    private function saveQuests(array $rows): void
+    private function saveQuests(array $rows, CatalogueEvidence $catalogueEvidence): void
     {
         $written = 0;
 
@@ -216,29 +206,28 @@ final readonly class QuestImporter
                 ->get()
                 ->keyBy('id');
 
-            $upsertData = [];
+            $elements = [];
 
             foreach ($chunk as $row) {
                 /** @var WowQuest|null $existing */
                 $existing = $stored->get($row['id']);
                 $candidate = $this->questRow($row, $existing);
+                $importedExpansion = $this->importExpansionPolicy->decide(ClassifiedType::Quest, $row['id'], $existing, $catalogueEvidence);
 
-                if ($existing instanceof WowQuest && $this->isUnchanged($existing, $candidate)) {
+                if (! $importedExpansion->isClassified && $existing instanceof WowQuest && $this->isUnchanged($existing, $candidate)) {
                     continue;
                 }
 
-                $upsertData[] = $candidate;
+                $elements[] = ['data' => $candidate, 'expansion' => $importedExpansion];
             }
 
-            if ($upsertData === []) {
+            if ($elements === []) {
                 continue;
             }
 
-            WowQuest::query()->upsert($upsertData, uniqueBy: ['id'], update: [
-                'name_fr', 'name_en', 'expansion_id', 'zone_name', 'zone_name_en', 'faction', 'is_active',
-            ]);
+            $this->writeElements(WowQuest::class, $elements, ['name_fr', 'name_en', 'zone_name', 'zone_name_en', 'faction', 'is_active']);
 
-            $written += count($upsertData);
+            $written += count($elements);
             $this->info(sprintf('  Saved %d...', $written));
         }
 
@@ -254,8 +243,8 @@ final readonly class QuestImporter
      * que parmi les quêtes sans faction, donc il repayait ses appels de détail à
      * chaque import.
      *
-     * @param  array{id: int, name_fr: string, name_en: string|null, expansion_id: int, zone_name: string|null, zone_name_en: string|null, faction: string|null}  $row
-     * @return array{id: int, name_fr: string, name_en: string|null, expansion_id: int, zone_name: string|null, zone_name_en: string|null, faction: string|null, is_active: bool}
+     * @param  array{id: int, name_fr: string, name_en: string|null, zone_name: string|null, zone_name_en: string|null, faction: string|null}  $row
+     * @return array{id: int, name_fr: string, name_en: string|null, zone_name: string|null, zone_name_en: string|null, faction: string|null, is_active: bool}
      */
     private function questRow(array $row, ?WowQuest $wowQuest): array
     {
@@ -263,7 +252,6 @@ final readonly class QuestImporter
             'id' => $row['id'],
             'name_fr' => $row['name_fr'],
             'name_en' => $row['name_en'] ?? $wowQuest?->name_en,
-            'expansion_id' => $row['expansion_id'],
             'zone_name' => $row['zone_name'],
             'zone_name_en' => $row['zone_name_en'] ?? $wowQuest?->zone_name_en,
             'faction' => $row['faction'] ?? $wowQuest?->faction,
@@ -272,13 +260,12 @@ final readonly class QuestImporter
     }
 
     /**
-     * @param  array{id: int, name_fr: string, name_en: string|null, expansion_id: int, zone_name: string|null, zone_name_en: string|null, faction: string|null, is_active: bool}  $row
+     * @param  array{id: int, name_fr: string, name_en: string|null, zone_name: string|null, zone_name_en: string|null, faction: string|null, is_active: bool}  $row
      */
     private function isUnchanged(WowQuest $wowQuest, array $row): bool
     {
         return $wowQuest->name_fr === $row['name_fr']
             && $wowQuest->name_en === $row['name_en']
-            && $wowQuest->expansion_id === $row['expansion_id']
             && $wowQuest->zone_name === $row['zone_name']
             && $wowQuest->zone_name_en === $row['zone_name_en']
             && $wowQuest->faction === $row['faction']

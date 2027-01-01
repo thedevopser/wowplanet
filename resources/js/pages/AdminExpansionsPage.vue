@@ -1,13 +1,13 @@
 <template>
     <div class="space-y-6">
         <Head>
-            <title>Rapport des extensions - Administration WowPlanet</title>
+            <title>Extensions - Administration WowPlanet</title>
         </Head>
 
         <div class="space-y-3">
             <AdminPageHeader
-                title="Rapport des extensions"
-                description="Ce qu’un reclassement changerait, preuves à l’appui. Produire un rapport ne modifie aucun élément du catalogue."
+                title="Extensions"
+                description="Ce qu’un reclassement changerait, preuves à l’appui, et son application. Produire un rapport ne modifie aucun élément du catalogue."
             >
                 <template v-if="report" #actions>
                     <Button data-action="produce" :loading="producing" @click="askToProduce">Produire un nouveau rapport</Button>
@@ -22,24 +22,20 @@
             <p v-if="report" class="mt-1 text-muted">Le rapport affiché reste le dernier produit.</p>
         </div>
 
-        <EmptyState
-            v-if="!report"
-            :icon="ChartColumn"
-            title="Aucun rapport produit"
-            message="Le rapport compare chaque élément actif aux preuves versionnées."
-        >
-            <template #action>
-                <Button data-action="produce" variant="primary" :loading="producing" @click="produce">Produire le rapport</Button>
-            </template>
-        </EmptyState>
+        <div v-if="report" class="gap-3 sm:grid sm:grid-cols-3" :class="view === SUMMARY_VIEW ? 'grid' : 'hidden'">
+            <StatTile v-for="tile in tiles" :key="tile.label" data-tile v-bind="tile" />
+        </div>
 
-        <template v-else>
-            <div class="gap-3 sm:grid sm:grid-cols-3" :class="view === SUMMARY_VIEW ? 'grid' : 'hidden'">
-                <StatTile v-for="tile in tiles" :key="tile.label" data-tile v-bind="tile" />
-            </div>
-
-            <Tabs :model-value="view" :tabs="TABS" label="Vues du rapport" @update:model-value="open({ view: $event })">
-                <template #summary>
+        <Tabs :model-value="view" :tabs="TABS" label="Vues du rapport" @update:model-value="open({ view: $event })">
+            <template #summary>
+                <div class="space-y-6">
+                    <ExpansionReportMissing v-if="!report" :producing="producing" @produce="produce" />
+                    <ExpansionReclassificationCard
+                        v-if="reclassification"
+                        :reclassification="reclassification"
+                        :report="report"
+                        :types="summary?.types"
+                    />
                     <ExpansionReportSummary
                         v-if="summary"
                         :summary="summary"
@@ -47,53 +43,60 @@
                         :missing-types="report.missingTypes"
                         @choose-type="open({ type: $event === DEFAULT_TYPE ? null : $event })"
                     />
-                </template>
-                <template #changes>
-                    <ExpansionReportChanges
-                        v-if="changes"
-                        :changes="changes"
-                        :expansion-names="expansionNames"
-                        :missing-types="report.missingTypes"
-                        :busy="loading"
-                        @filter="open({ view: CHANGES_VIEW, ...$event })"
-                    />
-                </template>
-                <template #disagreements>
-                    <EmptyState v-if="!report.hasSample" :title="MISSING_DATA" />
-                    <ExpansionReportDisagreements
-                        v-else-if="disagreements"
-                        :disagreements="disagreements"
-                        :expansion-names="expansionNames"
-                        :busy="loading"
-                        @filter="open({ view: DISAGREEMENTS_VIEW, ...$event })"
-                    />
-                </template>
-                <template #draenor-legion>
-                    <EmptyState v-if="!report.hasSample" :title="MISSING_DATA" />
-                    <ExpansionReportDraenorLegion
-                        v-else-if="draenorLegion"
-                        :comparison="draenorLegion"
-                        :expansion-names="expansionNames"
-                        :busy="loading"
-                        @filter="open({ view: DRAENOR_LEGION_VIEW, ...$event })"
-                    />
-                </template>
-                <template #sample>
-                    <EmptyState v-if="!report.hasSample" :title="MISSING_DATA" />
-                    <ExpansionReportSample
-                        v-else-if="sample"
-                        :sample="sample"
-                        :report="report"
-                        :expansion-names="expansionNames"
-                        :answers="answers"
-                        :kept="isKept"
-                        :busy="loading"
-                        @choose-type="open({ view: SAMPLE_VIEW, type: $event === DEFAULT_TYPE ? null : $event })"
-                        @answer="answer"
-                    />
-                </template>
-            </Tabs>
-        </template>
+                </div>
+            </template>
+            <template #changes>
+                <ExpansionReportMissing v-if="!report" :producing="producing" @produce="produce" />
+                <ExpansionReportChanges
+                    v-else-if="changes"
+                    :changes="changes"
+                    :expansion-names="expansionNames"
+                    :missing-types="report.missingTypes"
+                    :busy="loading"
+                    @filter="open({ view: CHANGES_VIEW, ...$event })"
+                />
+            </template>
+            <template #disagreements>
+                <ExpansionReportMissing v-if="!report" :producing="producing" @produce="produce" />
+                <EmptyState v-else-if="!report.hasSample" :title="MISSING_DATA" />
+                <ExpansionReportDisagreements
+                    v-else-if="disagreements"
+                    :disagreements="disagreements"
+                    :expansion-names="expansionNames"
+                    :busy="loading"
+                    @filter="open({ view: DISAGREEMENTS_VIEW, ...$event })"
+                />
+            </template>
+            <template #draenor-legion>
+                <ExpansionReportMissing v-if="!report" :producing="producing" @produce="produce" />
+                <EmptyState v-else-if="!report.hasSample" :title="MISSING_DATA" />
+                <ExpansionReportDraenorLegion
+                    v-else-if="draenorLegion"
+                    :comparison="draenorLegion"
+                    :expansion-names="expansionNames"
+                    :busy="loading"
+                    @filter="open({ view: DRAENOR_LEGION_VIEW, ...$event })"
+                />
+            </template>
+            <template #sample>
+                <ExpansionReportMissing v-if="!report" :producing="producing" @produce="produce" />
+                <EmptyState v-else-if="!report.hasSample" :title="MISSING_DATA" />
+                <ExpansionReportSample
+                    v-else-if="sample"
+                    :sample="sample"
+                    :report="report"
+                    :expansion-names="expansionNames"
+                    :answers="answers"
+                    :kept="isKept"
+                    :busy="loading"
+                    @choose-type="open({ view: SAMPLE_VIEW, type: $event === DEFAULT_TYPE ? null : $event })"
+                    @answer="answer"
+                />
+            </template>
+            <template #search>
+                <ExpansionOriginSearch v-if="originSearch" :address="originSearch" :expansion-names="expansionNames" />
+            </template>
+        </Tabs>
 
         <Dialog v-model:open="isConfirming" title="Produire un nouveau rapport ?" :description="confirmation">
             <template #footer>
@@ -117,11 +120,13 @@ export default {
 import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import axios from 'axios';
-import { ChartColumn } from 'lucide-vue-next';
 import AdminPageHeader from '../components/admin/AdminPageHeader.vue';
+import ExpansionOriginSearch from '../components/admin/ExpansionOriginSearch.vue';
+import ExpansionReclassificationCard from '../components/admin/ExpansionReclassificationCard.vue';
 import ExpansionReportChanges from '../components/admin/ExpansionReportChanges.vue';
 import ExpansionReportDisagreements from '../components/admin/ExpansionReportDisagreements.vue';
 import ExpansionReportDraenorLegion from '../components/admin/ExpansionReportDraenorLegion.vue';
+import ExpansionReportMissing from '../components/admin/ExpansionReportMissing.vue';
 import ExpansionReportSample from '../components/admin/ExpansionReportSample.vue';
 import ExpansionReportSummary from '../components/admin/ExpansionReportSummary.vue';
 import Button from '../components/ui/Button.vue';
@@ -132,7 +137,7 @@ import Tabs from '../components/ui/Tabs.vue';
 import { useToastStore } from '../stores/toasts';
 import { useSampleAnswers } from '../composables/useSampleAnswers';
 import {
-    CHANGES_VIEW, DEFAULT_TYPE, DISAGREEMENTS_VIEW, DRAENOR_LEGION_VIEW, MISSING_DATA, SAMPLE_VIEW, SUMMARY_VIEW,
+    CHANGES_VIEW, DEFAULT_TYPE, DISAGREEMENTS_VIEW, DRAENOR_LEGION_VIEW, MISSING_DATA, SAMPLE_VIEW, SEARCH_VIEW, SUMMARY_VIEW,
     producedAt, reportUrl, shareRoundedDown, shareRoundedUp,
 } from '../utils/expansionReport';
 
@@ -142,6 +147,7 @@ const TABS = Object.freeze([
     { value: DISAGREEMENTS_VIEW, label: 'Désaccords' },
     { value: DRAENOR_LEGION_VIEW, label: 'Draenor ou Légion' },
     { value: SAMPLE_VIEW, label: 'Échantillon' },
+    { value: SEARCH_VIEW, label: 'Recherche' },
 ]);
 
 // The share of the catalogue left unclassified above which the project stops.
@@ -160,6 +166,9 @@ const props = defineProps({
     disagreements: { type: Object, default: null },
     draenorLegion: { type: Object, default: null },
     sample: { type: Object, default: null },
+    originSearch: { type: Object, default: null },
+    // Read for the summary alone, with or without a report.
+    reclassification: { type: Object, default: null },
 });
 
 const toasts = useToastStore();

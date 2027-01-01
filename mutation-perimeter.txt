@@ -12,6 +12,9 @@ app/Domain/Services/ScoreCalculator.php
 app/Domain/Services/PvpBracketClassifier.php
 app/Domain/ValueObjects/ExpansionId.php
 
+# Why an expansion lists no achievement: older than them, or none left undated.
+app/Domain/ValueObjects/EmptyAchievementsReason.php
+
 # Talebound: which collectibles the client marks as coming from the game mode, and what a character owns of them.
 app/Domain/Services/TaleboundSource.php
 app/Domain/Services/TaleboundProgress.php
@@ -154,3 +157,15 @@ app/Application/Expansion/ChangesFilter.php
 app/Application/Expansion/ClassifiedElement.php
 app/Application/Expansion/DraenorLegionAnswer.php
 app/Application/Expansion/ExpansionSampleDraw.php
+
+# Applying the rule: which origin each type gets, which elements an import classifies and which
+# it keeps, what has to hold before a reclassification is written or undone, that no active
+# element is lost on the way, and whether the last report still describes the catalogue.
+app/Application/Expansion/ElementClassifier.php
+app/Application/Expansion/ImportExpansionPolicy.php
+app/Application/Expansion/ReclassificationGate.php
+app/Application/Expansion/ReclassificationState.php
+app/Application/Expansion/ExpansionReclassifier.php
+
+# What the players are told of a reclassification: for how long, until when, and not twice.
+app/Application/Expansion/ReclassificationAnnouncement.php

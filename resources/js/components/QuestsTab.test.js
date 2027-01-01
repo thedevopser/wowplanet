@@ -70,6 +70,39 @@ describe('QuestsTab', () => {
         expect(wrapper.text()).toContain('500 / 1000');
     });
 
+    describe('with unclassified quests', () => {
+        const unclassified = { completed: 1, total: 2, zones: [{ name: 'Azsuna', completed: 1, total: 2, items: [{ id: 5, name: 'Arcanock', is_completed: true }, { id: 6, name: 'Autre', is_completed: false }] }] };
+        const withUnclassified = { ...characterData, collections: { ...characterData.collections, 99: { quests: unclassified } } };
+
+        beforeEach(() => {
+            __page.url = '/character/hyjal/arthas/progression/quetes?extension=99';
+        });
+
+        it('groups them by zone under their own description', async () => {
+            const wrapper = await mountTab({ character: withUnclassified });
+
+            expect(wrapper.findComponent({ name: 'Select' }).props('modelValue')).toBe('99');
+            expect(wrapper.findComponent({ name: 'Select' }).props('options').at(-1)).toMatchObject({ value: '99', label: 'Non classé', hint: '1 / 2' });
+            expect(wrapper.text()).toContain('Quêtes dont l’extension n’est pas connue');
+            expect(wrapper.text()).not.toContain('Progression des quêtes de l’extension');
+            expect(groupNames(wrapper)).toEqual(['Azsuna']);
+        });
+
+        it('names the group in English', async () => {
+            const wrapper = await mountWithPlugins(QuestsTab, { initialState: { character: { character: withUnclassified } }, stubActions: false, locale: 'en' });
+
+            expect(wrapper.findComponent({ name: 'Select' }).props('options').at(-1).label).toBe('Uncategorized');
+            expect(wrapper.text()).toContain('Quests whose expansion is not known');
+        });
+
+        it('opens the latest expansion when there is none', async () => {
+            const wrapper = await mountTab();
+
+            expect(wrapper.findComponent({ name: 'Select' }).props('modelValue')).toBe('11');
+            expect(wrapper.text()).toContain('25 / 50');
+        });
+    });
+
     it('writes a chosen expansion in the address', async () => {
         const wrapper = await mountTab();
 

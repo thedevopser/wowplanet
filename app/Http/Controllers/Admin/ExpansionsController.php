@@ -10,9 +10,12 @@ use App\Application\Expansion\ExpansionReportProducer;
 use App\Application\Expansion\ExpansionReportReader;
 use App\Application\Expansion\ExpansionReportTotals;
 use App\Application\Expansion\ExpansionSample;
+use App\Application\Expansion\OriginQuery;
+use App\Application\Expansion\ReclassificationState;
 use App\Application\Expansion\ReportView;
 use App\Application\Import\ImportAlreadyRunningException;
 use App\Domain\ValueObjects\ExpansionId;
+use App\Http\Controllers\Concerns\ReadsAddressParameters;
 use App\Http\Controllers\Concerns\ResolvesBnetUser;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Expansion\Exceptions\UnreadableEvidenceException;
@@ -35,6 +38,7 @@ use Inertia\Response as InertiaResponse;
  */
 class ExpansionsController extends Controller
 {
+    use ReadsAddressParameters;
     use ResolvesBnetUser;
 
     public function __construct(
@@ -42,6 +46,7 @@ class ExpansionsController extends Controller
         private readonly ExpansionDisagreements $expansionDisagreements,
         private readonly DraenorLegionComparison $draenorLegionComparison,
         private readonly ExpansionSample $expansionSample,
+        private readonly ReclassificationState $reclassificationState,
     ) {}
 
     public function page(Request $request): InertiaResponse
@@ -52,6 +57,8 @@ class ExpansionsController extends Controller
         return Inertia::render('AdminExpansionsPage', [
             'view' => $view->value,
             'expansionNames' => $this->expansionNames(),
+            'reclassification' => $view === ReportView::Summary ? $this->reclassificationState->read() : null,
+            'originSearch' => $view === ReportView::Search ? $this->originSearch($request) : null,
             'summary' => null,
             'changes' => null,
             'disagreements' => null,
@@ -102,6 +109,7 @@ class ExpansionsController extends Controller
                 ReportView::Disagreements => ['disagreements' => $this->expansionDisagreements->read($expansionReport, $type, $page)],
                 ReportView::DraenorLegion => ['draenorLegion' => $this->draenorLegionComparison->read($expansionReport, $this->parameter($request, 'scope'), $page)],
                 ReportView::Sample => ['sample' => $this->expansionSample->read($expansionReport, $type)],
+                ReportView::Search => [],
             },
         ];
     }
@@ -122,11 +130,16 @@ class ExpansionsController extends Controller
         );
     }
 
-    private function parameter(Request $request, string $name): ?string
+    /**
+     * @return array{search: string, type: string|null, page: int}
+     */
+    private function originSearch(Request $request): array
     {
-        $value = $request->query($name);
-
-        return is_string($value) ? $value : null;
+        return OriginQuery::fromAddress(
+            $this->parameter($request, 'search'),
+            $this->parameter($request, 'type'),
+            $this->parameter($request, 'page'),
+        )->toArray();
     }
 
     /**

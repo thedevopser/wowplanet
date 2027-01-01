@@ -15,7 +15,7 @@
 
         <DatabasePageHeader
             :title="meta.heading"
-            :subtitle="activeExpansionName || $t('database.all_expansions')"
+            :subtitle="expansion_name || $t('database.all_expansions')"
             :count="total"
             :count-label="$t('database.quests.count_label')"
             dimension="quests"
@@ -101,10 +101,9 @@ const COLUMNS = computed(() => [
 
 const props = defineProps({
     meta: { type: Object, required: true },
-    expansion: { type: String, default: null },
     search: { type: String, default: null },
     items: { type: Array, default: () => [] },
-    expansions: { type: Array, default: () => [] },
+    expansion_name: { type: String, default: null },
     total: { type: Number, default: 0 },
     current_page: { type: Number, default: 1 },
     last_page: { type: Number, default: 1 },
@@ -113,12 +112,7 @@ const props = defineProps({
 
 const search = ref(props.search ?? '');
 
-const activeExpansionName = computed(() => {
-    const exp = props.expansions.find(e => e.slug === props.expansion);
-    return exp?.name || '';
-});
-
-const dataOnly = ['items', 'expansions', 'total', 'current_page', 'last_page', 'search'];
+const dataOnly = ['items', 'total', 'current_page', 'last_page', 'search'];
 
 const { busy, goToPage, searchFor } = useCatalogPaging(dataOnly, search);
 

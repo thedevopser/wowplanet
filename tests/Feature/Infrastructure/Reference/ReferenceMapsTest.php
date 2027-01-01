@@ -14,20 +14,14 @@ const MAPS_HORDE = [1309324210, -1440044374];
 /**
  * @param  array{0: int|null, 1: int|null}|null  $raceMask
  */
-function seedReferenceQuest(int $id, string $title = 'Une quête', ?int $contentTuningId = null, ?array $raceMask = null): void
+function seedReferenceQuest(int $id, string $title = 'Une quête', ?array $raceMask = null): void
 {
     DB::table('wow_ref_quest_v2_cli_task')->insert([
         'id' => $id,
         'quest_title_lang' => $title,
-        'content_tuning_id' => $contentTuningId,
         'filt_race_masks_0' => $raceMask[0] ?? null,
         'filt_race_masks_1' => $raceMask[1] ?? null,
     ]);
-}
-
-function seedReferenceContentTuning(int $id, ?int $expansionId): void
-{
-    DB::table('wow_ref_content_tuning')->insert(['id' => $id, 'expansion_id' => $expansionId]);
 }
 
 /**
@@ -56,41 +50,6 @@ function referenceMaps(): ReferenceMaps
 {
     return resolve(ReferenceMaps::class);
 }
-
-// ─── Extension des quêtes ───────────────────────────────────
-
-test('it reads the expansion of a quest through its content tuning', function (): void {
-    seedReferenceContentTuning(900, 11);
-    seedReferenceQuest(42, contentTuningId: 900);
-
-    expect(referenceMaps()->questExpansions())->toBe([42 => 11]);
-});
-
-test('it places a quest in Classic when its content tuning says so', function (): void {
-    seedReferenceContentTuning(900, 0);
-    seedReferenceQuest(42, contentTuningId: 900);
-
-    expect(referenceMaps()->questExpansions())->toBe([42 => 0]);
-});
-
-test('it leaves out a quest whose content tuning is unknown', function (): void {
-    seedReferenceQuest(42, contentTuningId: 900);
-
-    expect(referenceMaps()->questExpansions())->toBe([]);
-});
-
-test('it leaves out a quest carrying no content tuning at all', function (): void {
-    seedReferenceQuest(42);
-
-    expect(referenceMaps()->questExpansions())->toBe([]);
-});
-
-test('it leaves out a quest with no title, as the CSV pass did', function (): void {
-    seedReferenceContentTuning(900, 11);
-    seedReferenceQuest(42, title: '', contentTuningId: 900);
-
-    expect(referenceMaps()->questExpansions())->toBe([]);
-});
 
 // ─── Faction des quêtes ─────────────────────────────────────
 
@@ -174,8 +133,7 @@ test('it leaves a neutral or contested zone untagged', function (int $factionGro
 test('it returns empty maps when the reference tables are empty', function (): void {
     $referenceMaps = referenceMaps();
 
-    expect($referenceMaps->questExpansions())->toBe([])
-        ->and($referenceMaps->questFactions())->toBe([])
+    expect($referenceMaps->questFactions())->toBe([])
         ->and($referenceMaps->recipeFactions())->toBe([])
         ->and($referenceMaps->recipeSpells())->toBe([])
         ->and($referenceMaps->zoneFactions())->toBe([]);

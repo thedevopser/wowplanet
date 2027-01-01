@@ -159,6 +159,14 @@ Chaque section rend ses entrées actives (`is_active`), avec la liste de ses sou
 
 `counts()` et `subcategories()` alimentent la barre latérale de toutes les pages de la base ; `subcategories()` rend `null` pour une section inconnue. `cachedCounts()` et `cachedSubcategories()` les gardent une heure en cache (`database_sidebar_counts`, `database_sidebar_subcategories`), car une quinzaine de requêtes d'agrégation à chaque navigation coûterait pour des données qui changent rarement. `forgetSidebar()` oublie les deux clés. L'arbitrage de la taxonomie l'appelle, pour qu'une réaffectation se voie tout de suite, et `ImportPipeline` à la clôture de chaque import, abouti ou annulé : la barre latérale suit le catalogue dès qu'il a changé, au lieu d'attendre l'expiration du cache. Les libellés français des emplacements de garde-robe vivent ici, dans `SLOT_LABELS`.
 
+`achievements()` et `quests()` rendent aussi `expansion_name`, le nom de l'extension demandée, que la page soit vide ou non. `achievements()` ajoute `empty_reason`, la valeur d'`EmptyAchievementsReason` : elle se lit sur l'extension entière, si bien qu'une recherche sans résultat ne la déclenche pas.
+
+---
+
+## `ExpansionLabeler`
+
+Nomme une extension dans la langue de la page. Les extensions gardent leur nom anglais partout ; seul le groupe « Non classé » est traduit (« Uncategorized »). `DatabaseQueryService` s'en sert pour le menu, les sous-titres et le filtre des recettes, `DatabaseSeoService` pour le fil d'Ariane.
+
 ---
 
 ## `CatalogCategoryLabeler`
@@ -191,6 +199,8 @@ Le tableau de métadonnées porte aussi `heading`, le `h1` de la page : les page
 Une liste filtrée de la base (catégorie, emplacement, extension, métier) de moins de `ListingIndexability::MINIMUM_ITEMS` éléments porte `robots` à `noindex` et sort du sitemap, en français comme en anglais. Les pages de section et l'accueil de la base restent indexables quelle que soit leur taille.
 
 Chaque page de liste porte dans `meta.introduction` sa phrase d'ouverture, composée par `ListingIntroduction` à partir des compteurs que la méta calcule déjà. Pour les montures, les mascottes et les décorations, une requête groupée sur `source` compte les objets de la liste par source ; une catégorie qui est une extension (`CatalogCategoryLabels::isExpansion()`) se dit « de Legion », un thème « de la catégorie Durée limitée ». Les listes en `noindex` gardent leur introduction : elle sert le lecteur autant que le moteur, et une liste qui franchit le seuil après un import n'a rien à changer. L'accueil de la base n'en porte pas (`null`), ce n'est pas une liste.
+
+Les quêtes et les hauts-faits « non classés » ont leurs propres textes (`seo.database.{quests,achievements}.unclassified`), accordés au singulier pour un seul élément : ceux des extensions, écrits autour d'un nom, donneraient « Quêtes Non classé ». Une extension sans aucun haut-fait n'a pas d'introduction, la page explique elle-même pourquoi elle est vide.
 
 Toutes les URL du sitemap de la base portent pour `lastmod` la fin du dernier import abouti (`LastSuccessfulImport::latestOrFail()`), et non la date de génération du fichier : c'est l'import qui change les données de ces pages. Sans import abouti, la génération lève `NoSuccessfulImportException`. Le fichier est gardé une journée en cache (`sitemap_database_xml`) : un import qui aboutit se lit donc dans le sitemap au plus tard le lendemain.
 
@@ -369,7 +379,11 @@ Ce qu'il reste à faire à chaque personnage avant la remise à zéro, pour la p
 
 ## Le rapport des extensions (`app/Application/Expansion/`)
 
-Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actuelle de chaque élément actif et celle que les preuves versionnées proposent. Produire un rapport n'écrit rien dans les tables du catalogue.
+Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actuelle de chaque élément actif et celle que les preuves versionnées proposent. Produire un rapport n'écrit rien dans les tables du catalogue, c'est le reclassement qui l'applique.
+
+**`ElementClassifier`** est la seule porte d'entrée de la règle de classement : il reçoit un type, un identifiant et les preuves chargées, appelle la méthode d'`ExpansionClassifier` propre au type et rend une `Classification`, l'extension avec son `ElementOrigin`. Le rapport, le reclassement et les imports y passent tous. Aucun autre code n'appelle `ExpansionClassifier` ni ne construit une origine.
+
+**`ImportExpansionPolicy`** décide si un import classe l'élément qu'il relit ou garde son extension, et rend un `ImportedExpansion`. La règle est décrite avec [l'import](11-import.md#lextension-pendant-un-import).
 
 **`ExpansionReportProducer`** lit les preuves, classe les éléments d'`ActiveCatalogue` et enregistre le rapport. Un import en cours lève `ImportAlreadyRunningException`, un fichier de preuves absent ou mal formé lève `UnreadableEvidenceException`, et rien n'est écrit dans ces deux cas. La lecture du catalogue et l'écriture du rapport tiennent dans une seule transaction en `REPEATABLE READ` : le rapport décrit un seul état du catalogue, et il existe en entier ou pas du tout. La trace « qui a produit quoi » part dans `AdminAudit` après l'enregistrement. Seuls les éléments à lire un par un ont une ligne à eux ; les autres sont comptés. C'est `ClassifiedElement`, un élément avec ses preuves, son palier et l'extension proposée, qui le décide : déplacés, invalides, non classés, en désaccord, hauts faits que Blizzard laisse entre Draenor et Legion et que le site ne classe pas, recettes arrivées avec une autre extension que celle de leur palier.
 
@@ -385,9 +399,27 @@ Ce que `/admin/expansions` produit et affiche : l'écart entre l'extension actue
 
 **`ReportItems`** met les éléments en forme pour ces listes, par page de 50, triés par type, dans l'ordre de la synthèse, puis par identifiant. **`WowheadReferences`** donne à chaque élément listé l'identifiant de sa page Wowhead, lu dans le catalogue du jour : objet d'une apparence, sort d'une monture ou d'une recette, créature d'une mascotte.
 
-**`ExpansionReportTotals`** additionne tous les totaux de la page à partir des `ReportCount`, les comptes par type, extension actuelle, extension proposée et source : par type et pour la base entière, par extension avant et après, et les six plus gros déplacements. `missingTypes()` nomme les types qu'un rapport ne contient pas, parce qu'il est plus ancien qu'eux ou que le catalogue n'en avait alors aucun d'actif.
+**`ExpansionReportTotals`** additionne tous les totaux de la page à partir des `ReportCount`, les comptes par type, extension actuelle, extension proposée et source : par type et pour la base entière, par extension avant et après, et les six plus gros déplacements. `changed` compte les éléments dont l'extension serait différente : un élément déjà non classé qui le reste est de nature « non classé » sans changer pour autant. `missingTypes()` nomme les types qu'un rapport ne contient pas, parce qu'il est plus ancien qu'eux ou que le catalogue n'en avait alors aucun d'actif.
 
 **`ChangesFilter`** retient les filtres de l'adresse que la page propose vraiment. Une valeur inconnue est ignorée, un ancien lien ouvre donc toujours la liste. `ListedNature` énumère ce que la liste montre ; `off_tier`, les recettes arrivées hors de leur palier, impose le type recette.
+
+### Le reclassement
+
+**`ExpansionReclassifier`** donne à chaque quête, haut fait et recette actif l'extension que le rapport propose, avec son origine. Les éléments inactifs et les trois autres types ne sont pas touchés. Les preuves sont lues une seule fois : l'empreinte contrôlée est celle des preuves appliquées. Tout le reste tient dans une transaction, qui verrouille les trois tables avant de lire quoi que ce soit : le site continue de les lire, un import qui démarre attend. Si le nombre d'éléments actifs d'un type diffère à la fin, `ActiveCatalogueChangedException` annule tout. Un reclassement qui ne changerait ni extension ni origine n'écrit rien et garde le précédent. La trace « qui a appliqué quoi » part dans `AdminAudit` après la validation, puis les compteurs de la barre latérale et le plan de site de la base sont vidés.
+
+`undo()` rend à chaque élément du point de retour l'extension et l'origine qu'il avait, même si un import l'a daté, désactivé ou réactivé depuis. Un élément créé après le reclassement garde les siennes, y compris sous l'identifiant d'un élément supprimé : sa date de création le distingue. L'annulation suit le même chemin que le reclassement (transaction, verrou, décompte, trace, caches), mais ne demande ni rapport ni preuves. Elle pose `undone_at` et vide le point de retour : seul le dernier reclassement s'annule, une seule fois.
+
+**`ReclassificationGate`** porte les conditions : aucun import en cours, des preuves lisibles, et un dernier rapport fait de ces mêmes preuves. Pour une annulation, `undoable()` exige le dernier reclassement, encore en vigueur. Un refus lève `ReclassificationRefusedException`, dont `ReclassificationRefusal` énumère les motifs. S'y ajoute `busy`, quand les tables restent occupées plus de 5 secondes. **`ReclassificationState`** passe les mêmes contrôles pour que la page annonce le refus avant le clic, et rend le dernier reclassement. Elle dit aussi si le dernier rapport décrit encore le catalogue : un reclassement appliqué depuis et toujours en vigueur le périme, comme l'annulation d'un reclassement qu'il avait déjà pris en compte.
+
+**`ReclassificationAnnouncement`** dit ce que les joueurs en apprennent. `notice()` rend l'identifiant du dernier reclassement s'il n'est pas annulé, date de moins de 14 jours et n'est pas celui que le visiteur a déjà fermé. Cet identifiant est gardé en clair dans le cookie `wowplanet-expansion-notice`, écrit par le navigateur et exclu du chiffrement. `isInForce()` vaut pour tous les reclassements, sans limite de durée : il commande l'encadré de la FAQ (`hasReclassification`). Les deux lisent la base à chaque page, sans cache, pour qu'une annulation retire l'annonce aussitôt.
+
+**`ReclassifiedCatalogue`** lit et écrit les trois tables. Il passe à côté d'Eloquent, qui daterait les lignes : `updated_at` ne date que les écritures d'import, sur lesquelles `RowTallyCounter` compte. Avant d'écrire, il copie l'extension et l'origine de chaque élément modifié dans `expansion_restore_points`, à la place du point de retour précédent.
+
+### La recherche d'une origine
+
+**`OriginSearch`** cherche les quêtes, hauts faits et recettes actifs dont le nom français ou anglais contient le texte, sans tenir compte de la casse, des accents, des ligatures ni de la forme des apostrophes : « l'oeil de yot » trouve « L’œil de Yotnar ». Il compare avec `ILIKE` les noms passés par `unaccent`, l'extension PostgreSQL qu'une migration installe. Les signes `%`, `_` et `\` sont cherchés tels quels. Un texte fait de chiffres trouve aussi l'élément de cet identifiant, placé en premier. Viennent ensuite les noms français dans l'ordre alphabétique, puis les types, puis les identifiants. La recherche des pages publiques reste sensible aux accents.
+
+**`OriginQuery`** lit le texte, le type et la page de l'adresse, pour la page comme pour l'API.
 
 ## La santé vue du panneau (`app/Application/Health/`)
 

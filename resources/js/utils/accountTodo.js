@@ -1,6 +1,7 @@
 // The "À faire" list of the account arrives sorted from the server; the page only narrows it
 // to a dimension or to what one character can do.
 
+import { compareLatestFirst } from './expansions';
 import { dimensionColor } from './wowColors';
 
 export const ALL = 'tout';
@@ -62,7 +63,7 @@ export function expansionOptions(categories, expansionNames, allLabel = 'Toutes'
         return [];
     }
 
-    const latestFirst = [...counts].sort(([first], [second]) => second - first);
+    const latestFirst = [...counts].sort(([first], [second]) => compareLatestFirst(first, second));
 
     return [
         { value: ALL, label: allLabel, count: categories.length },

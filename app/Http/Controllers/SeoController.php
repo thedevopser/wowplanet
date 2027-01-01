@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Expansion\ReclassificationAnnouncement;
 use App\Application\Import\LastSuccessfulImport;
 use App\Application\Services\CharacterSeoService;
 use App\Application\Services\DatabaseQueryService;
@@ -20,6 +21,7 @@ class SeoController extends Controller
         private readonly CharacterSeoService $characterSeoService,
         private readonly DatabaseQueryService $databaseQueryService,
         private readonly LastSuccessfulImport $lastSuccessfulImport,
+        private readonly ReclassificationAnnouncement $reclassificationAnnouncement,
     ) {}
 
     public function home(): InertiaResponse
@@ -47,6 +49,7 @@ class SeoController extends Controller
             'meta' => $this->characterSeoService->getStaticPageMeta('faq'),
             'counts' => $this->databaseQueryService->cachedCounts(),
             'scoreDimensions' => array_keys(ScoreWeights::WEIGHTS),
+            'hasReclassification' => $this->reclassificationAnnouncement->isInForce(),
         ]);
     }
 

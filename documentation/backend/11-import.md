@@ -77,6 +77,26 @@ Ces appels passent par `fetchWithRetry()` et `fetchBatchAsync()`, donc par le li
 
 Une base antérieure aux noms anglais les obtient au premier import forcé : un import incrémental saute les étapes déjà abouties pour le build courant.
 
+## L'extension pendant un import
+
+Les étapes des hauts faits, des quêtes et des métiers ne déduisent aucune extension de la zone, de la catégorie ou du nom du palier. `ImportExpansionPolicy` décide, élément par élément :
+
+| Élément relu | Origine en base | Extension et origine après l'import |
+|---|---|---|
+| Absent de la base | | Classé par la règle du rapport |
+| Inactif | Toutes | Classé par la règle du rapport |
+| Actif | Nulle, ou toute autre que `none` | Gardées |
+| Actif | `none`, et une preuve le date désormais | Classé par la règle du rapport |
+| Actif | `none`, toujours sans preuve | Gardées |
+
+Un import ne défait donc ni un reclassement ni son annulation. Les autres données de l'élément suivent Blizzard dans tous les cas. Quand l'extension est gardée, elle ne fait partie ni des colonnes mises à jour, ni de la comparaison qui repère une ligne modifiée : la réécrire telle qu'elle a été lue effacerait un reclassement validé entre-temps.
+
+Une nouveauté qu'aucune preuve ne date entre « non classée » (99), d'origine `none`. Une recette sans palier connu aussi, mais son palier et son arrivée sont enregistrés. Un élément classé après coup compte comme mis à jour.
+
+Les preuves sont lues avant le premier appel à Blizzard. Un fichier absent ou illisible fait échouer l'étape, qui nomme le fichier et n'écrit rien.
+
+La porte de build ne regarde pas les preuves : quand elles changent sans nouveau build de Blizzard, seul un import forcé, ou un reclassement, classe les éléments qu'elles datent.
+
 ## L'état publié
 
 ### `ImportRun`

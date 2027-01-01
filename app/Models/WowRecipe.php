@@ -23,6 +23,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $faction
  * @property int|null $wowhead_spell_id
  * @property bool $is_active
+ * @property string|null $origin_source
+ * @property string|null $origin_method
+ * @property string|null $origin_version
+ * @property int|null $origin_patch
+ * @property int|null $origin_tier_id
+ * @property int|null $origin_arrival
  *
  * @method static \Illuminate\Database\Eloquent\Builder<static> query()
  * @method static int count(string $columns = '*')

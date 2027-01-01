@@ -48,6 +48,7 @@ test('the natures of a type add up to its active elements', function (): void {
         'firstDated' => 9,
         'unclassified' => 10,
         'invalid' => 7,
+        'changed' => 71,
         'proposedUnclassified' => 14,
     ]]);
 });
@@ -71,8 +72,24 @@ test('the types come in the order of the report, and add up to the whole base', 
             'firstDated' => 5,
             'unclassified' => 1,
             'invalid' => 2,
+            'changed' => 12,
             'proposedUnclassified' => 1,
         ]);
+});
+
+test('only an element whose expansion would differ counts as changed', function (): void {
+    $totals = new ExpansionReportTotals([
+        questCount(0, 0, 100),
+        questCount(99, 99, 24),
+        questCount(0, 3, 1),
+        questCount(99, 3, 2),
+        questCount(-3, 11, 4),
+        questCount(5, 99, 8),
+        typedCount(ClassifiedType::Mount, null, 99, 16),
+    ]);
+
+    expect($totals->whole()['changed'])->toBe(31)
+        ->and(array_column($totals->byType(), 'changed', 'type'))->toBe(['quest' => 15, 'mount' => 16]);
 });
 
 test('a report made before a type existed says which ones it lacks', function (): void {

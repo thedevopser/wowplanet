@@ -10,6 +10,7 @@ vi.mock('@inertiajs/vue3', () => ({
 import { nextTick } from 'vue';
 import { router } from '@inertiajs/vue3';
 import DatabaseAchievementsPage from './DatabaseAchievementsPage.vue';
+import { expectNoAxeViolations } from '../tests/axe';
 import { mountWithPlugins } from '../tests/helpers';
 
 const meta = {
@@ -25,12 +26,10 @@ const items = [
     { id: 2, name_fr: 'Vétéran', category_name: 'PvP', icon_url: '', points: 25 },
 ];
 
-const expansions = [{ id: 10, name: 'The War Within', slug: 'the-war-within', count: 500 }];
-
 function mountPage(props = {}) {
     return mountWithPlugins(DatabaseAchievementsPage, {
         props: {
-            meta, expansion: null, search: null, items, expansions,
+            meta, search: null, items,
             total: 2, current_page: 1, last_page: 3, ...props,
         },
         stubs: { SearchFilter: true, CollectionIcon: true },
@@ -126,7 +125,7 @@ describe('DatabaseAchievementsPage categories in english', () => {
         const wrapper = await mountWithPlugins(DatabaseAchievementsPage, {
             locale: 'en',
             props: {
-                meta, expansion: null, search: null, expansions, total: 2, current_page: 1, last_page: 1,
+                meta, search: null, total: 2, current_page: 1, last_page: 1,
                 items: [{ ...items[0], category_name_en: 'Exploring' }, items[1]],
             },
             stubs: { SearchFilter: true, CollectionIcon: true },
@@ -157,5 +156,51 @@ describe('introduction', () => {
         const wrapper = await mountPage({ meta: { ...meta, introduction: '42 éléments de Legion.' } });
 
         expect(wrapper.get('header [data-introduction]').text()).toBe('42 éléments de Legion.');
+    });
+});
+
+describe('an expansion without achievements', () => {
+    const emptied = { items: [], total: 0, last_page: 1, expansion_name: 'Classic', empty_reason: 'predates_achievements' };
+    const filters = (wrapper) => ['SearchFilter', 'DatabasePagination', 'CatalogTable'].filter((name) => wrapper.findComponent({ name }).exists());
+
+    it.each([null, 'kodo'])('explains it and leads to Wrath of the Lich King, without search nor pages (search: %s)', async (search) => {
+        const wrapper = await mountPage({ ...emptied, search });
+
+        expect(wrapper.text()).toContain('Aucun haut-fait dans Classic');
+        expect(wrapper.text()).toContain('Ceux qui concernent Classic sont rangés dans l’extension qui les a ajoutés.');
+        expect(wrapper.get('[data-empty-action] a').attributes('href')).toBe('/base-de-donnees/hauts-faits/wrath');
+        expect(wrapper.get('[data-empty-action] a').text()).toBe('Voir ceux de Wrath of the Lich King');
+        expect(filters(wrapper)).toEqual([]);
+        expect(wrapper.get('header').text()).not.toContain('Toutes les extensions');
+    });
+
+    it('explains it in English, with the English address', async () => {
+        const wrapper = await mountWithPlugins(DatabaseAchievementsPage, { locale: 'en', props: { meta, ...emptied } });
+
+        expect(wrapper.text()).toContain('No achievements in Classic');
+        expect(wrapper.get('[data-empty-action] a').attributes('href')).toBe('/en/database/achievements/wrath');
+    });
+
+    it('says that every achievement has an expansion, without a button', async () => {
+        const wrapper = await mountPage({ ...emptied, expansion_name: 'Non classé', empty_reason: 'all_dated' });
+
+        expect(wrapper.text()).toContain('Aucun haut-fait ici');
+        expect(wrapper.text()).toContain('Tous ont une extension.');
+        expect(wrapper.find('[data-empty-action]').exists()).toBe(false);
+        expect(filters(wrapper)).toEqual([]);
+    });
+
+    it('shows no accessibility violation that axe can detect', async () => {
+        const wrapper = await mountPage(emptied);
+
+        await expectNoAxeViolations(wrapper.element);
+    });
+
+    it('keeps the search and its message when a search finds nothing', async () => {
+        const wrapper = await mountPage({ ...emptied, empty_reason: null, search: 'introuvable' });
+
+        expect(wrapper.text()).toContain('Aucun résultat trouvé');
+        expect(filters(wrapper)).toContain('SearchFilter');
+        expect(wrapper.get('header').text()).toContain('Classic');
     });
 });

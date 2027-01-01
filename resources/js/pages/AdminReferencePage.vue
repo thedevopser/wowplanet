@@ -6,7 +6,7 @@
 
         <AdminPageHeader
             title="Socle de référence"
-            description="Les tables DB2 que l'API Blizzard n'expose pas — extension d'une quête, faction d'une zone, renom d'une réputation. Elles sont chargées depuis wago.tools, une fois par patch."
+            description="Les tables DB2 que l'API Blizzard n'expose pas : faction d'une quête ou d'une zone, renom d'une réputation. Elles sont chargées depuis wago.tools, une fois par patch."
         />
 
         <Card as="section" aria-label="Tables du socle" class="space-y-6 p-5 sm:p-6">

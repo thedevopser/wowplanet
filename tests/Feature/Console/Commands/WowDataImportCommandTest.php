@@ -22,7 +22,6 @@ beforeEach(function (): void {
 
     $this->apiClientMock->shouldReceive('currentBuild')->andReturn('12.1.0_68914')->byDefault();
 
-    $this->referenceMapsMock->shouldReceive('questExpansions')->andReturn([])->byDefault();
     $this->referenceMapsMock->shouldReceive('questFactions')->andReturn([])->byDefault();
     $this->referenceMapsMock->shouldReceive('zoneFactions')->andReturn([])->byDefault();
     $this->referenceMapsMock->shouldReceive('recipeFactions')->andReturn([])->byDefault();

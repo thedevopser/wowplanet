@@ -10,7 +10,7 @@
         <template v-if="collection">
             <ProgressSummary
                 :title="$t(labels.title)"
-                :description="$t(labels.description)"
+                :description="$t(description)"
                 :completed="collection.completed"
                 :total="collection.total"
                 :dimension="collectionType"
@@ -45,9 +45,10 @@
 import { computed, ref, watch } from 'vue';
 import { Inbox } from 'lucide-vue-next';
 import { useCharacterStore } from '../../stores/character';
-import { useQueryParam } from '../../composables/useQueryParam';
+import { useExpansionChoice } from '../../composables/useExpansionChoice';
 import { useWowheadTooltips } from '../../composables/useWowheadTooltips';
 import { useLocaleFormat } from '../../composables/useLocaleFormat';
+import { UNCLASSIFIED_EXPANSION } from '../../utils/expansions';
 import CollectionIcon from '../CollectionIcon.vue';
 import SearchFilter from '../SearchFilter.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -69,13 +70,7 @@ const props = defineProps({
 useWowheadTooltips();
 const store = useCharacterStore();
 
-const extension = useQueryParam('extension', String(store.latestExpansionId));
-const expansionId = computed({
-    get: () => Number(extension.value),
-    set: (value) => {
-        extension.value = String(value);
-    },
-});
+const expansionId = useExpansionChoice(() => store.character?.collections ?? {}, props.collectionType);
 
 const search = ref('');
 const hideCompleted = ref(false);
@@ -85,6 +80,8 @@ watch(expansionId, () => {
 });
 
 const collection = computed(() => store.character?.collections?.[expansionId.value]?.[props.collectionType] ?? null);
+
+const description = computed(() => (expansionId.value === UNCLASSIFIED_EXPANSION ? props.labels.uncategorized : props.labels.description));
 
 const { compareNames } = useLocaleFormat();
 const byName = (a, b) => compareNames(a.name, b.name);

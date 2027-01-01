@@ -35,18 +35,12 @@ class BlizzardBatchImporter
     }
 
     /**
-     * @param  array<int, int>  $areaExpansionMap
-     * @param  array<int, int>  $questExpansionMap
      * @param  array<int, string>  $questFactionMap
      * @param  array<int, string>  $zoneFactionMap
      */
-    public function importQuests(
-        array $areaExpansionMap,
-        array $questExpansionMap = [],
-        array $questFactionMap = [],
-        array $zoneFactionMap = [],
-    ): void {
-        $this->questImporter->import($areaExpansionMap, $questExpansionMap, $questFactionMap, $zoneFactionMap);
+    public function importQuests(array $questFactionMap = [], array $zoneFactionMap = []): void
+    {
+        $this->questImporter->import($questFactionMap, $zoneFactionMap);
     }
 
     public function importMounts(): void

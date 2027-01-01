@@ -8,7 +8,6 @@ use App\Application\DTOs\AppearanceImportProgress;
 use App\Domain\ValueObjects\TaleboundRewardKind;
 use App\Infrastructure\Blizzard\BlizzardBatchImporter;
 use App\Infrastructure\Blizzard\HourlyBudgetGuard;
-use App\Infrastructure\Mappings\FrozenAreaExpansionMap;
 use App\Infrastructure\Reference\FactionReference;
 use App\Infrastructure\Reference\ReferenceMaps;
 use App\Infrastructure\Taxonomy\CollectionEntity;
@@ -218,12 +217,7 @@ final readonly class ImportStageRunner
 
     private function importQuests(bool $force): null
     {
-        $this->blizzardBatchImporter->importQuests(
-            FrozenAreaExpansionMap::load(),
-            $this->referenceMaps->questExpansions(),
-            $this->referenceMaps->questFactions(),
-            $this->referenceMaps->zoneFactions(),
-        );
+        $this->blizzardBatchImporter->importQuests($this->referenceMaps->questFactions(), $this->referenceMaps->zoneFactions());
 
         $this->blizzardBatchImporter->tagMirrorQuestFactions($this->factionReference->factions(), $force);
 

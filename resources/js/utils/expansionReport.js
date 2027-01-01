@@ -8,6 +8,7 @@ export const CHANGES_VIEW = 'changes';
 export const DISAGREEMENTS_VIEW = 'disagreements';
 export const DRAENOR_LEGION_VIEW = 'draenor-legion';
 export const SAMPLE_VIEW = 'sample';
+export const SEARCH_VIEW = 'search';
 export const DIFFERENT_SCOPE = 'different';
 export const ALL_SCOPE = 'all';
 export const DEFAULT_NATURE = 'moved';
@@ -24,6 +25,9 @@ export const ELEMENT_TYPES = Object.freeze([
     { value: 'pet', label: 'Mascottes', singular: 'Mascotte', page: 'npc' },
     { value: 'recipe', label: 'Recettes', singular: 'Recette', page: 'spell' },
 ]);
+
+// The types whose origin the catalogue records.
+export const ORIGIN_TYPES = Object.freeze(ELEMENT_TYPES.filter(({ value }) => ['quest', 'achievement', 'recipe'].includes(value)));
 
 const DEFAULTS = Object.freeze({ view: SUMMARY_VIEW, nature: DEFAULT_NATURE, scope: DIFFERENT_SCOPE, page: 1 });
 
@@ -117,8 +121,8 @@ export function elementUrl({ type, name, wowheadId }) {
 /**
  * The address of a view of the report. What is worth its default stays out of it.
  */
-export function reportUrl({ view, type, nature, from, to, scope, page } = {}) {
-    const parameters = Object.entries({ view, type, nature, from, to, scope, page })
+export function reportUrl({ view, search, type, nature, from, to, scope, page } = {}) {
+    const parameters = Object.entries({ view, search, type, nature, from, to, scope, page })
         .filter(([name, value]) => value !== null && value !== undefined && value !== DEFAULTS[name])
         .map(([name, value]) => [name, String(value)]);
 

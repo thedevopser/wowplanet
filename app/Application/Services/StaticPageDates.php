@@ -26,7 +26,7 @@ final readonly class StaticPageDates
     /** @var array<string, string|null> */
     private const array PAGES = [
         '/' => null,
-        '/privacy' => '2026-12-27',
+        '/privacy' => '2027-01-01',
         '/cgu' => '2026-11-22',
         '/faq' => null,
         '/addons' => '2026-11-22',

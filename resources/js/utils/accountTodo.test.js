@@ -135,6 +135,12 @@ describe('expansionOptions', () => {
         ]);
     });
 
+    it('puts the unclassified categories after the oldest expansion', () => {
+        const unclassified = category('quests:99:Azsuna', 'quests', [item(9, account)], 0, 99);
+
+        expect(expansionOptions([unclassified, quests], new Map([...names, [99, 'Non classé']])).map(({ label }) => label)).toEqual(['Toutes', 'The War Within', 'Non classé']);
+    });
+
     it('offers nothing to choose for categories without expansion', () => {
         expect(expansionOptions([mounts], names)).toEqual([]);
     });

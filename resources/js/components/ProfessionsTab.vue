@@ -36,7 +36,7 @@
             <template v-else-if="expansion">
                 <ProgressSummary
                     :title="selected.profession_name"
-                    :description="isGathering ? $t('sheet.professions.skill_level') : $t('sheet.professions.recipes_learned')"
+                    :description="$t(description)"
                     :completed="isGathering ? expansion.skill_points : expansion.completed"
                     :total="isGathering ? expansion.max_skill_points : expansion.total"
                     dimension="professions"
@@ -87,10 +87,12 @@
 import { computed, ref, watch } from 'vue';
 import { BookX, Hammer, Inbox } from 'lucide-vue-next';
 import { useCharacterStore } from '../stores/character';
+import { useExpansionChoice } from '../composables/useExpansionChoice';
 import { useQueryParam } from '../composables/useQueryParam';
 import { useWowheadTooltips } from '../composables/useWowheadTooltips';
 import { useCatalogLocale } from '../composables/useCatalogLocale';
 import { useLocaleFormat } from '../composables/useLocaleFormat';
+import { UNCLASSIFIED_EXPANSION } from '../utils/expansions';
 import { wowheadSearch } from '../utils/wowhead';
 import SearchFilter from './SearchFilter.vue';
 import Card from './ui/Card.vue';
@@ -109,13 +111,6 @@ const store = useCharacterStore();
 const professions = computed(() => store.character?.professions ?? []);
 
 const professionParam = useQueryParam('metier', String(professions.value[0]?.profession_id ?? ''));
-const extension = useQueryParam('extension', String(store.latestExpansionId));
-const expansionId = computed({
-    get: () => Number(extension.value),
-    set: (value) => {
-        extension.value = String(value);
-    },
-});
 
 const professionOptions = computed(() => professions.value.map((profession) => ({
     value: String(profession.profession_id),
@@ -140,7 +135,17 @@ const professionCollections = computed(() => Object.fromEntries(
     }]),
 ));
 
+const expansionId = useExpansionChoice(() => professionCollections.value, 'recipes');
+
 const expansion = computed(() => selected.value?.expansions?.[expansionId.value] ?? null);
+
+const description = computed(() => {
+    if (isGathering.value) {
+        return 'sheet.professions.skill_level';
+    }
+
+    return expansionId.value === UNCLASSIFIED_EXPANSION ? 'sheet.professions.uncategorized' : 'sheet.professions.recipes_learned';
+});
 
 const tierNotLearned = computed(() => Boolean(expansion.value)
     && !expansion.value.has_tier

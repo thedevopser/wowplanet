@@ -58,6 +58,30 @@
         </p>
     </section>
 
+    <section id="comment-sont-datees-les-extensions">
+        <h2>How are expansions dated?</h2>
+        <p>
+            A quest or an achievement is listed under the expansion <strong>that added it to the game</strong>, not the expansion
+            of the zone it takes place in. For example, the quest &ldquo;The Wolf and The Kodo&rdquo; takes place in Durotar,
+            a zone from the original game, but it arrived with Cataclysm: it counts towards Cataclysm.
+        </p>
+        <p>
+            This date comes from the game data, compared from one version to the next. Where that is not enough, it is completed
+            with data from AllTheThings, a community-run addon. A recipe follows the <strong>profession tier</strong> it is learned in,
+            even if it was added later.
+        </p>
+        <p>
+            An entry that nothing can date appears under <strong>&ldquo;Uncategorized&rdquo;</strong>.
+            It counts towards the totals and the score like any other.
+        </p>
+        <EditorialNotice v-if="hasReclassification" tone="info">
+            <strong>Why the totals per expansion have changed:</strong>
+            quests used to be sorted by zone, and more than half of the achievements had no expansion.
+            Some expansions therefore gain entries and others lose some. Classic and The Burning Crusade no longer have achievements,
+            because these were introduced with Wrath of the Lich King. No entry has been removed, and everything you have completed still counts.
+        </EditorialNotice>
+    </section>
+
     <section id="peut-on-utiliser-le-site">
         <h2>Can I use the site without logging in?</h2>
         <p>
@@ -111,6 +135,7 @@ import { useLocaleFormat } from '../../composables/useLocaleFormat';
 defineProps({
     counts: { type: Object, required: true },
     scoreDimensions: { type: Array, required: true },
+    hasReclassification: { type: Boolean, default: false },
 });
 
 const { formatNumber } = useLocaleFormat();

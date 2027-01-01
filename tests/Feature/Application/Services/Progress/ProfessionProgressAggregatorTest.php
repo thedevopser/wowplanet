@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Application\Services\Progress\ProfessionProgressAggregator;
+use App\Domain\ValueObjects\ExpansionId;
 use App\Infrastructure\Blizzard\Responses\Profile\CharacterProfessionsResponse;
 use App\Infrastructure\Blizzard\Responses\ResponsePayload;
 use App\Models\WowProfession;
@@ -291,4 +292,23 @@ test('an english page names the recipe categories in english', function (): void
     app()->setLocale('en');
 
     expect(professionProgress(alchemyResponse(tiers: []), '')[0]['expansions'][0]['categories'][0]['name'])->toBe('Potions');
+});
+
+test('aggregate returns every expansion, then the unclassified recipes', function (): void {
+    expect(array_keys(professionProgress(alchemyResponse(), '')[0]['expansions']))->toBe([...range(0, 11), ExpansionId::UNCLASSIFIED]);
+});
+
+test('aggregate counts the unclassified recipes, which belong to no tier', function (): void {
+    foreach ([1, 2] as $id) {
+        WowRecipe::factory()->create(['id' => $id, 'name_fr' => 'Potion '.$id, 'profession_id' => 171, 'expansion_id' => ExpansionId::UNCLASSIFIED, 'category_name' => 'Potions', 'is_active' => true]);
+    }
+
+    expect(professionProgress(alchemyResponse([1]), '')[0]['expansions'][ExpansionId::UNCLASSIFIED])->toMatchArray([
+        'total' => 2,
+        'completed' => 1,
+        'has_tier' => false,
+        'tier_exists' => false,
+        'skill_points' => 0,
+        'max_skill_points' => 0,
+    ]);
 });

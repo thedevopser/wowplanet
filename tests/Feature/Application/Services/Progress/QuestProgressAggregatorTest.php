@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Application\Services\Progress\QuestProgressAggregator;
+use App\Domain\ValueObjects\ExpansionId;
 use App\Models\WowQuest;
 
 test('aggregate groups quests by expansion and zone', function (): void {
@@ -48,12 +49,19 @@ test('aggregate skips inactive quests', function (): void {
     expect($result[0]['total'])->toBe(1);
 });
 
-test('aggregate returns all 12 expansion slots', function (): void {
-    $aggregator = new QuestProgressAggregator;
-    $result = $aggregator->aggregate([], '');
+test('aggregate returns every expansion, then the unclassified quests', function (): void {
+    expect(array_keys((new QuestProgressAggregator)->aggregate([], '')))->toBe([...range(0, 11), ExpansionId::UNCLASSIFIED]);
+});
 
-    expect($result)->toHaveCount(12);
-    expect(array_keys($result))->toBe(range(0, 11));
+test('aggregate counts the unclassified quests by zone, those without a zone left out', function (): void {
+    WowQuest::factory()->create(['id' => 1, 'expansion_id' => ExpansionId::UNCLASSIFIED, 'zone_name' => 'Azsuna', 'is_active' => true]);
+    WowQuest::factory()->create(['id' => 2, 'expansion_id' => ExpansionId::UNCLASSIFIED, 'zone_name' => 'Azsuna', 'is_active' => true]);
+    WowQuest::factory()->create(['id' => 3, 'expansion_id' => ExpansionId::UNCLASSIFIED, 'zone_name' => null, 'is_active' => true]);
+
+    $unclassified = (new QuestProgressAggregator)->aggregate([1], '')[ExpansionId::UNCLASSIFIED];
+
+    expect($unclassified)->toMatchArray(['total' => 2, 'completed' => 1])
+        ->and(array_column($unclassified['zones'], 'name'))->toBe(['Azsuna']);
 });
 
 test('aggregate counts in its expansion a quest without zone but lists no zone for it', function (): void {
