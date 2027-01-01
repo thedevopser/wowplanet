@@ -57,6 +57,8 @@ Cinq points méritent une explication.
 
 **Le front ne peint qu'avec le design system.** La palette par défaut de Tailwind est désactivée dans `app.css` : une classe `text-slate-400` ne produit plus aucun CSS, et l'élément qui la porte perdrait sa couleur sans que rien ne casse. `make tokens-check` (`scripts/check-design-tokens.mjs`, logique dans `resources/js/utils/designTokenGuard.js`, testée) le dit avant, en nommant fichier, ligne et classe. Il refuse aussi les tailles et les couleurs arbitraires ; les variantes d'état (`data-[state=open]:`), les gabarits de grille, les transitions nommées et les unités de viewport restent permis. Une exception se déclare dans le script avec son fichier, sa classe et sa raison ; la liste est vide. `make quality` l'enchaîne.
 
+**Une prop Vue déclarée est une prop lue.** Un composant qui cesse de lire une prop garde souvent sa déclaration, et le serveur continue de calculer la valeur pour rien. `resources/js/tests/unusedProps.test.js` échoue dans la suite Vitest et nomme le composant et la prop. Une prop transmise en bloc par `$props` compte comme lue, un nom d'attribut ou une chaîne de caractères non.
+
 **La collation est vérifiée à chaque exécution.** L'image PostgreSQL est sur Alpine, qui n'embarque aucune locale système : la collation `fr-FR` vient du fournisseur ICU, réglé par `POSTGRES_INITDB_ARGS`. C'est le tri des noms accentués qui en dépend, et une base créée sans ce réglage passerait inaperçue jusqu'à ce qu'un test d'ordre échoue de façon incompréhensible. L'étape interroge `pg_database` par de simples `SELECT`, parce que le `psql` du runner est plus ancien que le serveur et que `\l` y lit une colonne renommée en PostgreSQL 17.
 
 ---

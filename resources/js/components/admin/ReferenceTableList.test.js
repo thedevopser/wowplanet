@@ -17,7 +17,7 @@ const table = (overrides = {}) => ({
 });
 
 const mountList = (tables = [table()], props = {}) => mountWithPlugins(ReferenceTableList, {
-    props: { tables, liveBuild: '12.1.0.69875', disabled: false, ...props },
+    props: { tables, disabled: false, ...props },
 });
 
 beforeEach(() => vi.clearAllMocks());
