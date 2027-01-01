@@ -63,6 +63,7 @@ test('the types come in the order of the report, and add up to the whole base', 
 
     expect(array_column($totals->byType(), 'type'))->toBe(['quest', 'mount', 'recipe'])
         ->and(array_column($totals->byType(), 'active'))->toBe([6, 5, 12])
+        ->and($totals->byType())->toBeList()
         ->and($totals->whole())->toBe([
             'active' => 23,
             'unchanged' => 11,

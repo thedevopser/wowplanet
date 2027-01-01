@@ -6,6 +6,8 @@
 *.md diff=markdown
 *.php diff=php
 
+/database/data/expansion-evidence/**/*.csv linguist-generated
+
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
